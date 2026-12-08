@@ -10,45 +10,178 @@ interface Question {
   diagram: string;
 }
 
-export function LessonQuizEditor({client, resourceId}: {client: SupabaseClient; resourceId: string}) {
+export function LessonQuizEditor({
+  client,
+  resourceId,
+}: {
+  client: SupabaseClient;
+  resourceId: string;
+}) {
   const [questions, setQuestions] = useState<Question[]>([]);
   const [revision, setRevision] = useState(0);
   const [message, setMessage] = useState("");
-  const [preview,setPreview] = useState(false);
+  const [preview, setPreview] = useState(false);
   const [busy, setBusy] = useState(false);
   useEffect(() => {
     let active = true;
-    client.from("lesson_quiz_drafts").select("questions,revision").eq("resource_id", resourceId).maybeSingle().then(({data,error}) => {
-      if (!active) return;
-      if (error) setMessage("Quiz could not be loaded.");
-      if (data) { setQuestions(data.questions); setRevision(data.revision); }
-    });
-    return () => { active = false; };
+    client
+      .from("lesson_quiz_drafts")
+      .select("questions,revision")
+      .eq("resource_id", resourceId)
+      .maybeSingle()
+      .then(({ data, error }) => {
+        if (!active) return;
+        if (error) setMessage("Quiz could not be loaded.");
+        if (data) {
+          setQuestions(data.questions);
+          setRevision(data.revision);
+        }
+      });
+    return () => {
+      active = false;
+    };
   }, [client, resourceId]);
   function edit(index: number, patch: Partial<Question>) {
-    setQuestions(items => items.map((item,i) => i === index ? {...item,...patch} : item));
+    setQuestions((items) =>
+      items.map((item, i) => (i === index ? { ...item, ...patch } : item)),
+    );
     setMessage("");
   }
   async function save() {
     setBusy(true);
     try {
-      const {data,error} = await client.from("lesson_quiz_drafts").update({questions,revision:revision+1}).eq("resource_id",resourceId).eq("revision",revision).select("revision").maybeSingle();
+      const { data, error } = await client
+        .from("lesson_quiz_drafts")
+        .update({ questions, revision: revision + 1 })
+        .eq("resource_id", resourceId)
+        .eq("revision", revision)
+        .select("revision")
+        .maybeSingle();
       if (error) throw error;
-      if (!data) { setMessage("Another editor saved changes. Reopen the lesson before editing again."); return; }
-      setRevision(data.revision); setMessage("Quiz draft saved.");
-    } catch { setMessage("Save failed. Your edits are still here."); }
-    finally { setBusy(false); }
+      if (!data) {
+        setMessage(
+          "Another editor saved changes. Reopen the lesson before editing again.",
+        );
+        return;
+      }
+      setRevision(data.revision);
+      setMessage("Quiz draft saved.");
+    } catch {
+      setMessage("Save failed. Your edits are still here.");
+    } finally {
+      setBusy(false);
+    }
   }
   if (!revision) return message ? <p role="alert">{message}</p> : null;
-  return <details><summary>Edit lesson quiz ({questions.length} questions)</summary>
-    <button type="button" className="text-button" onClick={()=>setPreview(!preview)}>{preview?"Close preview":"Preview as athlete"}</button>
-    {preview ? <QuizPreview questions={questions}/> : <form onSubmit={e => {e.preventDefault(); void save();}}>
-    <fieldset disabled={busy}>{questions.map((q,i) => <fieldset key={i}>
-      <legend>Question {i+1}</legend>
-      <label>Question<input required value={q.prompt} onChange={e => edit(i,{prompt:e.target.value})}/></label>
-      {q.diagram !== "choices" && <p>{q.diagram === "end-zone" ? "Diagram A marks the goal line and B marks the end line." : "Field direction: attacking "+q.diagram+"."}</p>}
-      {q.choices.map((choice,j) => <label key={j}>Choice {j+1}<input required value={choice} onChange={e => edit(i,{choices:q.choices.map((v,k) => k === j ? e.target.value : v)})}/></label>)}
-      <label>Correct answer<select value={q.answer} onChange={e => edit(i,{answer:Number(e.target.value)})}>{q.choices.map((v,j)=><option key={j} value={j}>{v}</option>)}</select></label>
-      <label>After-answer explanation<textarea required value={q.feedback} onChange={e=>edit(i,{feedback:e.target.value})}/></label>
-    </fieldset>)}</fieldset><button className="button" disabled={busy}>{busy ? "Saving…" : "Save quiz draft"}</button><p role="status">{message}</p></form>}</details>;
+  return (
+    <details>
+      <summary>Edit lesson quiz ({questions.length} questions)</summary>
+      <button
+        type="button"
+        className="text-button"
+        onClick={() => setPreview(!preview)}
+      >
+        {preview ? "Close preview" : "Preview as athlete"}
+      </button>
+      <button
+        className="button secondary"
+        type="button"
+        disabled={busy}
+        onClick={async () => {
+          setBusy(true);
+          try {
+            const { error } = await client.rpc("release_lesson_quiz", {
+              lesson: resourceId,
+              expected_revision: revision,
+            });
+            setMessage(
+              error
+                ? "Approval failed. Save and reopen the latest draft."
+                : "Saved quiz approved for athletes assigned this lesson.",
+            );
+          } finally {
+            setBusy(false);
+          }
+        }}
+      >
+        Approve saved quiz
+      </button>
+      {preview ? (
+        <QuizPreview questions={questions} />
+      ) : (
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            void save();
+          }}
+        >
+          <fieldset disabled={busy}>
+            {questions.map((q, i) => (
+              <fieldset key={i}>
+                <legend>Question {i + 1}</legend>
+                <label>
+                  Question
+                  <input
+                    required
+                    value={q.prompt}
+                    onChange={(e) => edit(i, { prompt: e.target.value })}
+                  />
+                </label>
+                {q.diagram !== "choices" && (
+                  <p>
+                    {q.diagram === "end-zone"
+                      ? "Diagram A marks the goal line and B marks the end line."
+                      : "Field direction: attacking " + q.diagram + "."}
+                  </p>
+                )}
+                {q.choices.map((choice, j) => (
+                  <label key={j}>
+                    Choice {j + 1}
+                    <input
+                      required
+                      value={choice}
+                      onChange={(e) =>
+                        edit(i, {
+                          choices: q.choices.map((v, k) =>
+                            k === j ? e.target.value : v,
+                          ),
+                        })
+                      }
+                    />
+                  </label>
+                ))}
+                <label>
+                  Correct answer
+                  <select
+                    value={q.answer}
+                    onChange={(e) =>
+                      edit(i, { answer: Number(e.target.value) })
+                    }
+                  >
+                    {q.choices.map((v, j) => (
+                      <option key={j} value={j}>
+                        {v}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  After-answer explanation
+                  <textarea
+                    required
+                    value={q.feedback}
+                    onChange={(e) => edit(i, { feedback: e.target.value })}
+                  />
+                </label>
+              </fieldset>
+            ))}
+          </fieldset>
+          <button className="button" disabled={busy}>
+            {busy ? "Saving…" : "Save quiz draft"}
+          </button>
+          <p role="status">{message}</p>
+        </form>
+      )}
+    </details>
+  );
 }

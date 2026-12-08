@@ -317,7 +317,15 @@ export function Notice({ children }: { children: ReactNode }) {
     </div>
   );
 }
-export function AssetPreview({ drill, file }: { drill?: Drill; file?: File }) {
+export function AssetPreview({
+  drill,
+  file,
+  onEnded,
+}: {
+  drill?: Drill;
+  file?: File;
+  onEnded?: () => void;
+}) {
   const [asset, setAsset] = useState<{ url: string; error: string }>({
     url: "",
     error: "",
@@ -367,6 +375,7 @@ export function AssetPreview({ drill, file }: { drill?: Drill; file?: File }) {
     <div className="attachment">
       {type.startsWith("video/") ? (
         <video
+          onEnded={onEnded}
           controls
           playsInline
           preload="metadata"

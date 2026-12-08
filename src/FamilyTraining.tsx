@@ -1,3 +1,4 @@
+import { AssignedLessonQuizzes } from "./AssignedLessonQuizzes";
 import {
   PracticeResumes,
   resumeItems,
@@ -190,6 +191,15 @@ export function AthleteTraining({
       className="family-training panel member-panel"
       aria-label={`${player.nickname} training and permissions`}
     >
+      {client && !demo && state && (
+        <AssignedLessonQuizzes
+          key={player.id}
+          client={client}
+          athlete={player.id}
+          drills={available}
+          progress={view === "progress"}
+        />
+      )}
       <div className="family-training-heading">
         <div>
           {view !== "today" && (

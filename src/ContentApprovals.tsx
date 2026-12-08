@@ -1,3 +1,4 @@
+import { LessonQuizGrades } from "./LessonQuizGrades";
 import { LessonQuizEditor } from "./LessonQuizEditor";
 import { useState } from "react";
 import { ArrowRight, RefreshCw } from "lucide-react";
@@ -174,7 +175,19 @@ export function ContentApprovals({ shared }: { shared: SharedState }) {
             {selected.backendVersion}
           </Tag>
           <AssetPreview drill={selected} />
-          {canApprove && shared.service && <LessonQuizEditor key={selected.id} client={shared.service.client} resourceId={selected.id} />}
+          {shared.service && (
+            <LessonQuizGrades
+              client={shared.service.client}
+              lesson={selected.id}
+            />
+          )}
+          {canApprove && shared.service && (
+            <LessonQuizEditor
+              key={selected.id}
+              client={shared.service.client}
+              resourceId={selected.id}
+            />
+          )}
           <p>{selected.lesson}</p>
           <p>
             <strong>Equipment:</strong> {selected.equipment}
