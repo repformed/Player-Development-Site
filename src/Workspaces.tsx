@@ -31,17 +31,11 @@ function StaffDashboard({
           <p>
             {role === "coach"
               ? "Your assigned athletes and the next thing they need."
-              : "Find an athlete, review their plan or assign their next workout."}
+              : "Find an athlete and review their training plan."}
           </p>
         </div>
       </header>
-      {role === "owner" && (
-        <><nav className="workspace-tabs" aria-label="Owner shortcuts">
-          <a className="button secondary" href="#content-review">Review drafts</a>
-          <a className="button secondary" href="#training-assign">Assign training</a>
-          <a className="button secondary" href="#staff-settings">Manage accounts</a>
-        </nav><h2>Athlete roster</h2></>
-      )}
+      {role === "owner" && <h2>Athlete roster</h2>}
       <StaffServiceDashboard
         key={`${shared.session!.user.id}:${role}`}
         client={shared.service!.client}
