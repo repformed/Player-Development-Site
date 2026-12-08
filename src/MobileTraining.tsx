@@ -5,7 +5,7 @@ import { FamilyTraining } from "./family";
 import { AthleteTraining } from "./FamilyTraining";
 import { ContentInbox } from "./DeliveryWorkspace";
 import { MemberAccountPage } from "./MemberAccount";
-import { Notice, Tag } from "./components";
+import { Notice } from "./components";
 import { isStaff } from "./roles";
 import type { SharedState } from "./useSharedContent";
 
@@ -119,7 +119,6 @@ function ConnectedTraining({ shared, screen, selection, onSelect }: Props) {
   return (
     <main className={`page app-training app-training-${screen}`}>
       <div className="page-intro app-training-intro">
-        <Tag>YOUR TRAINING · FOOTBALL</Tag>
         <h1 tabIndex={-1}>{headings[screen]}</h1>
         {screen !== "today" && <p>{descriptions[screen]}</p>}
       </div>
@@ -174,7 +173,7 @@ function ConnectedTraining({ shared, screen, selection, onSelect }: Props) {
             </span>
             {parent && eligible.length > 1 ? (
               <div>
-                <label htmlFor="app-training-athlete">Training athlete</label>
+                <label htmlFor="app-training-athlete">Athlete</label>
                 <select
                   id="app-training-athlete"
                   value={player.id}
@@ -207,38 +206,7 @@ function ConnectedTraining({ shared, screen, selection, onSelect }: Props) {
                 <strong>{player.nickname}</strong>
               </div>
             )}
-            {screen !== "today" && (
-              <p className="app-athlete-meta">
-                {player.position} · Age {player.age_group}
-                <br />
-                {player.experience} · {player.goal}
-              </p>
-            )}
-            {screen === "today" && (
-              <a
-                href="#profiles"
-                className="app-profile-link"
-                aria-label="Athlete profile and permissions"
-              >
-                <ArrowRight size={18} />
-              </a>
-            )}
-            {screen !== "today" && (
-              <a className="text-button" href="#profiles">
-                {parent
-                  ? "Manage athletes & permissions"
-                  : "Profile & account settings"}{" "}
-                <ArrowRight size={16} />
-              </a>
-            )}
           </section>
-          {screen === "today" && shared.deliveryMonitoringEnabled && (
-            <ContentInbox
-              key={`inbox:${userId}`}
-              client={client}
-              actor={userId}
-            />
-          )}
           <AthleteTraining
             key={player.id}
             player={player}
@@ -247,6 +215,13 @@ function ConnectedTraining({ shared, screen, selection, onSelect }: Props) {
             junior={!!linked && player.age_group !== "18+"}
             view={screen}
           />
+          {screen === "today" && shared.deliveryMonitoringEnabled && (
+            <ContentInbox
+              key={`inbox:${userId}`}
+              client={client}
+              actor={userId}
+            />
+          )}
         </>
       )}
     </main>

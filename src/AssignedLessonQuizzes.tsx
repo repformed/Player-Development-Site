@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import "./lessonLayout.css";
 import { SharedContent } from "./sharedContent";
 import type { Drill } from "./model";
 import { AssetPreview } from "./components";
@@ -70,47 +71,56 @@ export function AssignedLessonQuizzes({
   return (
     <>
       {error && <p role="alert">{error}</p>}
-      {!progress &&
-        lessons.map((d) => (
-          <details key={d.id}>
-            <summary>{d.title} · Video and quiz</summary>
-            <AssetPreview
-              drill={d}
-              onEnded={() => {
-                void client
-                  .rpc("finish_lesson_video", { athlete, lesson: d.id })
-                  .then(({ error }) => {
-                    if (error) setError("Video completion could not be saved.");
-                  });
-              }}
-            />
-            {attempt?.lesson === d.id && (
-              <QuizPreview
-                key={attempt.id}
-                questions={attempt.questions}
-                submit={async (picks) => {
-                  const { data, error } = await client.rpc(
-                    "submit_lesson_quiz",
-                    { attempt: attempt.id, picks },
-                  );
-                  if (error) throw error;
-                  setRefresh((value) => value + 1);
-                  return data as number;
+      {!progress && lessons.length > 0 && (
+        <section className="iq-lessons" aria-label="Lessons">
+          <h2>Football IQ</h2>
+          {lessons.map((d) => (
+            <details key={d.id} open={lessons.length === 1}>
+              <summary>
+                {d.title.replace(/^Repformed Football IQ\s*\|\s*/i, "")}
+              </summary>
+              <AssetPreview
+                drill={d}
+                onEnded={() => {
+                  void client
+                    .rpc("finish_lesson_video", { athlete, lesson: d.id })
+                    .then(({ error }) => {
+                      if (error)
+                        setError("Video completion could not be saved.");
+                    });
                 }}
               />
-            )}
-            <button
-              className="button"
-              disabled={busy}
-              onClick={() => void start(d.id)}
-            >
-              {attempt?.lesson === d.id
-                ? "Open current or next attempt"
-                : "Take quiz"}
-            </button>
-          </details>
-        ))}
-      <LessonQuizGrades client={client} athlete={athlete} refresh={refresh} />
+              {attempt?.lesson === d.id && (
+                <QuizPreview
+                  key={attempt.id}
+                  questions={attempt.questions}
+                  submit={async (picks) => {
+                    const { data, error } = await client.rpc(
+                      "submit_lesson_quiz",
+                      { attempt: attempt.id, picks },
+                    );
+                    if (error) throw error;
+                    setRefresh((value) => value + 1);
+                    return data as number;
+                  }}
+                />
+              )}
+              <button
+                className="button"
+                disabled={busy}
+                onClick={() => void start(d.id)}
+              >
+                {attempt?.lesson === d.id
+                  ? "Open current or next attempt"
+                  : "Take quiz"}
+              </button>
+            </details>
+          ))}
+        </section>
+      )}
+      {(progress || refresh > 0) && (
+        <LessonQuizGrades client={client} athlete={athlete} refresh={refresh} />
+      )}
     </>
   );
 }
