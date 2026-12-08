@@ -490,3 +490,81 @@ it("keeps a linked adult athlete limited to their own plan and preserves parent 
     /unavailable/,
   );
 });
+
+it("grades assigned lesson attempts privately and preserves first scores on retry", async () => {
+  const files = [
+    "../supabase/migrations/20261208160000_lesson_quiz_drafts.sql",
+    "../backend/020-lesson-quiz-attempts.sql",
+    "../backend/021-lesson-quiz-progress.sql",
+  ];
+  await db.exec(
+    "create function public.operational_staff_eligible(uuid,uuid) returns boolean language sql as $$ select false $$",
+  );
+  for (const file of files)
+    await db.exec(readFileSync(new URL(file, import.meta.url), "utf8"));
+  const qs = [
+    {
+      prompt: "Choose midfield",
+      choices: ["40", "50"],
+      answer: 1,
+      feedback: "Midfield is the 50.",
+      diagram: "choices",
+    },
+  ];
+  await db.query(
+    "insert into public.lesson_quiz_drafts(resource_id,questions) values($1,$2::jsonb)",
+    [first, JSON.stringify(qs)],
+  );
+  await templates();
+  await setPlan();
+  await as(owner);
+  await db.query("select public.release_lesson_quiz($1,1)", [first]);
+  await as(parent);
+  await db.query("select public.finish_lesson_video($1,$2)", [profile, first]);
+  const start = async () =>
+    (
+      await db.query<{ value: { id: string; questions: unknown[] } }>(
+        "select public.start_lesson_quiz($1,$2) value",
+        [profile, first],
+      )
+    ).rows[0].value;
+  const a = await start();
+  expect(a.questions).toEqual([
+    { prompt: "Choose midfield", choices: ["40", "50"], diagram: "choices" },
+  ]);
+  expect((await start()).id).toBe(a.id);
+  const submit = async (key: string, pick: number) =>
+    (
+      await db.query<{ score: number }>(
+        "select public.submit_lesson_quiz($1,$2::jsonb) score",
+        [key, JSON.stringify([pick])],
+      )
+    ).rows[0].score;
+  expect(await submit(a.id, 0)).toBe(0);
+  expect(await submit(a.id, 1)).toBe(0);
+  const b = await start();
+  expect(b.id).not.toBe(a.id);
+  expect(await submit(b.id, 1)).toBe(1);
+  expect(
+    (
+      await db.query("select * from public.lesson_quiz_grades($1,$2)", [
+        profile,
+        first,
+      ])
+    ).rows,
+  ).toHaveLength(2);
+  await as(otherParent);
+  expect(
+    (
+      await db.query("select * from public.lesson_quiz_grades($1,$2)", [
+        profile,
+        first,
+      ])
+    ).rows,
+  ).toHaveLength(0);
+  await deny(
+    "select public.start_lesson_quiz($1,$2)",
+    [profile, first],
+    /unavailable/,
+  );
+});
