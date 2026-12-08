@@ -1,3 +1,4 @@
+import { QuizPreview } from "./QuizPreview";
 import { useEffect, useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
@@ -13,6 +14,7 @@ export function LessonQuizEditor({client, resourceId}: {client: SupabaseClient; 
   const [questions, setQuestions] = useState<Question[]>([]);
   const [revision, setRevision] = useState(0);
   const [message, setMessage] = useState("");
+  const [preview,setPreview] = useState(false);
   const [busy, setBusy] = useState(false);
   useEffect(() => {
     let active = true;
@@ -39,7 +41,8 @@ export function LessonQuizEditor({client, resourceId}: {client: SupabaseClient; 
   }
   if (!revision) return message ? <p role="alert">{message}</p> : null;
   return <details><summary>Edit lesson quiz ({questions.length} questions)</summary>
-    <form onSubmit={e => {e.preventDefault(); void save();}}>
+    <button type="button" className="text-button" onClick={()=>setPreview(!preview)}>{preview?"Close preview":"Preview as athlete"}</button>
+    {preview ? <QuizPreview questions={questions}/> : <form onSubmit={e => {e.preventDefault(); void save();}}>
     <fieldset disabled={busy}>{questions.map((q,i) => <fieldset key={i}>
       <legend>Question {i+1}</legend>
       <label>Question<input required value={q.prompt} onChange={e => edit(i,{prompt:e.target.value})}/></label>
@@ -47,5 +50,5 @@ export function LessonQuizEditor({client, resourceId}: {client: SupabaseClient; 
       {q.choices.map((choice,j) => <label key={j}>Choice {j+1}<input required value={choice} onChange={e => edit(i,{choices:q.choices.map((v,k) => k === j ? e.target.value : v)})}/></label>)}
       <label>Correct answer<select value={q.answer} onChange={e => edit(i,{answer:Number(e.target.value)})}>{q.choices.map((v,j)=><option key={j} value={j}>{v}</option>)}</select></label>
       <label>After-answer explanation<textarea required value={q.feedback} onChange={e=>edit(i,{feedback:e.target.value})}/></label>
-    </fieldset>)}</fieldset><button className="button" disabled={busy}>{busy ? "Saving…" : "Save quiz draft"}</button><p role="status">{message}</p></form></details>;
+    </fieldset>)}</fieldset><button className="button" disabled={busy}>{busy ? "Saving…" : "Save quiz draft"}</button><p role="status">{message}</p></form>}</details>;
 }
