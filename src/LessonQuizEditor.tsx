@@ -18,6 +18,8 @@ export function LessonQuizEditor({
   resourceId: string;
 }) {
   const [questions, setQuestions] = useState<Question[]>([]);
+  const [loaded, setLoaded] = useState(false);
+  const [iq, setIQ] = useState(false);
   const [revision, setRevision] = useState(0);
   const [message, setMessage] = useState("");
   const [preview, setPreview] = useState(false);
@@ -26,13 +28,15 @@ export function LessonQuizEditor({
     let active = true;
     client
       .from("lesson_quiz_drafts")
-      .select("questions,revision")
+      .select("questions,revision,football_iq")
       .eq("resource_id", resourceId)
       .maybeSingle()
       .then(({ data, error }) => {
         if (!active) return;
         if (error) setMessage("Quiz could not be loaded.");
+        setLoaded(!error);
         if (data) {
+          setIQ(data.football_iq);
           setQuestions(data.questions);
           setRevision(data.revision);
         }
@@ -50,11 +54,19 @@ export function LessonQuizEditor({
   async function save() {
     setBusy(true);
     try {
-      const { data, error } = await client
-        .from("lesson_quiz_drafts")
-        .update({ questions, revision: revision + 1 })
-        .eq("resource_id", resourceId)
-        .eq("revision", revision)
+      const write = client.from("lesson_quiz_drafts");
+      const { data, error } = await (
+        revision
+          ? write
+              .update({ questions, revision: revision + 1 })
+              .eq("resource_id", resourceId)
+              .eq("revision", revision)
+          : write.insert({
+              resource_id: resourceId,
+              questions,
+              football_iq: true,
+            })
+      )
         .select("revision")
         .maybeSingle();
       if (error) throw error;
@@ -72,7 +84,27 @@ export function LessonQuizEditor({
       setBusy(false);
     }
   }
-  if (!revision) return message ? <p role="alert">{message}</p> : null;
+  const blank = (): Question => ({
+    prompt: "",
+    choices: ["", "", ""],
+    answer: 0,
+    feedback: "",
+    diagram: "choices",
+  });
+  if (!revision && !questions.length)
+    return loaded ? (
+      <button
+        className="text-button"
+        onClick={() => {
+          setIQ(true);
+          setQuestions([blank()]);
+        }}
+      >
+        Create Football IQ quiz
+      </button>
+    ) : message ? (
+      <p role="alert">{message}</p>
+    ) : null;
   return (
     <details>
       <summary>Edit lesson quiz ({questions.length} questions)</summary>
@@ -86,7 +118,7 @@ export function LessonQuizEditor({
       <button
         className="button secondary"
         type="button"
-        disabled={busy}
+        disabled={busy || !revision}
         onClick={async () => {
           setBusy(true);
           try {
@@ -97,7 +129,9 @@ export function LessonQuizEditor({
             setMessage(
               error
                 ? "Approval failed. Save and reopen the latest draft."
-                : "Saved quiz approved for athletes assigned this lesson.",
+                : iq
+                  ? "Quiz approved. The published lesson is included in every active package for its age groups."
+                  : "Quiz approved for assigned athletes.",
             );
           } finally {
             setBusy(false);
@@ -175,6 +209,12 @@ export function LessonQuizEditor({
                 </label>
               </fieldset>
             ))}
+            <button
+              type="button"
+              onClick={() => setQuestions([...questions, blank()])}
+            >
+              Add question
+            </button>
           </fieldset>
           <button className="button" disabled={busy}>
             {busy ? "Saving…" : "Save quiz draft"}

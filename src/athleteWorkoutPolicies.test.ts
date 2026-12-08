@@ -568,3 +568,85 @@ it("grades assigned lesson attempts privately and preserves first scores on retr
     /unavailable/,
   );
 });
+
+it("includes published Football IQ across the four package tiers without a workout assignment", async () => {
+  await db.exec(
+    "create function public.operational_staff_eligible(uuid,uuid) returns boolean language sql as $$ select false $$; create table public.delivery_client_settings(client_id uuid primary key, package_id uuid,state text); create table public.delivery_athlete_settings(profile_id uuid,state text); create table test_packages(id uuid primary key, title text);",
+  );
+  for (const file of [
+    "../supabase/migrations/20261208160000_lesson_quiz_drafts.sql",
+    "../backend/020-lesson-quiz-attempts.sql",
+    "../backend/021-lesson-quiz-progress.sql",
+    "../supabase/migrations/20261208180000_package_football_iq.sql",
+  ])
+    await db.exec(readFileSync(new URL(file, import.meta.url), "utf8"));
+  await db.query(
+    "update public.training_resources set visibility='member_only' where id=$1",
+    [first],
+  );
+  await as(owner);
+  await db.query(
+    "insert into public.lesson_quiz_drafts(resource_id,questions,football_iq) values($1,$2,true)",
+    [
+      first,
+      JSON.stringify([
+        {
+          prompt: "Choose midfield",
+          choices: ["40", "50"],
+          answer: 1,
+          feedback: "50",
+          diagram: "choices",
+        },
+      ]),
+    ],
+  );
+  await db.query("select public.release_lesson_quiz($1,1)", [first]);
+  for (const [i, tier] of [
+    "Foundation",
+    "Fundamentals",
+    "Position Development",
+    "Elite",
+  ].entries()) {
+    await db.exec("reset role");
+    await db.query("insert into test_packages values($1,$2)", [
+      id(71 + i),
+      tier,
+    ]);
+    await db.query(
+      "insert into public.delivery_client_settings values($1,$2,'active') on conflict(client_id) do update set package_id=excluded.package_id",
+      [parent, id(71 + i)],
+    );
+    await as(parent);
+    expect(await plan(profile)).toEqual([]);
+    expect(
+      (
+        await db.query("select id from public.package_iq_lessons($1)", [
+          profile,
+        ])
+      ).rows,
+    ).toEqual([{ id: first }]);
+    await db.query("select public.finish_lesson_video($1,$2)", [
+      profile,
+      first,
+    ]);
+    const attempt = await db.query<{ id: string }>(
+      "select public.start_lesson_quiz($1,$2)->>'id' id",
+      [profile, first],
+    );
+    expect(
+      (
+        await db.query("select public.submit_lesson_quiz($1,'[1]') score", [
+          attempt.rows[0].id,
+        ])
+      ).rows,
+    ).toEqual([{ score: 1 }]);
+  }
+  await db.exec(
+    "reset role; update public.delivery_client_settings set state='paused'",
+  );
+  await as(parent);
+  expect(
+    (await db.query("select id from public.package_iq_lessons($1)", [profile]))
+      .rows,
+  ).toEqual([]);
+});

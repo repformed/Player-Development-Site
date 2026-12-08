@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { SharedContent } from "./sharedContent";
 import type { Drill } from "./model";
 import { AssetPreview } from "./components";
 import { QuizPreview, type QuizQuestion } from "./QuizPreview";
@@ -16,7 +17,7 @@ export function AssignedLessonQuizzes({
   drills: Drill[];
   progress: boolean;
 }) {
-  const [ids, setIds] = useState<string[]>([]);
+  const [lessons, setLessons] = useState<Drill[]>([]);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [refresh, setRefresh] = useState(0);
@@ -27,15 +28,24 @@ export function AssignedLessonQuizzes({
   } | null>(null);
   useEffect(() => {
     let active = true;
-    client
-      .rpc("profile_lesson_quizzes", { athlete })
-      .then(({ data, error }) => {
-        if (active) {
-          setIds(
-            (data || []).map((row: { resource_id: string }) => row.resource_id),
-          );
-          if (error) setError("Quizzes could not be loaded.");
-        }
+    Promise.all([
+      new SharedContent(client).packageIQ(athlete),
+      client.rpc("profile_lesson_quizzes", { athlete }),
+    ])
+      .then(([included, assigned]) => {
+        if (!active) return;
+        if (assigned.error) throw assigned.error;
+        const ids = new Set(
+          (assigned.data || []).map(
+            (row: { resource_id: string }) => row.resource_id,
+          ),
+        );
+        const combined = new Map(included.map((d) => [d.id, d]));
+        for (const d of drills) if (ids.has(d.id)) combined.set(d.id, d);
+        setLessons([...combined.values()]);
+      })
+      .catch(() => {
+        if (active) setError("Quizzes could not be loaded.");
       });
     return () => {
       active = false;
@@ -61,48 +71,45 @@ export function AssignedLessonQuizzes({
     <>
       {error && <p role="alert">{error}</p>}
       {!progress &&
-        drills
-          .filter((d) => ids.includes(d.id))
-          .map((d) => (
-            <details key={d.id}>
-              <summary>{d.title} · Video and quiz</summary>
-              <AssetPreview
-                drill={d}
-                onEnded={() => {
-                  void client
-                    .rpc("finish_lesson_video", { athlete, lesson: d.id })
-                    .then(({ error }) => {
-                      if (error)
-                        setError("Video completion could not be saved.");
-                    });
+        lessons.map((d) => (
+          <details key={d.id}>
+            <summary>{d.title} · Video and quiz</summary>
+            <AssetPreview
+              drill={d}
+              onEnded={() => {
+                void client
+                  .rpc("finish_lesson_video", { athlete, lesson: d.id })
+                  .then(({ error }) => {
+                    if (error) setError("Video completion could not be saved.");
+                  });
+              }}
+            />
+            {attempt?.lesson === d.id && (
+              <QuizPreview
+                key={attempt.id}
+                questions={attempt.questions}
+                submit={async (picks) => {
+                  const { data, error } = await client.rpc(
+                    "submit_lesson_quiz",
+                    { attempt: attempt.id, picks },
+                  );
+                  if (error) throw error;
+                  setRefresh((value) => value + 1);
+                  return data as number;
                 }}
               />
-              {attempt?.lesson === d.id && (
-                <QuizPreview
-                  key={attempt.id}
-                  questions={attempt.questions}
-                  submit={async (picks) => {
-                    const { data, error } = await client.rpc(
-                      "submit_lesson_quiz",
-                      { attempt: attempt.id, picks },
-                    );
-                    if (error) throw error;
-                    setRefresh((value) => value + 1);
-                    return data as number;
-                  }}
-                />
-              )}
-              <button
-                className="button"
-                disabled={busy}
-                onClick={() => void start(d.id)}
-              >
-                {attempt?.lesson === d.id
-                  ? "Open current or next attempt"
-                  : "Take quiz"}
-              </button>
-            </details>
-          ))}
+            )}
+            <button
+              className="button"
+              disabled={busy}
+              onClick={() => void start(d.id)}
+            >
+              {attempt?.lesson === d.id
+                ? "Open current or next attempt"
+                : "Take quiz"}
+            </button>
+          </details>
+        ))}
       <LessonQuizGrades client={client} athlete={athlete} refresh={refresh} />
     </>
   );

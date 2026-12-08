@@ -224,6 +224,13 @@ export class SharedContent {
       ...(data?.signedUrl ? { assetUrl: data.signedUrl } : {}),
     };
   }
+  async packageIQ(athlete: string) {
+    const { data, error } = await this.client.rpc("package_iq_lessons", {
+      athlete,
+    });
+    if (error) throw error;
+    return Promise.all((data || []).map((row: unknown) => this.convert(row)));
+  }
   async listForPlayer(profileId: string) {
     const { data, error } = await this.client.rpc("athlete_training_plan", {
       target_profile: profileId,
