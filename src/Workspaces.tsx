@@ -24,17 +24,24 @@ function StaffDashboard({
     <main className="page staff-workflow athletes-workspace">
       <header className="workflow-intro">
         <div>
-          <Tag>ATHLETES</Tag>
+          <Tag>{role === "owner" ? "OWNER WORKSPACE" : "ATHLETES"}</Tag>
           <h1 tabIndex={-1}>
-            {role === "coach" ? "Your athletes." : "Athletes."}
+            {role === "owner" ? "Owner dashboard" : role === "coach" ? "Your athletes." : "Athletes."}
           </h1>
           <p>
             {role === "coach"
               ? "Your assigned athletes and the next thing they need."
-              : "Find an athlete, check their plan and take the next action."}
+              : "Find an athlete, review their plan or assign their next workout."}
           </p>
         </div>
       </header>
+      {role === "owner" && (
+        <><nav className="workspace-tabs" aria-label="Owner shortcuts">
+          <a className="button secondary" href="#content-review">Review drafts</a>
+          <a className="button secondary" href="#training-assign">Assign training</a>
+          <a className="button secondary" href="#staff-settings">Manage accounts</a>
+        </nav><h2>Athlete roster</h2></>
+      )}
       <StaffServiceDashboard
         key={`${shared.session!.user.id}:${role}`}
         client={shared.service!.client}
@@ -94,7 +101,7 @@ export function Workspace({ shared }: { shared: SharedState }) {
 export function AccessWorkspace({ shared }: { shared: SharedState }) {
   const readSection = () => {
     const value = new URLSearchParams(location.search).get("accessSection");
-    return value === "invites" || value === "training" ? value : "roles";
+    return value === "invites" || value === "operations" || value === "training" ? value : "roles";
   };
   const [section, setSection] = useState(readSection);
   useEffect(() => {
@@ -122,10 +129,9 @@ export function AccessWorkspace({ shared }: { shared: SharedState }) {
     <main className="page workspace-page">
       <div className="workspace-hero">
         <Tag>OWNER ADMINISTRATION</Tag>
-        <h1 tabIndex={-1}>Staff & settings.</h1>
+        <h1 tabIndex={-1}>Staff &amp; settings</h1>
         <p>
-          Invite staff or manage an existing account. Athlete training is
-          managed in Training; your own sign-in details stay in Account.
+          Manage staff access, check training delivery and review launch readiness.
         </p>
       </div>
       <div
@@ -138,6 +144,7 @@ export function AccessWorkspace({ shared }: { shared: SharedState }) {
           ...(shared.accountLifecycleEnabled
             ? [["invites", "Invite staff"]]
             : []),
+          ["operations", "Operations"],
         ].map(([id, label]) => (
           <button
             key={id}
@@ -153,16 +160,20 @@ export function AccessWorkspace({ shared }: { shared: SharedState }) {
           </button>
         ))}
       </div>
-      {selected === "roles" && (
-        <>
-          <AccountAccess shared={shared} manage />
-          <details className="workflow-secondary">
-            <summary>Platform tools</summary>
-            <a href="#staff-delivery">Delivery checks & rules</a>
-            <a href="#launch">Launch checklist & release preview</a>
-            <a href="#training-access">Individual training permissions</a>
-          </details>
-        </>
+      {selected === "roles" && <AccountAccess shared={shared} manage />}
+      {selected === "operations" && (
+        <section className="workflow-bank" aria-label="Operations">
+          {[
+            ["staff-delivery", "Training delivery", "Check scheduled training and staff alerts."],
+            ["launch", "Launch readiness", "Review the checklist and preview upcoming releases."],
+            ["training-access", "Training permissions", "Manage an individual athlete’s training access."],
+          ].map(([route, title, description]) => (
+            <a className="workflow-bank-row" href={`#${route}`} key={route}>
+              <span><strong>{title}</strong><small>{description}</small></span>
+              <ArrowRight size={18} aria-hidden="true" />
+            </a>
+          ))}
+        </section>
       )}
       {selected === "invites" && shared.accountLifecycleEnabled && (
         <OwnerAccountInvitations
