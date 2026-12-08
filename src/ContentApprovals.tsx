@@ -50,10 +50,9 @@ export function ContentApprovals({ shared }: { shared: SharedState }) {
     <main className="page content-approvals">
       <div className="page-intro">
         <Tag>PRIVATE STAFF · CONTENT REVIEW</Tag>
-        <h1 tabIndex={-1}>Ready for the next player.</h1>
+        <h1 tabIndex={-1}>Drafts &amp; approvals</h1>
         <p>
-          Save a draft. Send it for review. Approved content can be published
-          and assigned.
+          Open a lesson to review its video and quiz before publishing.
         </p>
         <a href="#coach" className="text-button">
           Upload or edit a drill <ArrowRight size={17} />
@@ -66,7 +65,7 @@ export function ContentApprovals({ shared }: { shared: SharedState }) {
       </Notice>
       <div className="review-library-tools">
         <label>
-          Find a drill
+          Search lessons and drills
           <input
             type="search"
             value={query}
@@ -104,7 +103,7 @@ export function ContentApprovals({ shared }: { shared: SharedState }) {
       )}
       {shared.libraryReady && !visible.length && (
         <p>
-          No resources match this view. Upload a drill to start a shared draft.
+          No matching lessons or drills. Try another search or review stage.
         </p>
       )}
       <ul className="approval-list">
@@ -175,12 +174,6 @@ export function ContentApprovals({ shared }: { shared: SharedState }) {
             {selected.backendVersion}
           </Tag>
           <AssetPreview drill={selected} />
-          {shared.service && (
-            <LessonQuizGrades
-              client={shared.service.client}
-              lesson={selected.id}
-            />
-          )}
           {canApprove && shared.service && (
             <LessonQuizEditor
               key={selected.id}
@@ -205,6 +198,12 @@ export function ContentApprovals({ shared }: { shared: SharedState }) {
             {selected.levels.join(", ")} ·{" "}
             {selected.positions.join(", ") || "All football positions"}
           </p>
+          {shared.service && (
+            <LessonQuizGrades
+              client={shared.service.client}
+              lesson={selected.id}
+            />
+          )}
           {!decision && (
             <div className="actions">
               {["draft", "changes_requested"].includes(

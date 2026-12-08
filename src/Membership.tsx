@@ -75,15 +75,8 @@ export function Membership({
         className="membership-availability"
         aria-label="Current availability"
       >
-        <strong>Interest is open. Enrollment is not.</strong>
-        <p>
-          Explore the planned packages below. Enrollment, payments and
-          reservations are not open.
-        </p>
-        <p>
-          All prices are in USD per athlete. Choose a plan to tell us what
-          interests you—no account or payment needed.
-        </p>
+        <strong>Memberships are coming soon.</strong>
+        <p>Prices are in US dollars per athlete. Select a package to express interest. Signing up for updates is free.</p>
         <p><a href="/service-policies/">Read the planned cancellation, refund, review and retention policies</a>.</p>
         <button className="text-button" onClick={focusInterest}>
           Share your interest <ArrowRight size={17} />

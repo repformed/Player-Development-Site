@@ -33,11 +33,11 @@ test("fictional role views use actual components and cannot reach a production b
     await expect(
       page.getByRole("heading", {
         level: 1,
-        name: role === "coach" ? "Your athletes." : "Athletes.",
+        name: role === "owner" ? "Owner dashboard" : role === "coach" ? "Your athletes." : "Athletes.",
       }),
     ).toBeVisible();
     await expect(nav.getByRole("link")).toHaveText([
-      "Athletes",
+      role === "owner" ? "Dashboard" : "Athletes",
       "Training",
       "Staff & settings",
     ]);
@@ -141,7 +141,7 @@ test("three staff journeys show real components but reject fictional assignment 
     .getByRole("link", { name: "Training", exact: true })
     .click();
   await expect(
-    page.getByRole("heading", { name: "Your training bank." }),
+    page.getByRole("heading", { name: "Training library" }),
   ).toBeVisible();
   await page.screenshot({
     path: `artifacts/staff-workflows/preview-training-${info.project.name}.png`,

@@ -32,7 +32,7 @@ test("legacy workout links retain guarded assignment, cancellation and replaceme
   await fixture(context, backend);
   await page.goto("./#training");
   await expect(
-    page.getByRole("heading", { name: "Your training bank." }),
+    page.getByRole("heading", { name: "Training library" }),
   ).toBeVisible();
   await page
     .getByRole("searchbox", { name: "Search training bank" })

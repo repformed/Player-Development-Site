@@ -13,6 +13,7 @@ import { StaffServiceDashboard } from "./StaffServiceDashboard";
 import { staffHandoff } from "./staffHandoff";
 import "./staffWorkflows.css";
 
+import { appSurface } from "./mobile";
 import { StaffLink } from "./StaffLinks";
 import { trainingUrl } from "./staffNavigation";
 function unavailable(shared: SharedState) {
@@ -119,10 +120,10 @@ function TrainingHome({ shared }: { shared: SharedState }) {
       <header className="workflow-intro">
         <div>
           <Tag>TRAINING</Tag>
-          <h1 tabIndex={-1}>Your training bank.</h1>
-          <p>Create once. Reuse a lesson or assemble a complete practice.</p>
+          <h1 tabIndex={-1}>Training library</h1>
+          <p>Find a saved lesson or workout.</p>
         </div>
-        <div className="actions">
+        {appSurface() && <div className="actions">
           <a className="button" href="#coach">
             <FileUp size={18} /> Upload a lesson
           </a>
@@ -133,7 +134,7 @@ function TrainingHome({ shared }: { shared: SharedState }) {
           >
             <Plus size={18} /> New workout
           </StaffLink>
-        </div>
+        </div>}
       </header>
       <div className="workflow-library-tools">
         <div

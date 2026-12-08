@@ -9,7 +9,7 @@ import "./privateWorkspace.css";
 function workspaceNavigation(role: AccountRole | null): [string, string][] {
   if (isStaff(role))
     return [
-      ["workspace", "Athletes"],
+      ["workspace", role === "owner" ? "Dashboard" : "Athletes"],
       ["training", "Training"],
       ["staff-settings", "Staff & settings"],
     ];
@@ -58,7 +58,7 @@ export function PrivateHeader({
   const secondary: [string, string][] =
     staff && (trainingPages.includes(page) || legacyTrainingAccess)
       ? [
-          ["training", "Training bank"],
+          ["training", "Training library"],
           ["coach", "Upload lesson"],
           ["workout-builder", "Build workout"],
           ["content-review", "Drafts & approvals"],

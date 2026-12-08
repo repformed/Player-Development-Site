@@ -33,21 +33,16 @@ export function Home() {
             <span className="electric-text">Own your rep.</span>
           </h1>
           <p className="hero-description">
-            Football IQ means understanding the rules, positions, terminology,
-            reading plays and each player’s job. We’re building a path from
-            learning the game to purposeful practice for families and adult
-            athletes.
+            Learn to read the field with two short Football IQ videos and quizzes
+            each week. Choose a package that adds drills or coach feedback if
+            your athlete wants more practice.
           </p>
           <p className="home-availability">
-            Prelaunch. Membership enrollment is not open; explore the plans and
-            express interest.
+            Memberships are coming soon. You can compare packages now.
           </p>
           <div className="actions">
             <a className="button" href="#membership">
               Explore packages <ArrowUpRight size={20} />
-            </a>
-            <a className="text-button" href="?interest=1#membership">
-              Express interest <ArrowRight size={18} />
             </a>
           </div>
           <div className="hero-how-link">

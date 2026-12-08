@@ -107,7 +107,8 @@ export function LessonQuizEditor({
     ) : null;
   return (
     <details>
-      <summary>Edit lesson quiz ({questions.length} questions)</summary>
+      <summary>Lesson quiz ({questions.length} questions)</summary>
+      {iq && <p>Save and approve the quiz, then publish the lesson. Athletes in all four packages will see it automatically for their age group.</p>}
       <button
         type="button"
         className="text-button"
@@ -219,9 +220,10 @@ export function LessonQuizEditor({
           <button className="button" disabled={busy}>
             {busy ? "Saving…" : "Save quiz draft"}
           </button>
-          <p role="status">{message}</p>
+
         </form>
       )}
+      {message && <p role="status">{message}</p>}
     </details>
   );
 }

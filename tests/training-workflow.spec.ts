@@ -201,7 +201,7 @@ test("review queue fits phone widths and keeps accessibility controls readable",
   await fixture(context, backend);
   await page.goto("./?source=app#content-review");
   await expect(
-    page.getByRole("heading", { name: "Ready for the next player." }),
+    page.getByRole("heading", { name: "Drafts & approvals" }),
   ).toBeVisible();
   for (const width of [320, 390, 768]) {
     await page.setViewportSize({ width, height: 850 });

@@ -13,7 +13,7 @@ test("four future proposals distinguish cadence, price and review terms without 
   await page.goto("./#membership");
   await expect(
     page.getByRole("region", { name: "Current availability" }),
-  ).toContainText("Interest is open. Enrollment is not.");
+  ).toContainText("Memberships are coming soon.");
   const names = [
     "Foundation",
     "Fundamentals",
