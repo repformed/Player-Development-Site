@@ -1,0 +1,14 @@
+create table public.family_device_recordings(id uuid primary key, profile_id uuid not null references public.player_profiles(id) on delete cascade,resource_id uuid not null references public.training_resources(id) on delete cascade,created_at timestamptz not null default now());
+alter table public.family_device_recordings enable row level security;
+revoke all on public.family_device_recordings from public,anon,authenticated;
+create function public.note_device_recording(athlete uuid,lesson uuid,recording uuid) returns void language plpgsql security definer set search_path='' as $$ begin
+if public.family_progress_package(athlete) is distinct from 'Elite' or not exists(select 1 from public.package_iq_lessons(athlete) l where l.id=lesson) then raise exception 'Lesson unavailable';end if;
+insert into public.family_device_recordings(id,profile_id,resource_id) values(recording,athlete,lesson) on conflict(id) do nothing;
+end $$;
+create function public.family_completed_activity(athlete uuid) returns table(date timestamptz,title text,kind text) language sql stable security definer set search_path='' as $$
+with access as(select public.family_progress_package(athlete) plan)
+select v.finished_at,r.content->>'title','Lesson watched' from access join public.lesson_video_completions v on v.profile_id=athlete join public.training_resources r on r.id=v.resource_id where plan is not null
+union all select w.created_at,coalesce(w.titles[item.nr::int],r.content->>'title','Completed drill'),case when jsonb_array_length(coalesce(r.content->'positions','[]'::jsonb))>0 then 'Position drill' when r.id is null then 'Workout' else 'Movement workout' end from access join public.athlete_workouts w on w.profile_id=athlete cross join lateral unnest(w.drill_ids) with ordinality item(id,nr) left join public.training_resources r on r.id::text=item.id where plan in ('Fundamentals','Position Development','Elite') and (plan<>'Fundamentals' or coalesce(jsonb_array_length(r.content->'positions'),0)=0)
+union all select v.created_at,v.drill_title,'Recording submitted' from access join public.athlete_video_reviews v on v.profile_id=athlete where plan='Elite' and v.status<>'uploading'
+union all select v.created_at,r.content->>'title','Recording on device' from access join public.family_device_recordings v on v.profile_id=athlete join public.training_resources r on r.id=v.resource_id where plan='Elite'
+$$;revoke all on function public.note_device_recording(uuid,uuid,uuid),public.family_completed_activity(uuid) from public,anon;grant execute on function public.note_device_recording(uuid,uuid,uuid),public.family_completed_activity(uuid) to authenticated;

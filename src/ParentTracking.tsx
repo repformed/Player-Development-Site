@@ -36,7 +36,15 @@ const chicagoDay = new Intl.DateTimeFormat("en-CA", {
   month: "2-digit",
   day: "2-digit",
 });
-function ProgressCalendar({ calendar }: { calendar: Calendar }) {
+type Activity = { date: string; title: string; kind: string };
+function ProgressCalendar({
+  calendar,
+  activity,
+}: {
+  calendar: Calendar;
+  activity: Activity[];
+}) {
+  const [picked, setPicked] = useState("");
   const start = new Date(calendar.monday + "T12:00:00Z");
   start.setUTCDate(start.getUTCDate() + (calendar.week - 1) * 7);
   const end = new Date(start);
@@ -50,17 +58,32 @@ function ProgressCalendar({ calendar }: { calendar: Calendar }) {
   ).getUTCDate();
   const pad = (month.getUTCDay() + 6) % 7;
   const today = chicagoDay.format(new Date());
-  const events = calendar.lessons.flatMap((l) =>
+  const quizzes = calendar.lessons.flatMap((l) =>
     (l.attempts || []).map((a) => ({
       ...a,
+      kind: "Quiz",
       title: l.title.split("|").pop()?.trim(),
       day: chicagoDay.format(new Date(a.date)),
     })),
   );
+  const events = [
+    ...quizzes,
+    ...activity.map((a) => ({
+      ...a,
+      grade: null,
+      day: chicagoDay.format(new Date(a.date)),
+    })),
+  ];
   const monthKey = month.toISOString().slice(0, 7);
   const list = events
     .filter((e) => e.day.startsWith(monthKey))
     .sort((a, b) => a.date.localeCompare(b.date));
+  const selected = picked.startsWith(monthKey)
+    ? picked
+    : today.startsWith(monthKey)
+      ? today
+      : list[list.length - 1]?.day || monthKey + "-01";
+  const daily = list.filter((e) => e.day === selected);
   return (
     <aside className="rf-calendar">
       <h2>Progress calendar</h2>
@@ -91,37 +114,43 @@ function ProgressCalendar({ calendar }: { calendar: Calendar }) {
           d.setUTCDate(i + 1);
           const key = d.toISOString().slice(0, 10);
           return (
-            <span
+            <button
+              type="button"
+              aria-label={key}
+              aria-pressed={key === selected}
+              onClick={() => setPicked(key)}
               key={key}
               aria-current={today === key ? "date" : undefined}
               className={d >= start && d <= end ? "current-week" : ""}
             >
               {i + 1}
               {list.some((e) => e.day === key) && (
-                <b aria-label="Quiz submitted">•</b>
+                <b aria-label="Completed activity">•</b>
               )}
-            </span>
+            </button>
           );
         })}
       </div>
       <p className="rf-key">Highlighted dates · Current training week</p>
-      <h3>Quiz grades</h3>
-      {list.length ? (
+      <h3>{shortDate.format(new Date(selected + "T12:00:00Z"))} activity</h3>
+      {daily.length ? (
         <ul>
-          {list.map((e, i) => (
+          {daily.map((e, i) => (
             <li key={i}>
-              {shortDate.format(new Date(e.day + "T12:00:00Z"))} · {e.title}{" "}
-              <strong>{e.grade}%</strong>
+              {e.kind} · {e.title}{" "}
+              {e.grade !== null && <strong>{e.grade}%</strong>}
             </li>
           ))}
         </ul>
       ) : (
-        <p>No quiz submissions this month.</p>
+        <p>No completed activity on this day.</p>
       )}
     </aside>
   );
 }
-function LocalRecording() {
+function LocalRecording({ save }: { save: (id: string) => Promise<void> }) {
+  const [recordId, setRecordId] = useState("");
+  const [note, setNote] = useState("");
   const [clip, setClip] = useState<File | null>(null);
   const [url, setUrl] = useState("");
   useEffect(() => {
@@ -142,15 +171,31 @@ function LocalRecording() {
           type="file"
           accept="video/*"
           capture="environment"
-          onChange={(e) => setClip(e.target.files?.[0] || null)}
+          onChange={(e) => {
+            setClip(e.target.files?.[0] || null);
+            setRecordId(crypto.randomUUID());
+            setNote("");
+          }}
         />
       </label>
       {clip && url && (
         <div>
           <video style={{ maxWidth: "100%" }} src={url} controls playsInline />
-          <a className="text-button" href={url} download={clip.name}>
+          <a
+            className="text-button"
+            href={url}
+            download={clip.name}
+            onClick={() => {
+              void save(recordId)
+                .then(() => setNote("Added to the calendar."))
+                .catch(() =>
+                  setNote("Calendar save failed. Select Save clip to retry."),
+                );
+            }}
+          >
             Save clip to device
           </a>
+          <p role="status">{note}</p>
         </div>
       )}
     </div>
@@ -168,6 +213,8 @@ export function ParentTracking({
   const [drills, setDrills] = useState<Drill[]>([]);
   const [plan, setPlan] = useState("");
   const [extra, setExtra] = useState<Drill[]>([]);
+  const [activity, setActivity] = useState<Activity[]>([]);
+  const [revision, refreshActivity] = useState(0);
   const [elite, setElite] = useState(false);
   const [canSubmit, setCanSubmit] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -177,7 +224,7 @@ export function ParentTracking({
     const athlete = player.id;
     async function refresh() {
       try {
-        const [report, media, record, submit, pkg, assigned] =
+        const [report, media, record, submit, pkg, assigned, completed] =
           await Promise.all([
             client.rpc("parent_iq_calendar", { athlete }),
             new SharedContent(client).packageIQ(athlete),
@@ -185,9 +232,11 @@ export function ParentTracking({
             client.rpc("can_submit_athlete_video", { target_profile: athlete }),
             client.rpc("family_progress_package", { athlete }),
             new SharedContent(client).listForPlayer(athlete),
+            client.rpc("family_completed_activity", { athlete }),
           ]);
-        if (report.error || !report.data) throw Error();
+        if (completed.error || report.error || !report.data) throw Error();
         if (active) {
+          setActivity(completed.data || []);
           setPlan(pkg.data || "");
           setExtra(assigned.filter((d) => !media.some((i) => i.id === d.id)));
           setCalendar(report.data);
@@ -206,7 +255,7 @@ export function ParentTracking({
       active = false;
       window.removeEventListener("focus", refresh);
     };
-  }, [client, player.id]);
+  }, [client, player.id, revision]);
   if (failed) return <p role="alert">Progress could not be loaded.</p>;
   if (!calendar) return <p role="status">Loading progress…</p>;
   const weeks = Array.from(
@@ -303,7 +352,20 @@ export function ParentTracking({
                                 drills={[drill]}
                               />
                             ) : (
-                              <LocalRecording />
+                              <LocalRecording
+                                save={async (id) => {
+                                  const { error } = await client.rpc(
+                                    "note_device_recording",
+                                    {
+                                      athlete: player.id,
+                                      lesson: row.id,
+                                      recording: id,
+                                    },
+                                  );
+                                  if (error) throw error;
+                                  refreshActivity((v) => v + 1);
+                                }}
+                              />
                             )}
                           </details>
                         )}
@@ -344,7 +406,7 @@ export function ParentTracking({
           </section>
         )}
       </div>
-      <ProgressCalendar calendar={calendar} />
+      <ProgressCalendar calendar={calendar} activity={activity} />
     </section>
   );
 }

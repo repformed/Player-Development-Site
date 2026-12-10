@@ -1083,8 +1083,8 @@ function ConnectedAccount({
                   <h2>{player.nickname}</h2>
                   {shared.session?.user.email?.toLowerCase() ===
                     "repformed@gmail.com" && (
-                    <details>
-                      <summary>Athlete login</summary>
+                    <section className="rf-login-settings">
+                      <h3>Athlete username &amp; password</h3>
                       <form
                         className="member-form"
                         onSubmit={(event) => {
@@ -1137,7 +1137,7 @@ function ConnectedAccount({
                         </label>
                         <button disabled={busy}>Save athlete login</button>
                       </form>
-                    </details>
+                    </section>
                   )}
                   <p>
                     Age {player.age_group} · {player.position}
