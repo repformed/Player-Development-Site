@@ -1186,14 +1186,6 @@ function ConnectedAccount({
               </button>
             </section>
           )}
-          <Notice>
-            Profile setup is available. Training is still illustrative and
-            pending qualified coaching review; no paid training access or
-            subscription is active.{" "}
-            <a href="#onboarding">
-              Explore training with a fictional demo player.
-            </a>
-          </Notice>
           <div className="member-data-actions">
             <button
               className="text-button"
