@@ -9,67 +9,7 @@ import { Notice } from "./components";
 import { isStaff } from "./roles";
 import type { SharedState } from "./useSharedContent";
 
-import type { SupabaseClient } from "@supabase/supabase-js";
-
-function ParentTracking({
-  client,
-  athlete,
-}: {
-  client: SupabaseClient;
-  athlete: string;
-}) {
-  const [rows, setRows] = useState<
-    { title: string; watched: boolean; best: number | null }[] | null
-  >(null);
-  const [failed, setFailed] = useState(false);
-  useEffect(() => {
-    let active = true;
-    const refresh = () => {
-      void client
-        .rpc("family_lesson_tracking", { athlete })
-        .then(({ data, error }) => {
-          if (active) {
-            setFailed(!!error);
-            setRows(data || []);
-          }
-        });
-    };
-    refresh();
-    window.addEventListener("focus", refresh);
-    return () => {
-      active = false;
-      window.removeEventListener("focus", refresh);
-    };
-  }, [client, athlete]);
-  return (
-    <section className="panel member-panel">
-      <h2>Football IQ progress</h2>
-      {failed ? (
-        <p role="alert">Progress could not be loaded.</p>
-      ) : rows === null ? (
-        <p>Loading progress…</p>
-      ) : !rows.length ? (
-        <p>No lessons available yet.</p>
-      ) : (
-        rows.map((row) => (
-          <div key={row.title}>
-            <h3>{row.title.replace(/^Repformed Football IQ\s*\|\s*/i, "")}</h3>
-            <p>
-              {row.watched ? "Video completed" : "Video incomplete"} ·{" "}
-              {row.best === null
-                ? "Quiz pending"
-                : "Best grade " +
-                  Math.round(row.best) +
-                  "% · " +
-                  (row.best >= 80 ? "Passed" : "Retry needed")}
-            </p>
-          </div>
-        ))
-      )}
-    </section>
-  );
-}
-
+import { ParentTracking } from "./ParentTracking";
 export type TrainingScreen = "today" | "workouts" | "progress";
 type Snapshot = Awaited<ReturnType<Accounts["load"]>>;
 type Selection = { userId: string; playerId: string };
@@ -273,11 +213,7 @@ function ConnectedTraining({ shared, screen, selection, onSelect }: Props) {
             )}
           </section>
           {parent ? (
-            <ParentTracking
-              key={player.id}
-              client={client}
-              athlete={player.id}
-            />
+            <ParentTracking key={player.id} client={client} player={player} />
           ) : (
             <AthleteTraining
               key={player.id}
