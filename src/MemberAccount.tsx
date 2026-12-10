@@ -1115,12 +1115,14 @@ function ConnectedAccount({
                           />
                         </label>
                         <label>
-                          New password (12–72 characters)
+                          New password (6–72 letters or numbers)
                           <input
                             name="password"
                             type="password"
                             required
-                            minLength={12}
+                            minLength={6}
+                            pattern="[A-Za-z0-9]{6,72}"
+                            title="Use 6–72 letters or numbers."
                             maxLength={72}
                             autoComplete="new-password"
                           />
