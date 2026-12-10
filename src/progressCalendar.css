@@ -1,0 +1,127 @@
+.rf-progress {
+  --gold: #e7c980;
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(280px, 0.85fr);
+  gap: 1.15rem;
+  align-items: start;
+  color: #f6f0e5;
+}
+.rf-main,
+.rf-calendar {
+  min-width: 0;
+}
+.rf-main > section,
+.rf-calendar,
+.rf-overview {
+  background: #212220;
+  border: 1px solid #41423e;
+  border-radius: 16px;
+  padding: clamp(16px, 2.5vw, 30px);
+  margin-bottom: 12px;
+}
+.rf-overview {
+  background: linear-gradient(115deg, #333129, #1e201d 68%);
+  border-top: 3px solid var(--gold);
+}
+.rf-overview span {
+  color: var(--gold);
+  font-weight: 700;
+}
+.rf-progress h2,
+.rf-progress h3,
+.rf-progress p {
+  margin: 0 0 0.55rem;
+}
+.rf-overview h2 {
+  font-size: 3rem;
+  line-height: 1.1;
+}
+.rf-overview strong {
+  color: var(--gold);
+}
+.rf-lesson {
+  padding: 1rem 0;
+  border-top: 1px solid #464741;
+}
+.rf-lesson:last-child {
+  padding-bottom: 0;
+}
+.rf-lesson .button.secondary {
+  background: transparent;
+  border: 0;
+  border-radius: 4px;
+  padding: 0.3rem 0;
+  text-align: left;
+  color: #faf4e1;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.rf-progress p {
+  color: #cac8bf;
+}
+.rf-month {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 1rem 0;
+}
+.rf-month button {
+  border: 1px solid #52534b;
+  background: #292b27;
+  color: white;
+  border-radius: 50%;
+  width: 36px;
+  height: 36px;
+  font-size: 1.4rem;
+}
+.rf-dates {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 3px;
+  text-align: center;
+}
+.rf-dates small {
+  color: #bbb9ae;
+}
+.rf-dates span {
+  position: relative;
+  line-height: 2.4;
+  border-radius: 5px;
+}
+.rf-dates .current-week {
+  background: #493f29;
+  color: #ffe8ab;
+}
+.rf-dates [aria-current="date"] {
+  outline: 1px solid var(--gold);
+}
+.rf-dates b {
+  position: absolute;
+  bottom: -7px;
+  left: 44%;
+  color: #e7c980;
+}
+.rf-calendar .rf-key {
+  font-size: 0.8rem;
+  margin: 0.9rem 0 1.25rem;
+}
+.rf-calendar li {
+  padding: 0.3rem 0;
+}
+.rf-training p:last-child {
+  margin-bottom: 0;
+}
+@media (max-width: 760px) {
+  .rf-progress {
+    display: flex;
+    flex-direction: column;
+  }
+  .rf-main,
+  .rf-calendar {
+    width: 100%;
+    box-sizing: border-box;
+  }
+  .rf-calendar {
+    order: -1;
+  }
+}

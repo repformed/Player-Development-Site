@@ -6,6 +6,8 @@ import { SharedContent } from "./sharedContent";
 import { AssetPreview } from "./components";
 import { AthleteVideoReview } from "./VideoReview";
 
+import "./progressCalendar.css";
+
 type Entry = {
   id: string;
   title: string;
@@ -28,6 +30,97 @@ function weekDates(first: string, week: number) {
   return shortDate.format(start) + " – " + shortDate.format(end);
 }
 
+const chicagoDay = new Intl.DateTimeFormat("en-CA", {
+  timeZone: "America/Chicago",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+});
+function ProgressCalendar({ calendar }: { calendar: Calendar }) {
+  const start = new Date(calendar.monday + "T12:00:00Z");
+  start.setUTCDate(start.getUTCDate() + (calendar.week - 1) * 7);
+  const end = new Date(start);
+  end.setUTCDate(end.getUTCDate() + 6);
+  const [offset, move] = useState(0);
+  const month = new Date(
+    Date.UTC(start.getUTCFullYear(), start.getUTCMonth() + offset, 1, 12),
+  );
+  const days = new Date(
+    Date.UTC(month.getUTCFullYear(), month.getUTCMonth() + 1, 0),
+  ).getUTCDate();
+  const pad = (month.getUTCDay() + 6) % 7;
+  const today = chicagoDay.format(new Date());
+  const events = calendar.lessons.flatMap((l) =>
+    (l.attempts || []).map((a) => ({
+      ...a,
+      title: l.title.split("|").pop()?.trim(),
+      day: chicagoDay.format(new Date(a.date)),
+    })),
+  );
+  const monthKey = month.toISOString().slice(0, 7);
+  const list = events
+    .filter((e) => e.day.startsWith(monthKey))
+    .sort((a, b) => a.date.localeCompare(b.date));
+  return (
+    <aside className="rf-calendar">
+      <h2>Progress calendar</h2>
+      <div className="rf-month">
+        <button aria-label="Previous month" onClick={() => move(offset - 1)}>
+          ‹
+        </button>
+        <strong>
+          {month.toLocaleDateString("en-US", {
+            timeZone: "UTC",
+            month: "long",
+            year: "numeric",
+          })}
+        </strong>
+        <button aria-label="Next month" onClick={() => move(offset + 1)}>
+          ›
+        </button>
+      </div>
+      <div className="rf-dates">
+        {["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"].map((d) => (
+          <small key={d}>{d}</small>
+        ))}
+        {Array.from({ length: pad }, (_, i) => (
+          <span key={"pad" + i} />
+        ))}
+        {Array.from({ length: days }, (_, i) => {
+          const d = new Date(month);
+          d.setUTCDate(i + 1);
+          const key = d.toISOString().slice(0, 10);
+          return (
+            <span
+              key={key}
+              aria-current={today === key ? "date" : undefined}
+              className={d >= start && d <= end ? "current-week" : ""}
+            >
+              {i + 1}
+              {list.some((e) => e.day === key) && (
+                <b aria-label="Quiz submitted">•</b>
+              )}
+            </span>
+          );
+        })}
+      </div>
+      <p className="rf-key">Highlighted dates · Current training week</p>
+      <h3>Quiz grades</h3>
+      {list.length ? (
+        <ul>
+          {list.map((e, i) => (
+            <li key={i}>
+              {shortDate.format(new Date(e.day + "T12:00:00Z"))} · {e.title}{" "}
+              <strong>{e.grade}%</strong>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p>No quiz submissions this month.</p>
+      )}
+    </aside>
+  );
+}
 function LocalRecording() {
   const [clip, setClip] = useState<File | null>(null);
   const [url, setUrl] = useState("");
@@ -73,6 +166,8 @@ export function ParentTracking({
 }) {
   const [calendar, setCalendar] = useState<Calendar | null>(null);
   const [drills, setDrills] = useState<Drill[]>([]);
+  const [plan, setPlan] = useState("");
+  const [extra, setExtra] = useState<Drill[]>([]);
   const [elite, setElite] = useState(false);
   const [canSubmit, setCanSubmit] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -82,14 +177,19 @@ export function ParentTracking({
     const athlete = player.id;
     async function refresh() {
       try {
-        const [report, media, record, submit] = await Promise.all([
-          client.rpc("parent_iq_calendar", { athlete }),
-          new SharedContent(client).packageIQ(athlete),
-          client.rpc("athlete_has_recording", { athlete }),
-          client.rpc("can_submit_athlete_video", { target_profile: athlete }),
-        ]);
+        const [report, media, record, submit, pkg, assigned] =
+          await Promise.all([
+            client.rpc("parent_iq_calendar", { athlete }),
+            new SharedContent(client).packageIQ(athlete),
+            client.rpc("athlete_has_recording", { athlete }),
+            client.rpc("can_submit_athlete_video", { target_profile: athlete }),
+            client.rpc("family_progress_package", { athlete }),
+            new SharedContent(client).listForPlayer(athlete),
+          ]);
         if (report.error || !report.data) throw Error();
         if (active) {
+          setPlan(pkg.data || "");
+          setExtra(assigned.filter((d) => !media.some((i) => i.id === d.id)));
           setCalendar(report.data);
           setDrills(media);
           setElite(record.data === true);
@@ -116,92 +216,135 @@ export function ParentTracking({
     ]),
   ).sort((a, b) => b - a);
   return (
-    <section className="panel member-panel">
-      <h2>Weekly progress</h2>
-      <p>Currently on Week {calendar.week}</p>
-      {weeks.map((w) => (
-        <section key={w} aria-label={"Week " + w}>
-          <h3>
-            Week {w} · {weekDates(calendar.monday, w)}
-          </h3>
-          {!calendar.lessons.some((row) => Math.ceil(row.n / 2) === w) && (
-            <p>Lessons pending publication.</p>
-          )}
-          {calendar.lessons
-            .filter((row) => Math.ceil(row.n / 2) === w)
-            .map((row) => {
-              const drill = drills.find((d) => d.id === row.id);
-              const title = row.title.replace(
-                /^Repformed Football IQ\s*\|\s*/i,
-                "",
-              );
-              return (
-                <article
-                  key={row.id}
-                  style={{ borderTop: "1px solid #555", padding: "1rem 0" }}
-                >
-                  {drill ? (
-                    <button
-                      className="button secondary"
-                      aria-expanded={opened === row.id}
-                      onClick={() => setOpened(opened === row.id ? "" : row.id)}
-                    >
-                      {title}
-                    </button>
-                  ) : (
-                    <strong>{title}</strong>
-                  )}
-                  <p>
-                    {row.watched ? "Video completed" : "Video incomplete"} ·{" "}
-                    {row.best === null
-                      ? "Quiz pending"
-                      : "Best grade " +
-                        Math.round(row.best) +
-                        "% · " +
-                        (row.best >= 80 ? "Passed" : "Retry needed")}
-                  </p>
-                  {!!row.attempts?.length && (
-                    <details>
-                      <summary>Quiz grades ({row.attempts.length})</summary>
-                      <ul>
-                        {row.attempts.map((a, i) => (
-                          <li key={i}>
-                            {new Date(a.date).toLocaleDateString("en-US", {
-                              timeZone: "America/Chicago",
-                              month: "short",
-                              day: "numeric",
-                              year: "numeric",
-                            })}{" "}
-                            · {a.grade}%
-                          </li>
-                        ))}
-                      </ul>
-                    </details>
-                  )}
-                  {drill && opened === row.id && (
-                    <div>
-                      <AssetPreview drill={drill} />
-                      {elite && (
-                        <details>
-                          <summary>Record video</summary>
-                          {canSubmit ? (
-                            <AthleteVideoReview
-                              client={client}
-                              player={player}
-                              drills={[drill]}
-                            />
-                          ) : (
-                            <LocalRecording />
-                          )}
-                        </details>
-                      )}
-                    </div>
-                  )}
-                </article>
-              );
-            })}
-        </section>
-      ))}
+    <section className="rf-progress">
+      <div className="rf-main">
+        <header className="rf-overview">
+          <span>{plan} membership</span>
+          <h2>Week {calendar.week}</h2>
+          <p>{weekDates(calendar.monday, calendar.week)}</p>
+          <strong>
+            {
+              calendar.lessons.filter(
+                (l) =>
+                  Math.ceil(l.n / 2) === calendar.week &&
+                  l.best !== null &&
+                  l.best >= 80,
+              ).length
+            }{" "}
+            of 2 quizzes passed
+          </strong>
+        </header>
+        {weeks.map((w) => (
+          <section key={w} aria-label={"Week " + w}>
+            <h3>Football IQ · Week {w}</h3>
+            {!calendar.lessons.some((row) => Math.ceil(row.n / 2) === w) && (
+              <p>Lessons pending publication.</p>
+            )}
+            {calendar.lessons
+              .filter((row) => Math.ceil(row.n / 2) === w)
+              .map((row) => {
+                const drill = drills.find((d) => d.id === row.id);
+                const title = row.title.replace(
+                  /^Repformed Football IQ\s*\|\s*/i,
+                  "",
+                );
+                return (
+                  <article key={row.id} className="rf-lesson">
+                    {drill ? (
+                      <button
+                        className="button secondary"
+                        aria-expanded={opened === row.id}
+                        onClick={() =>
+                          setOpened(opened === row.id ? "" : row.id)
+                        }
+                      >
+                        {title}
+                      </button>
+                    ) : (
+                      <strong>{title}</strong>
+                    )}
+                    <p>
+                      {row.watched ? "Video completed" : "Video incomplete"} ·{" "}
+                      {row.best === null
+                        ? "Quiz pending"
+                        : "Best grade " +
+                          Math.round(row.best) +
+                          "% · " +
+                          (row.best >= 80 ? "Passed" : "Retry needed")}
+                    </p>
+                    {!!row.attempts?.length && (
+                      <details>
+                        <summary>Quiz grades ({row.attempts.length})</summary>
+                        <ul>
+                          {row.attempts.map((a, i) => (
+                            <li key={i}>
+                              {new Date(a.date).toLocaleDateString("en-US", {
+                                timeZone: "America/Chicago",
+                                month: "short",
+                                day: "numeric",
+                                year: "numeric",
+                              })}{" "}
+                              · {a.grade}%
+                            </li>
+                          ))}
+                        </ul>
+                      </details>
+                    )}
+                    {drill && opened === row.id && (
+                      <div>
+                        <AssetPreview drill={drill} />
+                        {elite && (
+                          <details>
+                            <summary>Record video</summary>
+                            {canSubmit ? (
+                              <AthleteVideoReview
+                                client={client}
+                                player={player}
+                                drills={[drill]}
+                              />
+                            ) : (
+                              <LocalRecording />
+                            )}
+                          </details>
+                        )}
+                      </div>
+                    )}
+                  </article>
+                );
+              })}
+          </section>
+        ))}
+        {["Fundamentals", "Position Development", "Elite"].includes(plan) && (
+          <section className="rf-training">
+            <h3>Fundamental movement</h3>
+            <p>2 trainings per week</p>
+          </section>
+        )}
+        {["Position Development", "Elite"].includes(plan) && (
+          <section className="rf-training">
+            <h3>Position drills</h3>
+            <p>2 position-specific drills per week</p>
+          </section>
+        )}
+        {plan && plan !== "Foundation" && extra.length > 0 && (
+          <section>
+            <h3>Assigned training</h3>
+            {extra.map((d) => (
+              <details key={d.id}>
+                <summary>{d.title}</summary>
+                <AssetPreview drill={d} />
+              </details>
+            ))}
+          </section>
+        )}
+        {elite && (
+          <section className="rf-training">
+            <h3>Drill corrections</h3>
+            <p>2 coach corrections per month · Record inside a lesson.</p>
+          </section>
+        )}
+      </div>
+      <ProgressCalendar calendar={calendar} />
     </section>
   );
 }
