@@ -36,6 +36,12 @@ import "./accountLifecycle.css";
 import { ContentInbox } from "./DeliveryWorkspace";
 import { PersonalSettings } from "./PersonalSettings";
 
+async function athleteCredential(password: string) {
+  const bytes = new TextEncoder().encode("repformed-athlete-v1:" + password);
+  const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
+  return "Rf1!" + Array.from(digest, byte => byte.toString(16).padStart(2, "0")).join("");
+}
+
 function authMode(
   signupEnabled: boolean,
 ): "signin" | "signup" | "recover" | "verify" {
@@ -413,7 +419,7 @@ function ConnectedAccount({
           email: email.includes("@")
             ? email.trim()
             : `${email.trim().toLowerCase()}@athletes.repformed.invalid`,
-          password,
+          password: email.includes("@") ? password : await athleteCredential(password),
         });
         if (result.error)
           throw new Error(
@@ -1115,14 +1121,13 @@ function ConnectedAccount({
                           />
                         </label>
                         <label>
-                          New password (6–72 letters or numbers)
+                          New password (6–72 characters)
                           <input
                             name="password"
                             type="password"
                             required
                             minLength={6}
-                            pattern="[A-Za-z0-9]{6,72}"
-                            title="Use 6–72 letters or numbers."
+                            title="Use any mix of letters, numbers, spaces, or symbols."
                             maxLength={72}
                             autoComplete="new-password"
                           />
