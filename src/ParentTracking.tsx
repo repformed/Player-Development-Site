@@ -70,29 +70,6 @@ function WeeklyChecklist({
   const lessons = calendar.lessons.filter(
     (l) => Math.ceil(l.n / 2) === calendar.week,
   );
-  const rows = lessons.flatMap((l) => {
-    const title = l.title.split("|").pop()?.trim() || l.title;
-    return [
-      {
-        key: l.id + "-video",
-        title: title + " · Video",
-        done: l.watched,
-        status: l.watched ? "Watched" : "Watch lesson",
-      },
-      {
-        key: l.id + "-quiz",
-        title: title + " · Quiz",
-        done: l.best !== null && l.best >= 80,
-        status:
-          l.best === null
-            ? "Take quiz"
-            : (l.best >= 80 ? "Passed" : "Retry quiz") +
-              " · Best " +
-              Number(l.best.toFixed(1)) +
-              "%",
-      },
-    ];
-  });
   const movement = ["Fundamentals", "Position Development", "Elite"].includes(
     plan,
   );
@@ -100,41 +77,34 @@ function WeeklyChecklist({
   const practice = assigned.filter((d) =>
     d.positions.length ? position : movement,
   );
-  for (const d of practice)
-    rows.push({
-      key: d.id,
-      title: d.title,
-      done: completed.has(d.id),
-      status: completed.has(d.id)
-        ? "Completed"
-        : d.positions.length
-          ? "Position drill"
-          : "Movement workout",
-    });
+  const total = lessons.length * 2 + practice.length;
+  const finished = lessons.reduce((count, lesson) =>
+    count + Number(lesson.watched) + Number(lesson.best !== null && lesson.best >= 80), 0
+  ) + practice.filter(drill => completed.has(drill.id)).length;
   return (
     <section className="rf-week-check">
-      <h3>Week {calendar.week} checklist</h3>
-      <p>{weekDates(calendar.monday, calendar.week)}</p>
-      {[false, true].map((done) => {
-        const group = rows.filter((r) => r.done === done);
-        return (
-          group.length > 0 && (
-            <div key={String(done)}>
-              <strong>
-                {done ? "Completed" : "Still to do"} ({group.length})
-              </strong>
-              <ul>
-                {group.map((r) => (
-                  <li key={r.key}>
-                    <span>{r.title}</span>
-                    <small>{r.status}</small>
-                  </li>
-                ))}
-              </ul>
+      <header><h3>Week {calendar.week} checklist</h3><small>{weekDates(calendar.monday, calendar.week)}</small></header>
+      {total > 0 && <div className="rf-week-meter">
+        <strong>{finished === total ? "Week complete" : (total - finished) + (total - finished === 1 ? " activity left" : " activities left")}</strong>
+        <span>{finished} of {total} complete</span>
+        <progress aria-label="Weekly activities completed" value={finished} max={total} />
+      </div>}
+      <ul>
+        {lessons.map(l => (
+          <li key={l.id}>
+            <strong>{l.title.split("|").pop()?.trim() || l.title}</strong>
+            <div className="rf-step-line">
+              <span data-done={l.watched}>Video {l.watched ? "watched" : "pending"}</span>
+              <span data-done={l.best !== null && l.best >= 80}>{l.best === null ? "Quiz pending" :
+                (l.best >= 80 ? "Quiz passed" : "Retry quiz") + " · Best " + Number(l.best.toFixed(1)) + "%"}</span>
             </div>
-          )
-        );
-      })}
+          </li>
+        ))}
+        {practice.map(d => <li key={d.id}><strong>{d.title}</strong>
+          <div className="rf-step-line"><span data-done={completed.has(d.id)}>
+            {d.positions.length ? "Position drill" : "Movement workout"} · {completed.has(d.id) ? "Complete" : "Pending"}
+          </span></div></li>)}
+      </ul>
       {!lessons.length && <p>Football IQ lessons pending publication.</p>}
       {movement && !practice.some((d) => !d.positions.length) && (
         <p>Movement workouts awaiting assignment.</p>
