@@ -8,6 +8,7 @@ import { QuizPreview, type QuizQuestion } from "./QuizPreview";
 import { LessonQuizGrades } from "./LessonQuizGrades";
 
 import type { PrivatePlayer } from "./accounts";
+import { WeekOnePractice } from "./WeekOnePractice";
 import { AthleteVideoReview } from "./VideoReview";
 
 export function AssignedLessonQuizzes({
@@ -135,6 +136,7 @@ export function AssignedLessonQuizzes({
               {recording && (
                 <details>
                   <summary>Upload recording</summary>
+                  <WeekOnePractice client={client} athlete={athlete} recordingOnly />
                   <AthleteVideoReview
                     client={client}
                     player={player}
@@ -146,6 +148,7 @@ export function AssignedLessonQuizzes({
           ))}
         </section>
       )}
+      {!progress && <WeekOnePractice client={client} athlete={athlete} />}
       {(progress || refresh > 0) && (
         <LessonQuizGrades client={client} athlete={athlete} refresh={refresh} />
       )}

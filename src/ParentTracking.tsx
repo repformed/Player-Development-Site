@@ -1,3 +1,4 @@
+import { WeekOnePractice, type WeekOneItem } from "./WeekOnePractice";
 import { useEffect, useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { PrivatePlayer } from "./accounts";
@@ -47,11 +48,13 @@ function WeeklyChecklist({
   plan,
   assigned,
   reports,
+  weekOne,
 }: {
   calendar: Calendar;
   plan: string;
   assigned: Drill[];
   reports: PracticeReport[];
+  weekOne: WeekOneItem[];
 }) {
   const first = new Date(calendar.monday + "T12:00:00Z");
   first.setUTCDate(first.getUTCDate() + 7 * (calendar.week - 1));
@@ -77,10 +80,11 @@ function WeeklyChecklist({
   const practice = assigned.filter((d) =>
     d.positions.length ? position : movement,
   );
-  const total = lessons.length * 2 + practice.length;
+  const samples = calendar.week === 1 ? weekOne.filter(i=>i.kind !== "Sample recording") : [];
+  const total = lessons.length * 2 + practice.length + samples.length;
   const finished = lessons.reduce((count, lesson) =>
     count + Number(lesson.watched) + Number(lesson.best !== null && lesson.best >= 80), 0
-  ) + practice.filter(drill => completed.has(drill.id)).length;
+  ) + practice.filter(drill => completed.has(drill.id)).length + samples.filter(i=>i.finished_at).length;
   return (
     <section className="rf-week-check">
       <header><h3>Week {calendar.week} checklist</h3><small>{weekDates(calendar.monday, calendar.week)}</small></header>
@@ -100,16 +104,17 @@ function WeeklyChecklist({
             </div>
           </li>
         ))}
+        {samples.map(i=><li key={i.item}><strong>{i.title}</strong><div className="rf-step-line"><span data-done={!!i.finished_at}>{i.kind} · {i.finished_at ? "Complete" : "Pending"}</span></div></li>)}
         {practice.map(d => <li key={d.id}><strong>{d.title}</strong>
           <div className="rf-step-line"><span data-done={completed.has(d.id)}>
             {d.positions.length ? "Position drill" : "Movement workout"} · {completed.has(d.id) ? "Complete" : "Pending"}
           </span></div></li>)}
       </ul>
       {!lessons.length && <p>Football IQ lessons pending publication.</p>}
-      {movement && !practice.some((d) => !d.positions.length) && (
+      {movement && !samples.some(i=>i.kind==="Movement workout") && !practice.some((d) => !d.positions.length) && (
         <p>Movement workouts awaiting assignment.</p>
       )}
-      {position && !practice.some((d) => d.positions.length) && (
+      {position && !samples.some(i=>i.kind==="Position drill") && !practice.some((d) => d.positions.length) && (
         <p>Position drills awaiting assignment.</p>
       )}
     </section>
@@ -294,6 +299,7 @@ export function ParentTracking({
   const [drills, setDrills] = useState<Drill[]>([]);
   const [plan, setPlan] = useState("");
   const [reports, setReports] = useState<PracticeReport[]>([]);
+  const [weekOne,setWeekOne] = useState<WeekOneItem[]>([]);
   const [extra, setExtra] = useState<Drill[]>([]);
   const [activity, setActivity] = useState<Activity[]>([]);
   const [revision, refreshActivity] = useState(0);
@@ -315,6 +321,7 @@ export function ParentTracking({
           assigned,
           completed,
           workouts,
+          practice,
         ] = await Promise.all([
           client.rpc("parent_iq_calendar", { athlete }),
           new SharedContent(client).packageIQ(athlete),
@@ -328,12 +335,14 @@ export function ParentTracking({
             .select("created_at, drill_ids, status")
             .eq("profile_id", athlete)
             .order("created_at", { ascending: false }),
+          client.rpc("showcase_week_one",{athlete}),
         ]);
         if (workouts.error || completed.error || report.error || !report.data)
           throw Error();
         if (active) {
           setReports(workouts.data || []);
-          setActivity(completed.data || []);
+          setActivity([...(completed.data || []), ...(practice.data || []).filter((i: WeekOneItem)=>i.finished_at).map((i: WeekOneItem)=>({date:i.finished_at!,title:i.title,kind:i.kind}))]);
+          setWeekOne(practice.data || []);
           setPlan(pkg.data || "");
           setExtra(assigned.filter((d) => !media.some((i) => i.id === d.id)));
           setCalendar(report.data);
@@ -442,6 +451,7 @@ export function ParentTracking({
                         {elite && (
                           <details>
                             <summary>Record video</summary>
+                            <WeekOnePractice client={client} athlete={player.id} recordingOnly onSaved={()=>refreshActivity(v=>v+1)} />
                             {canSubmit ? (
                               <AthleteVideoReview
                                 client={client}
@@ -485,6 +495,7 @@ export function ParentTracking({
             <p>2 position-specific drills per week</p>
           </section>
         )}
+        <WeekOnePractice key={player.id} client={client} athlete={player.id} onSaved={()=>refreshActivity(v=>v+1)} />
         {plan && plan !== "Foundation" && extra.length > 0 && (
           <section>
             <h3>Assigned training</h3>
@@ -512,6 +523,7 @@ export function ParentTracking({
             calendar={calendar}
             plan={plan}
             assigned={extra}
+            weekOne={weekOne}
             reports={reports}
           />
         }
