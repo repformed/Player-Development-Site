@@ -7,17 +7,35 @@ import { AssetPreview } from "./components";
 import { QuizPreview, type QuizQuestion } from "./QuizPreview";
 import { LessonQuizGrades } from "./LessonQuizGrades";
 
+import type { PrivatePlayer } from "./accounts";
+import { AthleteVideoReview } from "./VideoReview";
+
 export function AssignedLessonQuizzes({
   client,
   athlete,
+  player,
   drills,
   progress,
 }: {
   client: SupabaseClient;
   athlete: string;
+  player: PrivatePlayer;
   drills: Drill[];
   progress: boolean;
 }) {
+  const [recording, setRecording] = useState(false);
+  useEffect(() => {
+    let active = true;
+    setRecording(false);
+    void client
+      .rpc("athlete_has_recording", { athlete })
+      .then(({ data, error }) => {
+        if (active) setRecording(!error && data === true);
+      });
+    return () => {
+      active = false;
+    };
+  }, [client, athlete]);
   const [lessons, setLessons] = useState<Drill[]>([]);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -114,6 +132,16 @@ export function AssignedLessonQuizzes({
                   ? "Open current or next attempt"
                   : "Take quiz"}
               </button>
+              {recording && (
+                <details>
+                  <summary>Upload recording</summary>
+                  <AthleteVideoReview
+                    client={client}
+                    player={player}
+                    drills={[d]}
+                  />
+                </details>
+              )}
             </details>
           ))}
         </section>

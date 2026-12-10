@@ -408,7 +408,9 @@ function ConnectedAccount({
         );
       } else {
         const result = await client.auth.signInWithPassword({
-          email: email.includes("@") ? email.trim() : `${email.trim().toLowerCase()}@athletes.repformed.invalid`,
+          email: email.includes("@")
+            ? email.trim()
+            : `${email.trim().toLowerCase()}@athletes.repformed.invalid`,
           password,
         });
         if (result.error)
@@ -507,7 +509,7 @@ function ConnectedAccount({
                   : "Your training. Your next step."
               : userId
                 ? shared.role === "parent"
-                  ? "Your family profiles."
+                  ? "Family controls"
                   : "Your athlete profile."
                 : mode === "recover"
                   ? "Reset your password."
@@ -641,7 +643,11 @@ function ConnectedAccount({
             >
               <fieldset disabled={busy}>
                 <label>
-                  {mode === "signin" ? "Email or athlete username" : mode === "signup" ? "Adult email" : "Account email"}
+                  {mode === "signin"
+                    ? "Email or athlete username"
+                    : mode === "signup"
+                      ? "Adult email"
+                      : "Account email"}
                   <input
                     type={mode === "signin" ? "text" : "email"}
                     autoComplete="username"
@@ -862,6 +868,7 @@ function ConnectedAccount({
             aria-label="Athlete training and permissions"
           >
             <AthleteTraining
+              controlsOnly={account?.account_type === "parent"}
               key={trainingPlayer.id}
               player={trainingPlayer}
               service={familyService}
@@ -1074,23 +1081,60 @@ function ConnectedAccount({
                       : "PARENT-MANAGED"}
                   </Tag>
                   <h2>{player.nickname}</h2>
-                  {shared.session?.user.email?.toLowerCase() === "repformed@gmail.com" && (
-                    <details><summary>Athlete login</summary>
-                      <form className="member-form" onSubmit={event => {
-                        event.preventDefault();
-                        const form = event.currentTarget;
-                        const fields = new FormData(form);
-                        void act(async () => {
-                          const result = await client.functions.invoke("showcase-athlete-login", {body: {
-                            profile: player.id, username: fields.get("username"), password: fields.get("password")
-                          }});
-                          if (result.error) throw new Error("Unable to save. Check the username and try again.");
-                          form.reset();
-                          setMessage("Athlete login saved for " + player.nickname + ".");
-                        });
-                      }}>
-                        <label>Username<input name="username" required pattern="[A-Za-z0-9][A-Za-z0-9_.\\-]{2,29}" autoComplete="off" /></label>
-                        <label>New password (12–72 characters)<input name="password" type="password" required minLength={12} maxLength={72} autoComplete="new-password" /></label>
+                  {shared.session?.user.email?.toLowerCase() ===
+                    "repformed@gmail.com" && (
+                    <details>
+                      <summary>Athlete login</summary>
+                      <form
+                        className="member-form"
+                        onSubmit={(event) => {
+                          event.preventDefault();
+                          const form = event.currentTarget;
+                          const fields = new FormData(form);
+                          void act(async () => {
+                            const result = await client.functions.invoke(
+                              "showcase-athlete-login",
+                              {
+                                body: {
+                                  profile: player.id,
+                                  username: fields.get("username"),
+                                  password: fields.get("password"),
+                                },
+                              },
+                            );
+                            if (result.error)
+                              throw new Error(
+                                "Unable to save. Check the username and try again.",
+                              );
+                            form.reset();
+                            setMessage(
+                              "Athlete login saved for " +
+                                player.nickname +
+                                ".",
+                            );
+                          });
+                        }}
+                      >
+                        <label>
+                          Username
+                          <input
+                            name="username"
+                            required
+                            pattern="[A-Za-z0-9][A-Za-z0-9_.\\-]{2,29}"
+                            autoComplete="off"
+                          />
+                        </label>
+                        <label>
+                          New password (12–72 characters)
+                          <input
+                            name="password"
+                            type="password"
+                            required
+                            minLength={12}
+                            maxLength={72}
+                            autoComplete="new-password"
+                          />
+                        </label>
                         <button disabled={busy}>Save athlete login</button>
                       </form>
                     </details>
@@ -1115,7 +1159,7 @@ function ConnectedAccount({
                       onClick={() => openProfile(player)}
                       data-profile-training={player.id}
                     >
-                      Workouts &amp; permissions
+                      Athlete permissions
                     </button>
                     <button
                       className="button secondary"

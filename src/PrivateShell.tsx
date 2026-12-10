@@ -7,6 +7,11 @@ import type { SharedState } from "./useSharedContent";
 import "./privateWorkspace.css";
 
 function workspaceNavigation(role: AccountRole | null): [string, string][] {
+  if (role === "parent")
+    return [
+      ["workspace", "Athlete progress"],
+      ["profiles", "Family controls"],
+    ];
   if (isStaff(role))
     return [
       ["workspace", role === "owner" ? "Dashboard" : "Athletes"],
@@ -17,7 +22,7 @@ function workspaceNavigation(role: AccountRole | null): [string, string][] {
     ["workspace", "Today"],
     ["app-workouts", "Workouts"],
     ["app-progress", "Progress"],
-    ["profiles", role === "parent" ? "Family profiles" : "Profile"],
+    ["profiles", "Profile"],
     ["account", "Account"],
   ];
 }

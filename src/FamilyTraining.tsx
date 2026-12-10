@@ -23,13 +23,14 @@ import {
   type AthleteWorkout,
 } from "./family";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { AthleteVideoReview } from "./VideoReview";
+
 import { AssetPreview, Field, Modal, Notice, Tag } from "./components";
 import { orderedWorkoutPlan, type AthleteAssignment } from "./workouts";
 export function AthleteTraining({
   player,
   service,
   client,
+  controlsOnly = false,
   demo = false,
   onConnectionChange,
   junior = false,
@@ -38,6 +39,7 @@ export function AthleteTraining({
   player: PrivatePlayer;
   service: FamilyService;
   client?: SupabaseClient;
+  controlsOnly?: boolean;
   demo?: boolean;
   onConnectionChange?: () => Promise<void>;
   junior?: boolean;
@@ -191,55 +193,60 @@ export function AthleteTraining({
       className="family-training panel member-panel"
       aria-label={`${player.nickname} training and permissions`}
     >
-      {client && !demo && state && (
+      {!controlsOnly && client && !demo && state && (
         <AssignedLessonQuizzes
           key={player.id}
           client={client}
           athlete={player.id}
+          player={player}
           drills={available}
           progress={view === "progress"}
         />
       )}
-      <div className="family-training-heading">
-        <div>
-          {view !== "today" && (
-            <Tag>
-              {state?.is_family ? "FAMILY ATHLETE" : "INDIVIDUAL ATHLETE"}
-            </Tag>
-          )}
-          <h2
-            aria-label={
-              view === "today" ? `${player.nickname}’s next session` : undefined
-            }
+      {!controlsOnly && (
+        <div className="family-training-heading">
+          <div>
+            {view !== "today" && (
+              <Tag>
+                {state?.is_family ? "FAMILY ATHLETE" : "INDIVIDUAL ATHLETE"}
+              </Tag>
+            )}
+            <h2
+              aria-label={
+                view === "today"
+                  ? `${player.nickname}’s next session`
+                  : undefined
+              }
+            >
+              {view !== "today" && `${player.nickname}’s `}
+              {view === "today"
+                ? "Next session"
+                : view === "progress"
+                  ? "practice history"
+                  : "workouts"}
+            </h2>
+            {view !== "today" && (
+              <p>
+                {junior
+                  ? "Your next practice, one step at a time. Your parent reviews what you report."
+                  : "One athlete. Their own plan and history."}
+              </p>
+            )}
+          </div>
+          <button
+            className="button secondary"
+            aria-label="Refresh workout history"
+            disabled={busy || !!session}
+            onClick={() => void act(refresh)}
           >
-            {view !== "today" && `${player.nickname}’s `}
-            {view === "today"
-              ? "Next session"
-              : view === "progress"
-                ? "practice history"
-                : "workouts"}
-          </h2>
-          {view !== "today" && (
-            <p>
-              {junior
-                ? "Your next practice, one step at a time. Your parent reviews what you report."
-                : "One athlete. Their own plan and history."}
-            </p>
-          )}
+            {view === "today" ? (
+              <RefreshCw size={18} />
+            ) : (
+              "Refresh workout history"
+            )}
+          </button>
         </div>
-        <button
-          className="button secondary"
-          aria-label="Refresh workout history"
-          disabled={busy || !!session}
-          onClick={() => void act(refresh)}
-        >
-          {view === "today" ? (
-            <RefreshCw size={18} />
-          ) : (
-            "Refresh workout history"
-          )}
-        </button>
-      </div>
+      )}
       {error && permission === null && !review && !remove && !session && (
         <p className="form-error" role="alert">
           {error}
@@ -330,7 +337,7 @@ export function AthleteTraining({
                 : "Your parent is managing workout recording. You can view your history; ask your parent to record practice with you."}
             </Notice>
           )}
-          {view !== "progress" && (
+          {!controlsOnly && view !== "progress" && (
             <div className={`family-plan${plan.length ? " has-session" : ""}`}>
               <h3>
                 {demo
@@ -559,9 +566,7 @@ export function AthleteTraining({
             )}
         </>
       )}
-      {client && !demo && state && (
-        <AthleteVideoReview client={client} player={player} drills={plan} />
-      )}
+
       <Notice>
         {state?.is_family
           ? "Practice is self-reported; a parent approval records their review, not proof of improved athletic ability."
