@@ -158,17 +158,16 @@ function ProgressCalendar({
   const list = events
     .filter((e) => e.day.startsWith(monthKey))
     .sort((a, b) => a.date.localeCompare(b.date));
-  const selected = picked.startsWith(monthKey)
-    ? picked
-    : today.startsWith(monthKey)
-      ? today
-      : list[list.length - 1]?.day || monthKey + "-01";
-  const daily = list.filter((e) => e.day === selected);
+  const daily = list.filter((event) => event.day === picked);
+  function changeMonth(delta: number) {
+    setPicked("");
+    move(offset + delta);
+  }
   return (
     <aside className="rf-calendar">
       <h2>Progress calendar</h2>
       <div className="rf-month">
-        <button aria-label="Previous month" onClick={() => move(offset - 1)}>
+        <button aria-label="Previous month" onClick={() => changeMonth(-1)}>
           ‹
         </button>
         <strong>
@@ -178,7 +177,7 @@ function ProgressCalendar({
             year: "numeric",
           })}
         </strong>
-        <button aria-label="Next month" onClick={() => move(offset + 1)}>
+        <button aria-label="Next month" onClick={() => changeMonth(1)}>
           ›
         </button>
       </div>
@@ -193,28 +192,30 @@ function ProgressCalendar({
           const d = new Date(month);
           d.setUTCDate(i + 1);
           const key = d.toISOString().slice(0, 10);
+          const currentWeek = d >= start && d <= end ? "current-week" : "";
+          const currentDate = today === key ? "date" : undefined;
+          if (!list.some((event) => event.day === key)) {
+            return <span key={key} className={currentWeek} aria-current={currentDate}>{i + 1}</span>;
+          }
           return (
             <button
               type="button"
-              aria-label={key}
-              aria-pressed={key === selected}
-              onClick={() => setPicked(key)}
+              aria-label={key + " completed activity"}
+              aria-pressed={key === picked}
+              onClick={() => setPicked(key === picked ? "" : key)}
               key={key}
-              aria-current={today === key ? "date" : undefined}
-              className={d >= start && d <= end ? "current-week" : ""}
+              aria-current={currentDate}
+              className={currentWeek}
             >
               {i + 1}
-              {list.some((e) => e.day === key) && (
-                <b aria-label="Completed activity">•</b>
-              )}
+              <b aria-hidden="true">•</b>
             </button>
           );
         })}
       </div>
-      <p className="rf-key">Highlighted dates · Current training week</p>
-      {checklist}
-      <h3>{shortDate.format(new Date(selected + "T12:00:00Z"))} activity</h3>
-      {daily.length ? (
+      <p className="rf-key">Highlighted dates show the current training week.{list.length > 0 && " Select a dotted day to see completed activity."}</p>
+      {daily.length > 0 && <section aria-live="polite">
+        <h3>{shortDate.format(new Date(picked + "T12:00:00Z"))} activity</h3>
         <ul>
           {daily.map((e, i) => (
             <li key={i}>
@@ -223,9 +224,8 @@ function ProgressCalendar({
             </li>
           ))}
         </ul>
-      ) : (
-        <p>No completed activity on this day.</p>
-      )}
+      </section>}
+      {checklist}
     </aside>
   );
 }
@@ -504,6 +504,7 @@ export function ParentTracking({
         )}
       </div>
       <ProgressCalendar
+        key={player.id}
         calendar={calendar}
         activity={activity}
         checklist={
