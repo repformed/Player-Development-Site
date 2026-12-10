@@ -48,6 +48,19 @@ export function FamilyProfileCard({
   parent: boolean;
   children: ReactNode;
 }) {
+  const [open,setOpen]=useState(false);
+  const [summary,setSummary]=useState<{plan:string|null;week:number|null;failed:boolean}|null>(null);
+  useEffect(()=>{
+    if(!open || !parent)return;
+    let active=true;
+    Promise.all([
+      client.rpc("family_progress_package",{athlete:player.id}),
+      client.rpc("parent_iq_calendar",{athlete:player.id})
+    ]).then(([plan,progress])=>{
+      if(active)setSummary({plan:plan.data,week:progress.data?.week,failed:!!(plan.error||progress.error)});
+    }).catch(()=>{if(active)setSummary({plan:null,week:null,failed:true});});
+    return ()=>{active=false;};
+  },[open,parent,client,player.id]);
   const [photo, setPhoto] = useState("");
   const [ready, setReady] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -90,7 +103,7 @@ export function FamilyProfileCard({
     }
   }
   if (!expanded) return (
-    <details className="family-control-row" name="family-athlete">
+    <details className="family-control-row" name="family-athlete" onToggle={e=>setOpen(e.currentTarget.open)}>
       <summary>
         <span className="family-control-initial" aria-hidden="true">
           {photo ? (
@@ -101,7 +114,9 @@ export function FamilyProfileCard({
         </span>
         <strong>{player.nickname}</strong>
       </summary>
-      <div className="family-control-body"><a className="button secondary" href={"?athleteProfile="+encodeURIComponent(player.id)+"#profiles"} aria-label={"Open "+player.nickname+" profile"}>Open profile</a></div>
+      <div className="family-control-body">
+        {parent && (summary?.failed ? <p>Training summary unavailable.</p> : !summary ? <p>Loading training summary…</p> : <dl className="family-card-facts"><div><dt>Package</dt><dd>{summary.plan || "No active package"}</dd></div>{summary.plan && summary.week && <div><dt>Training week</dt><dd>Week {summary.week}</dd></div>}</dl>)}
+        <a className="button secondary" href={"?athleteProfile="+encodeURIComponent(player.id)+"#profiles"} aria-label={"Open "+player.nickname+" profile"}>Open profile</a></div>
     </details>
   );
   return (
