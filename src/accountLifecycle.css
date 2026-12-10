@@ -108,3 +108,39 @@
 .family-card-facts{margin:.85rem 0;display:grid;gap:.45rem}
 .family-card-facts div{display:flex;justify-content:space-between;gap:.75rem}
 .family-card-facts dt{color:#c9c4b8}.family-card-facts dd{margin:0;text-align:right;font-weight:600}
+
+.family-roster .member-heading {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  max-width: none;
+  padding: clamp(1.4rem, 4vw, 3.4rem);
+  border: 1px solid #4c4739;
+  border-radius: 1.25rem;
+  background: linear-gradient(110deg, #2d2b24, #20211e 65%, #343025);
+}
+.family-roster .member-heading::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 0 53%;
+  opacity: .35;
+  background: repeating-linear-gradient(112deg, transparent 0 49px, #84754e 50px 51px, transparent 52px 80px);
+  mask-image: linear-gradient(to right, transparent, black);
+}
+.family-roster .member-heading h1 { margin: 0; font-size: clamp(2.65rem, 5vw, 4.5rem); line-height: 1; }
+.family-roster .member-heading p { max-width: 41ch; margin: .8rem 0 0; color: #d5d1c6; }
+.family-roster .member-toolbar { align-items: center; flex-wrap: wrap; gap: .75rem; }
+.family-roster-title { display: flex; align-items: center; gap: .6rem; font-size: 1.55rem; margin: 0; }
+.family-roster-title span { font: 600 .85rem/1.8 system-ui; min-width: 1.8rem; text-align: center; border-radius: 2rem; background: #353229; color: #eed599; }
+.family-roster .family-control-rows { grid-template-columns: repeat(2,minmax(0,1fr)); }
+.family-roster .family-control-row { background: linear-gradient(115deg,#2c2c28,#222320); border-radius: 1rem; }
+.family-roster .family-control-row[open], .family-roster .family-control-row:hover { border-color: #8f7b4c; }
+.family-roster .family-control-row > summary { grid-template-columns: auto minmax(0,1fr) auto; gap: 1rem; min-height: 6.5rem; }
+.family-roster .family-control-initial { grid-column: auto; border-radius: 50%; border: 1px solid #82714a; background: radial-gradient(at top left,#59503a,#302f28); color: #f0d99b; }
+.family-roster .family-control-body { padding: .45rem 1.35rem 1.1rem; }
+@media (max-width: 640px) {
+  .family-roster .family-control-rows { grid-template-columns: 1fr; gap: .6rem; }
+  .family-roster .family-control-row > summary { min-height: 4.8rem; padding: .8rem 1rem; }
+  .family-roster .family-control-initial { width: 2.8rem; height: 2.8rem; }
+}
