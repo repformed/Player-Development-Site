@@ -105,3 +105,6 @@
 .family-profile-detail{max-width:44rem;margin-top:1rem}
 .family-profile-content{padding:clamp(1rem,3vw,2rem)}
 .family-detail-photo{width:5rem;height:5rem;object-fit:cover;border-radius:12px}
+.family-card-facts{margin:.85rem 0;display:grid;gap:.45rem}
+.family-card-facts div{display:flex;justify-content:space-between;gap:.75rem}
+.family-card-facts dt{color:#c9c4b8}.family-card-facts dd{margin:0;text-align:right;font-weight:600}
