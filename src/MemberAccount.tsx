@@ -295,6 +295,7 @@ function ConnectedAccount({
   }
   const linkedPlayer = players.find((p) => p.owner_id !== userId);
   const ownedPlayers = players.filter((p) => p.owner_id === userId);
+  const familyOverview = profiles && shared.role === "parent" && !!userId && !recovery;
   const selectedFamilyPlayer = profiles ? ownedPlayers.find(p => p.id === new URLSearchParams(location.search).get("athleteProfile")) : undefined;
   useEffect(() => {
     const back = () => {
@@ -494,7 +495,7 @@ function ConnectedAccount({
     );
   return (
     <main
-      className={`page member-page ${!userId ? "auth-page" : ""} ${workspace ? "workspace-page" : ""} ${workspace && linkedPlayer?.age_group !== "18+" && linkedPlayer ? "junior-workspace" : ""}`}
+      className={`page member-page ${familyOverview && !selectedFamilyPlayer ? "family-roster" : ""} ${!userId ? "auth-page" : ""} ${workspace ? "workspace-page" : ""} ${workspace && linkedPlayer?.age_group !== "18+" && linkedPlayer ? "junior-workspace" : ""}`}
     >
       {shared.connectionError && (
         <p className="form-error member-feedback" role="alert">
@@ -502,10 +503,10 @@ function ConnectedAccount({
         </p>
       )}
       <div className="member-heading">
-        <Tag>
+        {(!familyOverview || selectedFamilyPlayer) && <Tag>
           <LockKeyhole size={14} />{" "}
           {userId ? "PRIVATE PROFILES" : "ACCOUNT ACCESS"}
-        </Tag>
+        </Tag>}
         <h1 tabIndex={-1}>
           {recovery && userId
             ? "Reset your password."
@@ -533,7 +534,7 @@ function ConnectedAccount({
               ? "Add your family athletes, choose their permissions and review practice, one athlete at a time."
               : "One individual profile. Your own plan and honest practice history."
             : userId
-              ? "Your household’s profiles stay separate from the public demo."
+              ? familyOverview ? selectedFamilyPlayer ? "Manage athlete details and sign-in." : "Choose an athlete to view their package, manage their login, or update their profile." : "Your household’s profiles stay separate from the public demo."
               : "One account for your training and your team."}
         </p>
       </div>
@@ -1016,22 +1017,22 @@ function ConnectedAccount({
             </div>
           )}
           {selectedFamilyPlayer ? <a className="text-button" href="./#profiles">← Family controls</a> : <div className="member-toolbar">
-            <div>
+            {familyOverview ? <h2 className="family-roster-title">Your athletes <span>{ownedPlayers.length}</span></h2> : <div>
               <Tag>
                 {account.account_type === "parent"
                   ? "PARENT / GUARDIAN"
                   : "PERSONAL ATHLETE PROFILE"}
               </Tag>
               <p>{shared.session?.user.email}</p>
-            </div>
+            </div>}
             <div className="actions">
-              <button
+              {(!familyOverview || !!error) && <button
                 className="button secondary"
                 disabled={busy || !!draft}
                 onClick={() => void act(refresh)}
               >
                 Refresh profiles
-              </button>
+              </button>}
               <button
                 className="button"
                 disabled={
@@ -1042,7 +1043,7 @@ function ConnectedAccount({
                 onClick={() => setDraft({ id: crypto.randomUUID() })}
               >
                 <Plus size={18} />
-                Add player
+                {familyOverview ? "Add athlete" : "Add player"}
               </button>
             </div>
           </div>}
