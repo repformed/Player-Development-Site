@@ -5,8 +5,8 @@
   margin: 0 0 0.75rem;
 }
 .iq-lessons details {
-  background: var(--surface, #fff);
-  color: #202426;
+  background: var(--surface, #222221);
+  color: var(--ink, #faf5ea);
   border: 1px solid #c9cdce;
   border-radius: 0.75rem;
   padding: 0 clamp(0.85rem, 3vw, 1.5rem) 1rem;
@@ -16,6 +16,10 @@
 }
 .iq-lessons details + details {
   margin-top: 0.6rem;
+}
+.iq-lessons summary,
+.iq-lessons h4 {
+  color: inherit;
 }
 .iq-lessons summary {
   cursor: pointer;
