@@ -232,3 +232,20 @@
 .rf-login-settings h3 {
   margin: 0 0 0.7rem;
 }
+.rf-week-check {
+  border-block: 1px solid #494940;
+  padding: 1rem 0;
+  margin: 1rem 0;
+}
+.rf-week-check ul {
+  list-style: none;
+  padding: 0;
+  margin: 0.4rem 0 1rem;
+}
+.rf-week-check li {
+  display: grid;
+  gap: 0.15rem;
+}
+.rf-week-check small {
+  color: #d8c491;
+}
