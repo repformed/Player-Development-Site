@@ -1066,21 +1066,14 @@ function ConnectedAccount({
               }
             />
           ) : players.length ? (
-            <div className="member-player-grid">
+            <div className="family-control-rows">
               {ownedPlayers.map((player) => (
-                <article
-                  className="panel member-panel private-player"
-                  key={player.id}
-                >
-                  <div className="player-monogram" aria-hidden="true">
-                    {player.nickname.slice(0, 1).toUpperCase()}
-                  </div>
-                  <Tag>
-                    {player.age_group === "18+"
-                      ? "ADULT PROFILE"
-                      : "PARENT-MANAGED"}
-                  </Tag>
-                  <h2>{player.nickname}</h2>
+                <details className="family-control-row" name="family-athlete" key={player.id}>
+                  <summary>
+                    <span className="family-control-initial" aria-hidden="true">{player.nickname.slice(0, 1).toUpperCase()}</span>
+                    <strong>{player.nickname}</strong>
+                  </summary>
+                  <div className="private-player family-control-body">
                   {shared.session?.user.email?.toLowerCase() ===
                     "repformed@gmail.com" && (
                     <section className="rf-login-settings">
@@ -1176,7 +1169,8 @@ function ConnectedAccount({
                       Delete {player.nickname}
                     </button>
                   </div>
-                </article>
+                  </div>
+                </details>
               ))}
             </div>
           ) : (
