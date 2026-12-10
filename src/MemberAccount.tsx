@@ -1,3 +1,4 @@
+import { PasswordField } from "./PasswordField";
 import { FamilyProfileCard } from "./FamilyProfileCard";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
@@ -823,8 +824,8 @@ function ConnectedAccount({
           >
             <label>
               New password
-              <input
-                type="password"
+              <PasswordField
+                
                 autoComplete="new-password"
                 required
                 minLength={PASSWORD_MIN_LENGTH}
@@ -1123,9 +1124,9 @@ function ConnectedAccount({
                         </label>
                         <label>
                           New password (6–72 characters)
-                          <input
+                          <PasswordField
                             name="password"
-                            type="password"
+                            
                             required
                             minLength={6}
                             title="Use any mix of letters, numbers, spaces, or symbols."
