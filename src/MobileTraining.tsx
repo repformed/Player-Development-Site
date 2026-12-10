@@ -178,7 +178,7 @@ function ConnectedTraining({ shared, screen, selection, onSelect }: Props) {
             </span>
             {parent && eligible.length > 1 ? (
               <div>
-                <label htmlFor="app-training-athlete">Athlete</label>
+                <label htmlFor="app-training-athlete">Switch athlete</label>
                 <select
                   id="app-training-athlete"
                   value={player.id}

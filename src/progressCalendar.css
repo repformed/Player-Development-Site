@@ -125,3 +125,38 @@
     order: -1;
   }
 }
+
+/* Keep the full athlete switcher in one compact, keyboard-accessible control. */
+.app-training .panel.app-athlete-picker:has(select) {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 20px;
+  align-items: center;
+  gap: 12px;
+  box-sizing: border-box;
+  width: min(100%, 25rem);
+  padding: 12px 16px;
+  border: 1px solid #625b48;
+  border-radius: 14px;
+  background: linear-gradient(110deg, #302d26, #212220 72%);
+}
+.app-training .app-athlete-picker:has(select)::after {
+  content: ""; width: 8px; height: 8px; justify-self: center;
+  border: solid #e7c980; border-width: 0 2px 2px 0; transform: translateY(-2px) rotate(45deg);
+  pointer-events: none;
+}
+.app-training .app-athlete-picker:has(select):focus-within {outline: 2px solid #e7c980; outline-offset: 3px}
+.app-training .app-athlete-picker:has(select):hover {border-color:#d3ba80}
+.app-training .app-athlete-picker:has(select) .app-athlete-avatar {
+  width:44px;height:44px;border:1px solid #736448;background:#403a2c;color:#f2d593;
+}
+.app-training .app-athlete-picker:has(select) label { margin:0;color:#d0bf9b;font-size:.75rem;letter-spacing:.03em }
+.app-training .app-athlete-picker:has(select) select {
+  appearance:none;color-scheme:dark;cursor:pointer;font:inherit;font-weight:650;font-size:1.1rem;
+  color:#fff9eb;background:transparent;border:0;box-shadow:none;outline:none;
+  width:100%;min-height:0;height:auto;line-height:1.4;padding:0;margin:0;
+}
+.app-training .app-athlete-picker:has(select) option {background:#252623;color:#fff9eb}
+.app-training .app-athlete-picker:has(select) label::after {content:"";position:absolute;inset:0;cursor:pointer;z-index:-1}
+.app-training .app-athlete-picker:has(select) select {padding-right:32px;width:calc(100% + 32px)}
