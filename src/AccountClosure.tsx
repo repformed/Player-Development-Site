@@ -1,3 +1,4 @@
+import { PasswordField } from "./PasswordField";
 import { useEffect, useRef, useState } from "react";
 import { Modal, Notice } from "./components";
 import {
@@ -234,8 +235,8 @@ export function AccountClosure({ shared }: { shared: SharedState }) {
               {state.eligible && (
                 <label>
                   Current password to delete this account
-                  <input
-                    type="password"
+                  <PasswordField
+                    
                     autoComplete="current-password"
                     required
                     maxLength={128}
