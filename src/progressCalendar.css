@@ -249,3 +249,23 @@
 .rf-week-check small {
   color: #d8c491;
 }
+.rf-week-check header, .rf-week-meter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: .35rem .75rem;
+}
+.rf-week-check header h3 { margin: 0; }
+.rf-week-meter { margin: 1rem 0; }
+.rf-week-meter span, .rf-week-check header small { color: #c7c4bb; font-size: .84rem; }
+.rf-week-meter progress { width: 100%; height: 6px; appearance: none; border: 0; border-radius: 8px; overflow: hidden; background: #48463e; }
+.rf-week-meter progress::-webkit-progress-bar { background: #48463e; }
+.rf-week-meter progress::-webkit-progress-value { background: #dfbf70; }
+.rf-week-meter progress::-moz-progress-bar { background: #dfbf70; }
+.rf-week-check ul { display: grid; gap: .5rem; }
+.rf-week-check li { background: #292925; border: 1px solid #45443c; border-radius: .65rem; padding: .8rem 1rem; gap: .45rem; }
+.rf-step-line { display: flex; flex-wrap: wrap; gap: .4rem 1rem; }
+.rf-step-line span { font-size: .85rem; color: #dedbd1; }
+.rf-step-line span::before { content: ""; display: inline-block; width: .46rem; height: .46rem; border: 1px solid #aaa79d; border-radius: 50%; margin-right: .35rem; }
+.rf-step-line span[data-done="true"]::before { background: #bace9b; border-color: #bace9b; }
