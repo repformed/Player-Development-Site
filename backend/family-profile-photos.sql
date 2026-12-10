@@ -1,0 +1,6 @@
+create table public.family_profile_photos(profile_id uuid primary key references public.player_profiles(id) on delete cascade, thumbnail text not null check(length(thumbnail) between 30 and 200000 and thumbnail ~ '^data:image/jpeg;base64,/9j/[A-Za-z0-9+/=]+$'));
+alter table public.family_profile_photos enable row level security;
+revoke all on public.family_profile_photos from public,anon,authenticated;
+grant select,insert,update(thumbnail),delete on public.family_profile_photos to authenticated;
+create policy "Parent manages own family photos" on public.family_profile_photos for all to authenticated using(exists(select 1 from public.player_profiles p join public.member_accounts m on m.user_id=p.owner_id and m.account_type='parent' where p.id=profile_id and p.owner_id=auth.uid())) with check(exists(select 1 from public.player_profiles p join public.member_accounts m on m.user_id=p.owner_id and m.account_type='parent' where p.id=profile_id and p.owner_id=auth.uid()));
+grant update(profile_id) on public.family_profile_photos to authenticated;

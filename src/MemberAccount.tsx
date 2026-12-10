@@ -1,3 +1,4 @@
+import { FamilyProfileCard } from "./FamilyProfileCard";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
   PASSWORD_MIN_LENGTH,
@@ -1068,12 +1069,7 @@ function ConnectedAccount({
           ) : players.length ? (
             <div className="family-control-rows">
               {ownedPlayers.map((player) => (
-                <details className="family-control-row" name="family-athlete" key={player.id}>
-                  <summary>
-                    <span className="family-control-initial" aria-hidden="true">{player.nickname.slice(0, 1).toUpperCase()}</span>
-                    <strong>{player.nickname}</strong>
-                  </summary>
-                  <div className="private-player family-control-body">
+                <FamilyProfileCard key={player.id} player={player} client={client} parent={account.account_type==="parent"}>
                   {shared.session?.user.email?.toLowerCase() ===
                     "repformed@gmail.com" && (
                     <section className="rf-login-settings">
@@ -1169,8 +1165,7 @@ function ConnectedAccount({
                       Delete {player.nickname}
                     </button>
                   </div>
-                  </div>
-                </details>
+                </FamilyProfileCard>
               ))}
             </div>
           ) : (

@@ -91,3 +91,13 @@
 .family-control-row[open]>summary::after{transform:rotate(225deg)}
 .family-control-initial{display:grid;place-items:center;width:2.2rem;height:2.2rem;border-radius:8px;background:#403b2d;color:#ebd196;font-weight:700}
 .family-control-body{padding:0 1rem 1rem;border-top:1px solid #47463f}
+.family-control-rows{grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));align-items:start;gap:1rem}
+.family-control-row>summary{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.8rem;padding:1.35rem}
+.family-control-initial{grid-column:1/-1;width:3.5rem;height:3.5rem;font-size:1.5rem;overflow:hidden}
+.family-control-initial img{width:100%;height:100%;object-fit:cover}
+.family-control-row>summary strong{font-size:1.3rem;overflow-wrap:anywhere}
+.family-photo-actions{display:flex;flex-wrap:wrap;align-items:center;gap:.55rem;padding:1rem 0 0}
+.family-photo-actions label{cursor:pointer;position:relative;overflow:hidden}
+.family-photo-actions input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.family-photo-actions label:focus-within{outline:2px solid #e7c980}
+.family-photo-actions small{flex-basis:100%}
