@@ -289,6 +289,7 @@ function ConnectedAccount({
   }
   const linkedPlayer = players.find((p) => p.owner_id !== userId);
   const ownedPlayers = players.filter((p) => p.owner_id === userId);
+  const selectedFamilyPlayer = profiles ? ownedPlayers.find(p => p.id === new URLSearchParams(location.search).get("athleteProfile")) : undefined;
   useEffect(() => {
     const back = () => {
       if (!userId && !lock.current) {
@@ -510,7 +511,7 @@ function ConnectedAccount({
                   : "Your training. Your next step."
               : userId
                 ? shared.role === "parent"
-                  ? "Family controls"
+                  ? selectedFamilyPlayer?.nickname || "Family controls"
                   : "Your athlete profile."
                 : mode === "recover"
                   ? "Reset your password."
@@ -1008,7 +1009,7 @@ function ConnectedAccount({
               </div>
             </div>
           )}
-          <div className="member-toolbar">
+          {selectedFamilyPlayer ? <a className="text-button" href="./#profiles">← Family controls</a> : <div className="member-toolbar">
             <div>
               <Tag>
                 {account.account_type === "parent"
@@ -1038,7 +1039,7 @@ function ConnectedAccount({
                 Add player
               </button>
             </div>
-          </div>
+          </div>}
           {draft ? (
             <PlayerEditor
               key={draft.id}
@@ -1067,9 +1068,9 @@ function ConnectedAccount({
               }
             />
           ) : players.length ? (
-            <div className="family-control-rows">
-              {ownedPlayers.map((player) => (
-                <FamilyProfileCard key={player.id} player={player} client={client} parent={account.account_type==="parent"}>
+            <div className={selectedFamilyPlayer ? "family-profile-detail" : "family-control-rows"}>
+              {(selectedFamilyPlayer ? [selectedFamilyPlayer] : ownedPlayers).map((player) => (
+                <FamilyProfileCard expanded={!!selectedFamilyPlayer} key={player.id} player={player} client={client} parent={account.account_type==="parent"}>
                   {shared.session?.user.email?.toLowerCase() ===
                     "repformed@gmail.com" && (
                     <section className="rf-login-settings">
