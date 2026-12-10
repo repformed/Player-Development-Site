@@ -36,11 +36,13 @@ async function thumbnail(file: File) {
 }
 
 export function FamilyProfileCard({
+  expanded,
   player,
   client,
   parent,
   children,
 }: {
+  expanded: boolean;
   player: PrivatePlayer;
   client: SupabaseClient;
   parent: boolean;
@@ -87,7 +89,7 @@ export function FamilyProfileCard({
       setBusy(false);
     }
   }
-  return (
+  if (!expanded) return (
     <details className="family-control-row" name="family-athlete">
       <summary>
         <span className="family-control-initial" aria-hidden="true">
@@ -99,7 +101,12 @@ export function FamilyProfileCard({
         </span>
         <strong>{player.nickname}</strong>
       </summary>
-      <div className="private-player family-control-body">
+      <div className="family-control-body"><a className="button secondary" href={"?athleteProfile="+encodeURIComponent(player.id)+"#profiles"} aria-label={"Open "+player.nickname+" profile"}>Open profile</a></div>
+    </details>
+  );
+  return (
+      <section className="panel private-player family-profile-content">
+        {photo && <img className="family-detail-photo" src={photo} alt={player.nickname}/>}
         {parent && (
           <div className="family-photo-actions">
             <label className="button secondary">
@@ -130,7 +137,6 @@ export function FamilyProfileCard({
           </div>
         )}
         {children}
-      </div>
-    </details>
+      </section>
   );
 }
