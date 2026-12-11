@@ -1,3 +1,4 @@
+import { LessonHelp } from "./AskRepformed";
 import { useEffect, useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import "./lessonLayout.css";
@@ -147,6 +148,7 @@ export function AssignedLessonQuizzes({
               });
           }}
         />
+        <LessonHelp client={client} athlete={athlete} lesson={d.id} quiz={attempt?.lesson===d.id && !finished} track />
         {attempt?.lesson === d.id && (
           <QuizPreview
             key={attempt.id}

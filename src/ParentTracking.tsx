@@ -1,3 +1,4 @@
+import {LessonHelp,ProgressHelp} from "./AskRepformed";
 import { FamilyPracticeClip } from "./FamilyPracticeClip";
 import { WeekOnePractice, type WeekOneItem } from "./WeekOnePractice";
 import { useEffect, useState } from "react";
@@ -94,6 +95,10 @@ function WeeklyChecklist({
         <span>{finished} of {total} complete</span>
         <progress aria-label="Weekly activities completed" value={finished} max={total} />
       </div>}
+      <ProgressHelp week={calendar.week} passed={lessons.filter(l=>l.best!==null && l.best>=80).length} remaining={[
+        ...lessons.flatMap(l=>{const title=l.title.split("|").pop()?.trim();return [...(!l.watched?["watch "+title]:[]),...(l.best===null||l.best<80?["pass the "+title+" quiz"]:[])]}),
+        ...samples.filter(i=>!i.finished_at).map(i=>i.title),...practice.filter(d=>!completed.has(d.id)).map(d=>d.title)
+      ]}/>
       <ul>
         {lessons.map(l => (
           <li key={l.id}>
@@ -449,6 +454,7 @@ export function ParentTracking({
                     {drill && opened === row.id && (
                       <div>
                         <AssetPreview drill={drill} />
+                        <LessonHelp client={client} athlete={player.id} lesson={row.id} />
                         {elite && (
                           <details>
                             <summary>Record video</summary>

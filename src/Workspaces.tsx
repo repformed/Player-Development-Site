@@ -1,3 +1,4 @@
+import {HelpInsights} from "./AskRepformed";
 import { useEffect, useState } from "react";
 import { ArrowRight, ClipboardCheck, FileUp, LockKeyhole } from "lucide-react";
 import { Tag, Notice, Modal, AssetPreview } from "./components";
@@ -36,7 +37,7 @@ function StaffDashboard({
           </p>
         </div>
       </header>
-      {role === "owner" && <section className="panel" aria-label="Athlete grades"><LessonQuizGrades client={shared.service!.client} /></section>}
+      {role === "owner" && <section className="panel" aria-label="Athlete grades"><LessonQuizGrades client={shared.service!.client} /><HelpInsights client={shared.service!.client} /></section>}
       <StaffServiceDashboard
         key={`${shared.session!.user.id}:${role}`}
         client={shared.service!.client}
