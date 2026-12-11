@@ -25,9 +25,12 @@ export function LessonQuizGrades({
   const [roster, setRoster] = useState<
     { profile_id: string; nickname: string; watched: boolean }[]
   >([]);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   useEffect(() => {
     let active = true;
+    setLoading(true);
+    setError("");
     if (lesson)
       client.rpc("lesson_quiz_roster", { lesson }).then(({ data, error }) => {
         if (active) {
@@ -42,6 +45,7 @@ export function LessonQuizGrades({
       })
       .then(({ data, error }) => {
         if (active) {
+          setLoading(false);
           setRows(data || []);
           setError(error ? "Results could not be loaded." : "");
         }
@@ -76,7 +80,7 @@ export function LessonQuizGrades({
   return (
     <details>
       <summary>
-        {lesson ? "Quiz results" : "Quiz grades"} ({grades.length})
+        {lesson ? "Quiz results" : "Quiz grades"}{loading ? " (loading…)" : error ? "" : " (" + grades.length + ")"}
       </summary>
       {error && <p role="alert">{error}</p>}
       {lesson && (
@@ -106,7 +110,7 @@ export function LessonQuizGrades({
           )}
         </>
       )}
-      {rows.length === 0 && !error && <p>No submitted attempts yet.</p>}
+      {!loading && rows.length === 0 && !error && <p>No submitted attempts yet.</p>}
       {!lesson && !athlete && grades.length > 0 && (
         <label>
           Find athlete or lesson

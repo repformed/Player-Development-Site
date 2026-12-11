@@ -20,7 +20,11 @@ export function progressFetch(
   init?: RequestInit,
 ): Promise<Response> {
   const url = input instanceof Request ? input.url : String(input);
-  const notify = observers.get(new URL(url).pathname);
+  const path = new URL(url).pathname;
+  if (path === "/rest/v1/rpc/lesson_quiz_grades" ||
+      path === "/rest/v1/rpc/staff_client_service_roster")
+    return fetchDashboardReport(input, init);
+  const notify = observers.get(path);
   if (!notify || !init?.body)
     return fetch(input, { ...init, cache: "no-store" });
   return new Promise((resolve, reject) => {
@@ -70,4 +74,22 @@ export function progressFetch(
     signal?.addEventListener("abort", abort, { once: true });
     xhr.send(init.body as XMLHttpRequestBodyInit);
   });
+}
+
+// These two RPCs only read reports. Reissue interrupted reads during startup.
+async function fetchDashboardReport(input: RequestInfo | URL, init?: RequestInit) {
+  const delays = [350, 1000, 2200];
+  for (let attempt = 0; ; attempt++) {
+    try {
+      const response = await fetch(input instanceof Request ? input.clone() : input,
+        { ...init, cache: "no-store" });
+      if (attempt === delays.length || ![408, 429, 500, 502, 503, 504].includes(response.status))
+        return response;
+      await response.body?.cancel();
+    } catch (error) {
+      if (init?.signal?.aborted || attempt === delays.length || !(error instanceof TypeError))
+        throw error;
+    }
+    await new Promise(resolve => setTimeout(resolve, delays[attempt]));
+  }
 }
