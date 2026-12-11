@@ -1,4 +1,5 @@
-import {HelpInsights} from "./AskRepformed";
+import "./ownerDashboard.css";
+import { HelpInsights } from "./AskRepformed";
 import { useEffect, useState } from "react";
 import { ArrowRight, ClipboardCheck, FileUp, LockKeyhole } from "lucide-react";
 import { Tag, Notice, Modal, AssetPreview } from "./components";
@@ -24,20 +25,20 @@ function StaffDashboard({
 }) {
   return (
     <main className="page staff-workflow athletes-workspace">
-      <header className="workflow-intro">
+      <header className={role === "owner" ? "owner-dashboard-title" : "workflow-intro"}>
         <div>
-          <Tag>{role === "owner" ? "OWNER WORKSPACE" : "ATHLETES"}</Tag>
+          {role !== "owner" && <Tag>ATHLETES</Tag>}
           <h1 tabIndex={-1}>
             {role === "owner" ? "Owner dashboard" : role === "coach" ? "Your athletes." : "Athletes."}
           </h1>
-          <p>
+          {role !== "owner" && <p>
             {role === "coach"
               ? "Your assigned athletes and the next thing they need."
               : "Find an athlete and review their training plan."}
-          </p>
+          </p>}
         </div>
       </header>
-      {role === "owner" && <section className="panel" aria-label="Athlete grades"><LessonQuizGrades client={shared.service!.client} /><HelpInsights client={shared.service!.client} /></section>}
+      {role === "owner" && <section className="owner-report-list" aria-label="Athlete grades"><LessonQuizGrades client={shared.service!.client} /><HelpInsights client={shared.service!.client} /></section>}
       <StaffServiceDashboard
         key={`${shared.session!.user.id}:${role}`}
         client={shared.service!.client}

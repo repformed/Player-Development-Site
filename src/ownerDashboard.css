@@ -1,0 +1,47 @@
+.owner-dashboard-title h1 {
+  margin: 0;
+  font-size: clamp(2rem, 4vw, 3.25rem);
+  line-height: 1.05;
+}
+.owner-report-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 12px;
+  margin: 20px 0;
+}
+.owner-report-list > details {
+  min-width: 0;
+  border: 1px solid #44423b;
+  border-radius: 12px;
+  background: #222220;
+}
+.owner-report-list > details > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 56px;
+  padding: 10px 18px;
+  box-sizing: border-box;
+  font-weight: 650;
+  cursor: pointer;
+  list-style: none;
+  border-radius: 11px;
+}
+.owner-report-list > details > summary::-webkit-details-marker { display: none; }
+.owner-report-list > details > summary::after {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border: solid #dbc585;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+.owner-report-list > details[open] { grid-column: 1 / -1; padding-bottom: 16px; }
+.owner-report-list > details[open] > summary::after { transform: rotate(225deg); }
+.owner-report-list > details > summary:hover { background: #2c2c27; }
+.owner-report-list > details > summary:focus-visible { outline: 2px solid #dbc585; outline-offset: 2px; }
+.owner-report-list > details > :not(summary) { margin-inline: 18px; }
+@media (max-width: 640px) {
+  .owner-report-list { grid-template-columns: 1fr; gap: 8px; }
+}
