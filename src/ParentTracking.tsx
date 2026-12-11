@@ -486,18 +486,6 @@ export function ParentTracking({
               })}
           </section>
         ))}
-        {["Fundamentals", "Position Development", "Elite"].includes(plan) && (
-          <section className="rf-training">
-            <h3>Fundamental movement</h3>
-            <p>2 trainings per week</p>
-          </section>
-        )}
-        {["Position Development", "Elite"].includes(plan) && (
-          <section className="rf-training">
-            <h3>Position drills</h3>
-            <p>2 position-specific drills per week</p>
-          </section>
-        )}
         <WeekOnePractice key={player.id} client={client} athlete={player.id} onSaved={()=>refreshActivity(v=>v+1)} />
         {plan && plan !== "Foundation" && extra.length > 0 && (
           <section>
@@ -512,8 +500,8 @@ export function ParentTracking({
         )}
         {elite && (
           <section className="rf-training">
-            <h3>Drill corrections</h3>
-            <p>2 coach corrections per month · Record inside a lesson.</p>
+            <h3>Elite recordings</h3>
+            <p>Open a lesson and select Record video to save a clip with that lesson.</p>
           </section>
         )}
       </div>
