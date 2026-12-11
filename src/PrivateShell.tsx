@@ -80,12 +80,16 @@ export function PrivateHeader({
           ]
         : [];
   const parent = ready && shared.role === "parent";
+  const rosterUrl = new URL(location.href);
+  rosterUrl.searchParams.delete("athleteProfile");
+  rosterUrl.searchParams.delete("playerProfile");
+  rosterUrl.hash = "profiles";
   const navigation = (
     <nav className="private-nav" aria-label="Workspace navigation">
       {workspaceNavigation(shared.role).map(([route, label]) => (
         <a
           key={route}
-          href={`#${route}`}
+          href={parent && route === "profiles" ? rosterUrl.pathname + rosterUrl.search + rosterUrl.hash : `#${route}`}
           aria-current={active(route) ? "page" : undefined}
         >
           {label}
