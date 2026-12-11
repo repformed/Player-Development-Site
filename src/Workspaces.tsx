@@ -10,6 +10,7 @@ import { ReleaseSchedulePreview } from "./ReleaseSchedulePreview";
 import { StaffServiceDashboard } from "./StaffServiceDashboard";
 import type { Drill } from "./model";
 import { OwnerAccountInvitations } from "./AccountInvitations";
+import { LessonQuizGrades } from "./LessonQuizGrades";
 import { InterestInbox } from "./InterestInbox";
 import { PrivateAccessMessage } from "./PrivateShell";
 
@@ -35,7 +36,7 @@ function StaffDashboard({
           </p>
         </div>
       </header>
-      {role === "owner" && <h2>Athlete roster</h2>}
+      {role === "owner" && <section className="panel" aria-label="Athlete grades"><LessonQuizGrades client={shared.service!.client} /></section>}
       <StaffServiceDashboard
         key={`${shared.session!.user.id}:${role}`}
         client={shared.service!.client}

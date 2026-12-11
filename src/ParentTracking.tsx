@@ -451,7 +451,7 @@ export function ParentTracking({
                         {elite && (
                           <details>
                             <summary>Record video</summary>
-                            <WeekOnePractice client={client} athlete={player.id} recordingOnly onSaved={()=>refreshActivity(v=>v+1)} />
+                            <details><summary>Try a sample upload</summary><WeekOnePractice client={client} athlete={player.id} recordingOnly onSaved={()=>refreshActivity(v=>v+1)} /></details>
                             {canSubmit ? (
                               <AthleteVideoReview
                                 client={client}

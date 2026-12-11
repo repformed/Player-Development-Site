@@ -20,7 +20,9 @@ function workspaceNavigation(role: AccountRole | null): [string, string][] {
     ];
   return [
     ["workspace", "Today"],
-    ["app-workouts", "Workouts"],
+    ...(role === "athlete"
+      ? []
+      : [["app-workouts", "Workouts"] as [string, string]]),
     ["app-progress", "Progress"],
     ["profiles", "Profile"],
     ["account", "Account"],
@@ -77,37 +79,54 @@ export function PrivateHeader({
               : []),
           ]
         : [];
+  const parent = ready && shared.role === "parent";
+  const navigation = (
+    <nav className="private-nav" aria-label="Workspace navigation">
+      {workspaceNavigation(shared.role).map(([route, label]) => (
+        <a
+          key={route}
+          href={`#${route}`}
+          aria-current={active(route) ? "page" : undefined}
+        >
+          {label}
+        </a>
+      ))}
+    </nav>
+  );
   return (
-    <header className="private-header">
+    <header
+      className={parent ? "private-header parent-header" : "private-header"}
+    >
       <div className="private-header-top">
         <Logo href={ready ? "#workspace" : "#home"} />
+        {parent && navigation}
         <div className="private-header-meta">
-          {ready && shared.role && (
-            <span className="private-role">{ROLE_LABELS[shared.role]}</span>
+          {!parent && (
+            <>
+              {ready && shared.role && (
+                <span className="private-role">{ROLE_LABELS[shared.role]}</span>
+              )}
+              <a
+                href="#contact"
+                aria-label="Account help"
+                className="private-help"
+              >
+                <CircleHelp size={19} />
+                <span>Help</span>
+              </a>
+              <a href="#home" className="private-website">
+                <ArrowUpRight size={16} />
+                <span>Website</span>
+              </a>
+            </>
           )}
-          <a href="#contact" aria-label="Account help" className="private-help">
-            <CircleHelp size={19} />
-            <span>Help</span>
-          </a>
-          <a href="#home" className="private-website">
-            <ArrowUpRight size={16} />
-            <span>Website</span>
-          </a>
           {shared.signedIn && <AccountShortcut page={page} />}
         </div>
       </div>
       {ready ? (
-        <nav className="private-nav" aria-label="Workspace navigation">
-          {workspaceNavigation(shared.role).map(([route, label]) => (
-            <a
-              key={route}
-              href={`#${route}`}
-              aria-current={active(route) ? "page" : undefined}
-            >
-              {label}
-            </a>
-          ))}
-        </nav>
+        parent ? null : (
+          navigation
+        )
       ) : (
         <div className="private-auth-back">
           <a href="#home">

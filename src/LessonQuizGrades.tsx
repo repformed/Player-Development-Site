@@ -49,59 +49,38 @@ export function LessonQuizGrades({
       active = false;
     };
   }, [client, athlete, lesson, refresh]);
-  const firstScores = roster.flatMap((p) => {
-    const first = rows
-      .filter((r) => r.profile_id === p.profile_id)
-      .slice(-1)[0];
-    return first ? [first.correct / first.total] : [];
-  });
+  const best = new Map<string, Grade>();
+  for (const row of rows) {
+    const key = JSON.stringify([row.profile_id, row.title]);
+    const previous = best.get(key);
+    if (
+      !previous ||
+      row.correct / row.total > previous.correct / previous.total
+    )
+      best.set(key, row);
+  }
+  const grades = [...best.values()].sort(
+    (a, b) =>
+      a.nickname.localeCompare(b.nickname) || a.title.localeCompare(b.title),
+  );
   const missed = new Map<string, number>();
   for (const row of rows)
     for (const q of row.review)
       if (!q.correct) missed.set(q.prompt, (missed.get(q.prompt) || 0) + 1);
   return (
     <details>
-      <summary>Quiz results ({rows.length} submitted)</summary>
+      <summary>
+        {lesson ? "Quiz results" : "Quiz grades"} ({grades.length})
+      </summary>
       {error && <p role="alert">{error}</p>}
       {lesson && (
         <>
-          <p>
-            {roster.length} assigned · {roster.filter((p) => p.watched).length}{" "}
-            watched · {firstScores.length} submitted · Average first score{" "}
-            {firstScores.length
-              ? Math.round(
-                  (100 * firstScores.reduce((a, b) => a + b, 0)) /
-                    firstScores.length,
-                ) + "%"
-              : "—"}
-          </p>
-          <ul>
-            {roster.map((p) => {
-              const attempts = rows.filter(
-                (r) => r.profile_id === p.profile_id,
-              );
-              const first = attempts.slice(-1)[0];
-              const latest = attempts[0];
-              return (
-                <li key={p.profile_id}>
-                  {p.nickname} ·{" "}
-                  {first && latest
-                    ? "First " +
-                      first.correct +
-                      "/" +
-                      first.total +
-                      " · Latest " +
-                      latest.correct +
-                      "/" +
-                      latest.total +
-                      " · " +
-                      attempts.length +
-                      " attempts"
-                    : "Awaiting submission"}
-                </li>
-              );
-            })}
-          </ul>
+          <p>{grades.length} athletes submitted</p>
+          {roster
+            .filter((p) => !grades.some((r) => r.profile_id === p.profile_id))
+            .map((p) => (
+              <p key={p.profile_id}>{p.nickname} · Awaiting submission</p>
+            ))}
           {missed.size > 0 && (
             <details>
               <summary>Most missed questions</summary>
@@ -119,22 +98,15 @@ export function LessonQuizGrades({
         </>
       )}
       {rows.length === 0 && !error && <p>No submitted attempts yet.</p>}
-      {rows.map((r, i) => (
-        <details key={r.profile_id + r.submitted_at + i}>
-          <summary>
-            {r.nickname} · {r.title} · {r.correct}/{r.total} ·{" "}
-            {new Date(r.submitted_at).toLocaleString()}
-          </summary>
-          <ol>
-            {r.review.map((q, j) => (
-              <li key={j}>
-                {q.prompt} <strong>{q.correct ? "Correct" : "Missed"}</strong> ·{" "}
-                {q.feedback}
-              </li>
-            ))}
-          </ol>
-        </details>
-      ))}
+      <ul>
+        {grades.map((r) => (
+          <li key={JSON.stringify([r.profile_id, r.title])}>
+            <strong>{r.nickname}</strong> ·{" "}
+            {r.title.replace(/^Repformed Football IQ\s*\|\s*/i, "")} · Best{" "}
+            {Math.round((100 * r.correct) / r.total)}% ({r.correct}/{r.total})
+          </li>
+        ))}
+      </ul>
     </details>
   );
 }

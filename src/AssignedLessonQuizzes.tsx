@@ -62,7 +62,7 @@ export function AssignedLessonQuizzes({
         );
         const combined = new Map(included.map((d) => [d.id, d]));
         for (const d of drills) if (ids.has(d.id)) combined.set(d.id, d);
-        setLessons([...combined.values()]);
+        setLessons([...combined.values()].sort((a, b) => a.title.localeCompare(b.title, undefined, { numeric: true })));
       })
       .catch(() => {
         if (active) setError("Quizzes could not be loaded.");
@@ -148,7 +148,7 @@ export function AssignedLessonQuizzes({
           ))}
         </section>
       )}
-      {!progress && <WeekOnePractice client={client} athlete={athlete} />}
+      <WeekOnePractice client={client} athlete={athlete} />
       {(progress || refresh > 0) && (
         <LessonQuizGrades client={client} athlete={athlete} refresh={refresh} />
       )}
