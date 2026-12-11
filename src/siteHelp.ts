@@ -1,0 +1,38 @@
+import { CONTACT_ANSWERS } from "./contactContent";
+import type { AccountRole } from "./roles";
+
+type Article = { id: string; question: string; answer: string; href?: string; link?: string; keywords?: string; roles?: AccountRole[] };
+const family: AccountRole[] = ["parent", "athlete"];
+const staff: AccountRole[] = ["owner", "manager", "coach"];
+const guides: Article[] = [
+  { id: "packages", question: "What comes with each package?", keywords: "plans tiers difference included compare foundation fundamentals position development elite levels", answer: "Every package includes two Football IQ lessons and quizzes each week. Fundamentals adds two movement drills. Position Development also adds two position drills. Elite includes all three types of training plus coaching feedback on recordings.", href: "#membership", link: "Compare packages" },
+  { id: "week", roles: family, question: "Why is my next week locked?", keywords: "unlock stuck advance monday schedule release date next lesson failed retry pass", answer: "Both IQ lessons for the week open together. Earn at least 80% on each quiz to qualify for the following week. That week can open starting Monday at midnight Central. If you pass late, you can catch up to the current week.", href: "#workspace", link: "Open training progress" },
+  { id: "lesson", roles: family, question: "How do I open a Football IQ lesson or quiz?", keywords: "watch video read field downs distance take attempt start questions blank missing", answer: "Open the current week and select Read the Field or Downs and Distance in Week 1. Open the lesson to watch its video and take its quiz. Both lessons are available across all four packages without an individual assignment.", href: "#workspace", link: "Find this week’s lessons" },
+  { id: "grades", roles: family, question: "Where can I see quiz grades and what is left this week?", keywords: "score highest best attempts calendar checklist remaining finished passed mark progress", answer: "Open Progress and select the week. A parent first selects the athlete. The checklist shows remaining activities for that package. For a completed quiz, use the highest recorded grade. A lower retake does not replace it.", href: "#app-progress", link: "View progress" },
+  { id: "credentials", roles: ["parent"], question: "How do I change my kid’s username or password?", keywords: "child login sign in forgot credentials reset email family settings", answer: "In Family controls, open the child’s card, choose Open profile, then find Athlete username & password. Enter their username and a password of six or more characters, then save. A child email is unnecessary. Special characters are optional.", href: "#profiles", link: "Open family controls" },
+  { id: "profile", roles: ["parent"], question: "How do I change my child’s picture or profile?", keywords: "edit avatar photo upload name family settings permissions", answer: "Open Family controls, select the child’s card, then open their profile. Use the photo control to add a picture or edit the athlete’s profile details there.", href: "#profiles", link: "Choose a child" },
+  { id: "add", roles: ["parent"], question: "How do I add another athlete to my family?", keywords: "add kid child sibling player checkout pay subscription demo free", answer: "In Family controls choose Add athlete and follow the setup for that child. Package access belongs to the individual athlete. The four existing demo athletes stay free, and the demo checkout is in test mode.", href: "#profiles", link: "Open family controls" },
+  { id: "family-record", roles: family, question: "Where do I record a drill for an Elite athlete?", keywords: "camera clip film video recording upload elite kid footage", answer: "For an Elite family demo athlete, open the athlete’s lesson and choose Record video. Check that the selected athlete has Elite if the control is missing. Other packages do not include this recording control.", href: "#workspace", link: "Open athlete training" },
+  { id: "owner-grades", roles: ["owner"], question: "Where do I check an athlete’s quiz score?", keywords: "grade highest result passed quiz name player report", answer: "Open the owner dashboard and find Grades. Check the athlete’s name and lesson together when reviewing a quiz result.", href: "#workspace", link: "Open dashboard" },
+  { id: "publish", roles: staff, question: "How do athletes get a published IQ lesson?", keywords: "publish assign content training quiz football iq all packages weekly", answer: "Published weekly Football IQ lessons are shared across all four packages. Individual assignment is unnecessary. The athlete’s release week and quiz progress determine when the next pair becomes available.", href: "#training", link: "Open training" },
+  { id: "workout-builder", roles: staff, question: "How do I build a workout?", keywords: "create practice session sequence exercises", answer: "Open Training and choose Build workout to put the session together.", href: "#workout-builder", link: "Build workout" },
+  { id: "staff-upload", roles: staff, question: "Where do I upload a new lesson?", keywords: "add create film resource coaching content library", answer: "Open Training and choose Upload lesson. Use Drafts & approvals to check the content’s review status.", href: "#coach", link: "Upload lesson" },
+  { id: "approval", roles: staff, question: "Where do I find drafts and approvals?", keywords: "pending moderate approve draft review content", answer: "Open Training, then Drafts & approvals. The actions available depend on your staff permissions.", href: "#content-review", link: "View drafts & approvals" },
+  { id: "inbox", roles: staff, question: "Where can coaches review athlete videos?", keywords: "recordings submitted feedback inbox correction clips footage", answer: "From the roster, open Video reviews to see submissions available to your account.", href: "#video-reviews", link: "Open video reviews" },
+  { id: "access", roles: ["owner"], question: "How do I manage staff access?", keywords: "permissions roles team coach manager settings", answer: "Open Staff & settings to manage access. Check the person and role before saving any change.", href: "#staff-settings", link: "Open staff settings" },
+  { id: "install", question: "How do I use Repformed on my phone?", keywords: "install mobile app iphone android home screen", answer: "Open the app guide for device-specific instructions and account help.", href: "#app-help", link: "Open app guide" },
+];
+const stop = new Set("a an and are as at be can do does for from how i in is it me my of on or our that the their them there this to we what when where which why will with you your".split(" "));
+function words(s: string) {
+  return [...new Set(s.toLowerCase().replace(/grades/g,"grade").replace(/quizzes/g,"quiz").replace(/passwords/g,"password").match(/[a-z0-9]+/g) || [])].filter(w => !stop.has(w));
+}
+export function findSiteHelp(query: string, role: AccountRole | null) {
+  const articles: Article[] = [...guides.filter(a => !a.roles || (role && a.roles.includes(role))), ...CONTACT_ANSWERS.filter(a => !(role === "parent" && ["accounts","workouts"].includes(a.id)))];
+  if (!query.trim()) return articles;
+  const terms = words(query);
+  const titles = articles.map(a => words(a.question + " " + (a.keywords || "")));
+  return articles.map((article, i) => {
+    const score = terms.reduce((sum, term) => sum + (titles[i].includes(term) ? Math.log(1 + articles.length / titles.filter(t => t.includes(term)).length) : 0), 0);
+    return {article, score};
+  }).filter(x => x.score > 0).sort((a,b) => b.score-a.score).slice(0,4).map(x => x.article);
+}

@@ -8,14 +8,17 @@ import {
 } from "lucide-react";
 import { Modal } from "./components";
 import {
-  CONTACT_ANSWERS,
+
   CONTACT_TOPICS,
   contactEmailLink,
 } from "./contactContent";
 import { nativeApp, openWebsite } from "./mobile";
 import "./quick-help.css";
 
-export function QuickHelp() {
+import { findSiteHelp } from "./siteHelp";
+import type { AccountRole } from "./roles";
+
+export function QuickHelp({role = null}: {role?: AccountRole | null}) {
   const [open, setOpen] = useState(false);
   const launcher = useRef<HTMLButtonElement>(null);
   return (
@@ -25,10 +28,10 @@ export function QuickHelp() {
         className="text-button quick-help-launcher"
         onClick={() => setOpen(true)}
       >
-        <CircleHelp size={19} aria-hidden="true" /> Quick help
+        <CircleHelp size={19} aria-hidden="true" /> Ask Repformed
       </button>
       {open && (
-        <HelpDialog
+        <HelpDialog role={role}
           onClose={() => setOpen(false)}
           onDismiss={() => {
             setOpen(false);
@@ -41,28 +44,24 @@ export function QuickHelp() {
 }
 
 function HelpDialog({
+  role,
   onClose,
   onDismiss,
 }: {
+  role: AccountRole | null;
   onClose: () => void;
   onDismiss: () => void;
 }) {
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState<string | null>(null);
   const [error, setError] = useState("");
-  const terms = query.toLowerCase().trim().split(/\s+/).filter(Boolean);
-  const matches = CONTACT_ANSWERS.filter((answer) =>
-    terms.every((term) =>
-      `${answer.question} ${answer.answer}`.toLowerCase().includes(term),
-    ),
-  );
-  const answer = CONTACT_ANSWERS.find((item) => item.id === selected);
+  const matches = findSiteHelp(query, role);
+  const answer = matches.find(item => item.id === selected);
   return (
-    <Modal title="How can we help?" onClose={onDismiss}>
+    <Modal title="Ask Repformed" onClose={onDismiss}>
       <div className="quick-help">
         <p className="quick-help-note">
-          Quick answers from our product guide. This is FAQ help, not live chat
-          or AI. Searches stay on this device.
+          Ask about training, packages or your account. Your question stays on this device.
         </p>
         {answer ? (
           <section aria-labelledby="quick-answer-title">
@@ -82,7 +81,7 @@ function HelpDialog({
                 className="text-button"
                 href={answer.href}
                 onClick={(event) => {
-                  if (!nativeApp()) {
+                  if (!nativeApp() || answer.href?.startsWith("#")) {
                     onClose();
                     return;
                   }
@@ -103,7 +102,7 @@ function HelpDialog({
         ) : (
           <>
             <label className="quick-help-search">
-              <span>Search help topics</span>
+              <span>What would you like to know?</span>
               <span>
                 <Search size={19} aria-hidden="true" />
                 <input
@@ -119,6 +118,7 @@ function HelpDialog({
               {matches.length} {matches.length === 1 ? "answer" : "answers"}{" "}
               available
             </p>
+            {query.trim() && matches[0] && <p>{matches[0].answer}</p>}
             <div className="quick-help-questions">
               {matches.map((item) => (
                 <button key={item.id} onClick={() => setSelected(item.id)}>

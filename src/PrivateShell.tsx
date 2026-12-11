@@ -1,3 +1,4 @@
+import { QuickHelp } from "./QuickHelp";
 import { ArrowLeft, ArrowUpRight, CircleHelp } from "lucide-react";
 import { AccountShortcut } from "./AccountShortcut";
 import { Logo } from "./components";
@@ -155,11 +156,11 @@ export function PrivateHeader({
     </header>
   );
 }
-export function PrivateFooter() {
+export function PrivateFooter({role}: {role: AccountRole | null}) {
   return (
     <footer className="private-footer">
       <nav aria-label="Account help and credits">
-        <a href="#customer-help">Customer help</a>
+        <QuickHelp role={role} />
         <a href="#contact">Contact</a>
         <a href={`${import.meta.env.BASE_URL}account-help.html`}>
           Account & privacy help

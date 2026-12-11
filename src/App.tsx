@@ -699,7 +699,7 @@ export default function App() {
         {mobile ? (
           <MobileTabs shared={shared} page={page} />
         ) : privatePage ? (
-          <PrivateFooter />
+          <PrivateFooter role={shared.role} />
         ) : (
           <footer className="website-footer">
             <div className="footer-inner">
@@ -725,7 +725,7 @@ export default function App() {
                   <a href="#customer-help">Customer help</a>
                   <a href="/service-policies/">Proposed service policies</a>
                   <a href="#contact">Contact</a>
-                  <QuickHelp />
+                  <QuickHelp role={shared.role} />
                   <a href={shared.signedIn ? "#workspace" : "#account"}>
                     {shared.signedIn ? "Dashboard" : "Log in"}
                   </a>
