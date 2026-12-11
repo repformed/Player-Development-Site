@@ -156,7 +156,7 @@ export function PrivateHeader({
     </header>
   );
 }
-export function PrivateFooter({role}: {role: AccountRole | null}) {
+export function PrivateFooter({role = null}: {role?: AccountRole | null}) {
   return (
     <footer className="private-footer">
       <nav aria-label="Account help and credits">
