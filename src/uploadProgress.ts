@@ -21,8 +21,9 @@ export function progressFetch(
 ): Promise<Response> {
   const url = input instanceof Request ? input.url : String(input);
   const path = new URL(url).pathname;
-  if (path === "/rest/v1/rpc/lesson_quiz_grades" ||
-      path === "/rest/v1/rpc/staff_client_service_roster")
+  const method = (init?.method || (input instanceof Request ? input.method : "GET")).toUpperCase();
+  if (dashboardReadPaths.has(path) ||
+      (method === "GET" && (path === "/rest/v1/account_roles" || path === "/auth/v1/user")))
     return fetchDashboardReport(input, init);
   const notify = observers.get(path);
   if (!notify || !init?.body)
@@ -76,7 +77,13 @@ export function progressFetch(
   });
 }
 
-// These two RPCs only read reports. Reissue interrupted reads during startup.
+const dashboardReadPaths = new Set([
+  "/rest/v1/rpc/lesson_quiz_grades",
+  "/rest/v1/rpc/staff_client_service_roster",
+  "/rest/v1/rpc/my_account_invitation",
+  "/rest/v1/rpc/account_lifecycle_state",
+]);
+// Retry only read operations used to verify the account and load its reports.
 async function fetchDashboardReport(input: RequestInfo | URL, init?: RequestInit) {
   const delays = [350, 1000, 2200];
   for (let attempt = 0; ; attempt++) {

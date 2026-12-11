@@ -1,7 +1,7 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { progressFetch } from "./uploadProgress";
 afterEach(() => { vi.unstubAllGlobals(); vi.useRealTimers(); });
-it.each(["lesson_quiz_grades","staff_client_service_roster"])("recovers %s without a page refresh", async rpc => {
+it.each(["lesson_quiz_grades","staff_client_service_roster","my_account_invitation","account_lifecycle_state"])("recovers %s without a page refresh", async rpc => {
   vi.useFakeTimers();
   const network = vi.fn().mockRejectedValueOnce(new TypeError("Failed to fetch"))
     .mockResolvedValueOnce(new Response(null,{status:503}))
