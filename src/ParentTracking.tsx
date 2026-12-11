@@ -1,3 +1,4 @@
+import { FamilyPracticeClip } from "./FamilyPracticeClip";
 import { WeekOnePractice, type WeekOneItem } from "./WeekOnePractice";
 import { useEffect, useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -458,6 +459,8 @@ export function ParentTracking({
                                 player={player}
                                 drills={[drill]}
                               />
+                            ) : weekOne.some(item => item.item === "recording") ? (
+                              <FamilyPracticeClip key={row.id} client={client} athlete={player.id} lesson={row.id} onSaved={()=>refreshActivity(v=>v+1)} />
                             ) : (
                               <LocalRecording
                                 save={async (id) => {
