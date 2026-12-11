@@ -1,3 +1,4 @@
+import { SampleRecordingReviews } from "./SampleRecordingReviews";
 import { PrivateAccessMessage } from "./PrivateShell";
 import { StaffLink } from "./StaffLinks";
 import { ServiceDesk } from "./ServiceDesk";
@@ -720,6 +721,7 @@ function CoachQueue({
   }
   return (
     <main className="page narrow">
+      {owner && <SampleRecordingReviews client={client}/>}
       {tracking && manager && (
         <ServiceDesk
           client={client}
