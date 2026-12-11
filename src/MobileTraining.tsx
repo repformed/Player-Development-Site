@@ -22,14 +22,14 @@ type Props = {
 const headings: Record<TrainingScreen, string> = {
   today: "Today’s training.",
   workouts: "Your workouts.",
-  progress: "Your practice. Your progress.",
+  progress: "My progress",
 };
 const descriptions: Record<TrainingScreen, string> = {
   today: "One clear next session, matched to the athlete you choose.",
   workouts:
     "See the plan, prepare your equipment and follow each practice step.",
   progress:
-    "Reported practice and parent reviews. Participation, not an athletic ability score.",
+    "Open a lesson to see your best quiz grade or finish this week’s work.",
 };
 
 export function MobileTraining(props: Props) {

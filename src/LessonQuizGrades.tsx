@@ -20,6 +20,7 @@ export function LessonQuizGrades({
   lesson?: string;
   refresh?: number;
 }) {
+  const [query, setQuery] = useState("");
   const [rows, setRows] = useState<Grade[]>([]);
   const [roster, setRoster] = useState<
     { profile_id: string; nickname: string; watched: boolean }[]
@@ -63,6 +64,11 @@ export function LessonQuizGrades({
     (a, b) =>
       a.nickname.localeCompare(b.nickname) || a.title.localeCompare(b.title),
   );
+  const visible = grades.filter((row) =>
+    (row.nickname + " " + row.title)
+      .toLowerCase()
+      .includes(query.trim().toLowerCase()),
+  );
   const missed = new Map<string, number>();
   for (const row of rows)
     for (const q of row.review)
@@ -75,7 +81,10 @@ export function LessonQuizGrades({
       {error && <p role="alert">{error}</p>}
       {lesson && (
         <>
-          <p>{grades.length} athletes submitted</p>
+          <p>
+            {grades.length} {grades.length === 1 ? "athlete" : "athletes"}{" "}
+            submitted
+          </p>
           {roster
             .filter((p) => !grades.some((r) => r.profile_id === p.profile_id))
             .map((p) => (
@@ -98,12 +107,23 @@ export function LessonQuizGrades({
         </>
       )}
       {rows.length === 0 && !error && <p>No submitted attempts yet.</p>}
-      <ul>
-        {grades.map((r) => (
+      {!lesson && !athlete && grades.length > 0 && (
+        <label>
+          Find athlete or lesson
+          <input
+            type="search"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+          />
+        </label>
+      )}
+      {query && !visible.length && <p>No matching grades.</p>}
+      <ul className="quiz-grade-list">
+        {visible.map((r) => (
           <li key={JSON.stringify([r.profile_id, r.title])}>
-            <strong>{r.nickname}</strong> ·{" "}
-            {r.title.replace(/^Repformed Football IQ\s*\|\s*/i, "")} · Best{" "}
-            {Math.round((100 * r.correct) / r.total)}% ({r.correct}/{r.total})
+            <strong>{r.nickname}</strong>{" "}
+            <span>{r.title.replace(/^Repformed Football IQ\s*\|\s*/i, "")}</span>{" "}<b>
+            {Math.round((100 * r.correct) / r.total)}%</b> <small>{r.correct * 5 >= r.total * 4 ? "Passed" : "Retry needed"}</small>
           </li>
         ))}
       </ul>

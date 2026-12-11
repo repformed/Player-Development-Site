@@ -36,3 +36,18 @@
 .iq-lessons .button {
   margin-top: 0.75rem;
 }
+
+.iq-lessons .lesson-status {display:block;margin:.35rem 0 0 1rem;color:#d2cabc;font-size:.875rem;font-weight:500;}
+.iq-lessons .lesson-week-status {color:#e7cc88;margin:0 0 1rem;}
+.iq-lessons .lesson-status[data-passed="true"] {color:#c0d7a2;}
+.iq-lessons details {border-color:#56564c;}
+.iq-lessons details[open] {border-color:#ab9059;}
+.iq-lessons summary:focus-visible {outline:2px solid #e7cc88;outline-offset:2px;}
+.quiz-grade-list {list-style:none;padding:0;margin:1rem 0 0;}
+.quiz-grade-list li {display:grid;grid-template-columns:minmax(9rem,1fr) minmax(10rem,2fr) 4rem 6rem;align-items:center;gap:.65rem;padding:.8rem .2rem;border-top:1px solid #484840;}
+.quiz-grade-list li b {font-variant-numeric:tabular-nums;}
+@media(max-width:680px){.quiz-grade-list li{grid-template-columns:minmax(0,1fr) auto;gap:.25rem .75rem;}.quiz-grade-list li span{grid-column:1;grid-row:auto;}.quiz-grade-list li b{grid-row:1;grid-column:2;}.quiz-grade-list li small{grid-column:2;grid-row:2;}}
+
+.athlete-details-list {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr));gap:1rem;}
+.athlete-details-list dt {font-size:.85rem;color:#cdc7bb;}
+.athlete-details-list dd {margin:.25rem 0 0;font-weight:650;}

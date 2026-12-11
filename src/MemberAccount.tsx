@@ -535,7 +535,7 @@ function ConnectedAccount({
               ? "Add your family athletes, choose their permissions and review practice, one athlete at a time."
               : "One individual profile. Your own plan and honest practice history."
             : userId
-              ? familyOverview ? selectedFamilyPlayer ? "Manage athlete details and sign-in." : "Choose an athlete to view their package, manage their login, or update their profile." : "Your household’s profiles stay separate from the public demo."
+              ? familyOverview ? selectedFamilyPlayer ? "Manage athlete details and sign-in." : "Choose an athlete to view their package, manage their login, or update their profile." : linkedPlayer ? "Your position, experience, and training focus." : "Your household’s profiles stay separate from the public demo."
               : "One account for your training and your team."}
         </p>
       </div>
@@ -886,6 +886,17 @@ function ConnectedAccount({
             />
           </section>
         </>
+      ) : linkedPlayer && !workspace && linkedPlayer.age_group !== "18+" ? (
+        <section className="panel member-panel" aria-label="My athlete details">
+          <h2>{linkedPlayer.nickname}</h2>
+          <dl className="athlete-details-list">
+            <div><dt>Age group</dt><dd>{linkedPlayer.age_group}</dd></div>
+            <div><dt>Position</dt><dd>{linkedPlayer.position}</dd></div>
+            <div><dt>Experience</dt><dd>{linkedPlayer.experience}</dd></div>
+            <div><dt>Training focus</dt><dd>{linkedPlayer.goal}</dd></div>
+          </dl>
+          <p>Your parent can update these details in Family controls.</p>
+        </section>
       ) : linkedPlayer ? (
         <>
           <Notice>

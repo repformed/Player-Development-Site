@@ -751,6 +751,7 @@ export function ContentInbox({
       active = false;
     };
   }, [api, actor, attempt]);
+  if (!items.length && !error) return null;
   return (
     <section
       className="panel delivery-inbox"

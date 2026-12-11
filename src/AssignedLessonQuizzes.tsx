@@ -5,11 +5,19 @@ import { SharedContent } from "./sharedContent";
 import type { Drill } from "./model";
 import { AssetPreview } from "./components";
 import { QuizPreview, type QuizQuestion } from "./QuizPreview";
-import { LessonQuizGrades } from "./LessonQuizGrades";
-
 import type { PrivatePlayer } from "./accounts";
 import { WeekOnePractice } from "./WeekOnePractice";
 import { AthleteVideoReview } from "./VideoReview";
+
+type ProgressRow = {
+  resource_id: string;
+  watched: boolean;
+  best_percent: number | null;
+};
+function lessonWeek(title: string) {
+  const match = title.match(/\bLesson\s+(\d+)\b/i);
+  return match ? Math.ceil(Number(match[1]) / 2) : 0;
+}
 
 export function AssignedLessonQuizzes({
   client,
@@ -40,6 +48,8 @@ export function AssignedLessonQuizzes({
   const [lessons, setLessons] = useState<Drill[]>([]);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [scores, setScores] = useState<Map<string, ProgressRow>>(new Map());
+  const [finished, setFinished] = useState(false);
   const [refresh, setRefresh] = useState(0);
   const [attempt, setAttempt] = useState<{
     id: string;
@@ -51,10 +61,21 @@ export function AssignedLessonQuizzes({
     Promise.all([
       new SharedContent(client).packageIQ(athlete),
       client.rpc("profile_lesson_quizzes", { athlete }),
+      client.rpc("athlete_iq_progress", { athlete }),
     ])
-      .then(([included, assigned]) => {
+      .then(([included, assigned, results]) => {
         if (!active) return;
         if (assigned.error) throw assigned.error;
+        if (results.error) throw results.error;
+        setScores(
+          new Map(
+            (results.data || []).map((row: ProgressRow) => [
+              row.resource_id,
+              row,
+            ]),
+          ),
+        );
+        setError("");
         const ids = new Set(
           (assigned.data || []).map(
             (row: { resource_id: string }) => row.resource_id,
@@ -62,7 +83,11 @@ export function AssignedLessonQuizzes({
         );
         const combined = new Map(included.map((d) => [d.id, d]));
         for (const d of drills) if (ids.has(d.id)) combined.set(d.id, d);
-        setLessons([...combined.values()].sort((a, b) => a.title.localeCompare(b.title, undefined, { numeric: true })));
+        setLessons(
+          [...combined.values()].sort((a, b) =>
+            a.title.localeCompare(b.title, undefined, { numeric: true }),
+          ),
+        );
       })
       .catch(() => {
         if (active) setError("Quizzes could not be loaded.");
@@ -70,7 +95,7 @@ export function AssignedLessonQuizzes({
     return () => {
       active = false;
     };
-  }, [client, athlete, drills]);
+  }, [client, athlete, drills, refresh]);
   async function start(lesson: string) {
     setBusy(true);
     setError("");
@@ -81,77 +106,118 @@ export function AssignedLessonQuizzes({
       });
       if (error) throw error;
       setAttempt({ ...data, lesson });
+      setFinished(false);
     } catch {
       setError("This quiz could not be opened for this athlete.");
     } finally {
       setBusy(false);
     }
   }
+  const week = Math.max(0, ...lessons.map((d) => lessonWeek(d.title)));
+  const currentLessons = lessons.filter((d) => lessonWeek(d.title) === week);
+  const earlier = lessons.filter((d) => lessonWeek(d.title) !== week);
+  const passed = currentLessons.filter(
+    (d) => (scores.get(d.id)?.best_percent ?? -1) >= 80,
+  ).length;
+  function lessonCard(d: Drill) {
+    const row = scores.get(d.id);
+    const best = row?.best_percent;
+    return (
+      <details key={d.id} open={lessons.length === 1}>
+        <summary>
+          {d.title.replace(/^Repformed Football IQ\s*\|\s*/i, "")}
+          <small className="lesson-status" data-passed={best != null && best >= 80}>
+            {row?.watched ? "Video watched" : "Video to watch"} ·{" "}
+            {best == null
+              ? "Quiz to do"
+              : (best >= 80 ? "Passed" : "Retry needed") +
+                " · Best " +
+                Math.round(best) +
+                "%"}
+          </small>
+        </summary>
+        <AssetPreview
+          drill={d}
+          onEnded={() => {
+            void client
+              .rpc("finish_lesson_video", { athlete, lesson: d.id })
+              .then(({ error }) => {
+                if (error) setError("Video completion could not be saved.");
+                else setRefresh((value) => value + 1);
+              });
+          }}
+        />
+        {attempt?.lesson === d.id && (
+          <QuizPreview
+            key={attempt.id}
+            questions={attempt.questions}
+            submit={async (picks) => {
+              const { data, error } = await client.rpc("submit_lesson_quiz", {
+                attempt: attempt.id,
+                picks,
+              });
+              if (error) throw error;
+              setFinished(true);
+              setRefresh((value) => value + 1);
+              return data as number;
+            }}
+          />
+        )}
+        {(attempt?.lesson !== d.id || finished) && (
+          <button
+            className="button"
+            disabled={busy}
+            onClick={() => void start(d.id)}
+          >
+            {best != null || (finished && attempt?.lesson === d.id)
+              ? "Retake quiz"
+              : "Take quiz"}
+          </button>
+        )}
+        {recording && (
+          <details>
+            <summary>Upload recording</summary>
+            <WeekOnePractice client={client} athlete={athlete} recordingOnly />
+            <AthleteVideoReview client={client} player={player} drills={[d]} />
+          </details>
+        )}
+      </details>
+    );
+  }
   return (
     <>
-      {error && <p role="alert">{error}</p>}
-      {!progress && lessons.length > 0 && (
-        <section className="iq-lessons" aria-label="Lessons">
-          <h2>Football IQ</h2>
-          {lessons.map((d) => (
-            <details key={d.id} open={lessons.length === 1}>
-              <summary>
-                {d.title.replace(/^Repformed Football IQ\s*\|\s*/i, "")}
-              </summary>
-              <AssetPreview
-                drill={d}
-                onEnded={() => {
-                  void client
-                    .rpc("finish_lesson_video", { athlete, lesson: d.id })
-                    .then(({ error }) => {
-                      if (error)
-                        setError("Video completion could not be saved.");
-                    });
-                }}
-              />
-              {attempt?.lesson === d.id && (
-                <QuizPreview
-                  key={attempt.id}
-                  questions={attempt.questions}
-                  submit={async (picks) => {
-                    const { data, error } = await client.rpc(
-                      "submit_lesson_quiz",
-                      { attempt: attempt.id, picks },
-                    );
-                    if (error) throw error;
-                    setRefresh((value) => value + 1);
-                    return data as number;
-                  }}
-                />
-              )}
-              <button
-                className="button"
-                disabled={busy}
-                onClick={() => void start(d.id)}
-              >
-                {attempt?.lesson === d.id
-                  ? "Open current or next attempt"
-                  : "Take quiz"}
-              </button>
-              {recording && (
-                <details>
-                  <summary>Upload recording</summary>
-                  <WeekOnePractice client={client} athlete={athlete} recordingOnly />
-                  <AthleteVideoReview
-                    client={client}
-                    player={player}
-                    drills={[d]}
-                  />
-                </details>
-              )}
+      {error && (
+        <p role="alert">
+          {error}{" "}
+          <button
+            className="text-button"
+            onClick={() => setRefresh((value) => value + 1)}
+          >
+            Retry
+          </button>
+        </p>
+      )}
+      {lessons.length > 0 && (
+        <section
+          className="iq-lessons"
+          aria-label={progress ? "Football IQ progress" : "Lessons"}
+        >
+          <h2>{week ? "Football IQ · Week " + week : "Football IQ"}</h2>
+          {week > 0 && (
+            <p className="lesson-week-status">
+              {passed} of {currentLessons.length} quizzes passed · 80% to pass
+            </p>
+          )}
+          {currentLessons.map(lessonCard)}
+          {earlier.length > 0 && (
+            <details>
+              <summary>Other available lessons ({earlier.length})</summary>
+              {earlier.map(lessonCard)}
             </details>
-          ))}
+          )}
         </section>
       )}
       <WeekOnePractice client={client} athlete={athlete} />
-      {(progress || refresh > 0) && (
-        <LessonQuizGrades client={client} athlete={athlete} refresh={refresh} />
-      )}
     </>
   );
 }
