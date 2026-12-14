@@ -176,6 +176,8 @@ function ConnectedAccount({
   );
   const profileReturnId = useRef("");
   const profileRegion = useRef<HTMLElement | null>(null);
+  const memberHeading = useRef<HTMLHeadingElement | null>(null);
+  const savedProfileFocus = useRef<string | null>(null);
   const [guardianManaged, setGuardianManaged] = useState(false);
   const [joinCode, setJoinCode] = useState("");
   const [mode, setMode] = useState<"signin" | "signup" | "recover" | "verify">(
@@ -298,6 +300,15 @@ function ConnectedAccount({
   const ownedPlayers = players.filter((p) => p.owner_id === userId);
   const familyOverview = profiles && shared.role === "parent" && !!userId && !recovery;
   const selectedFamilyPlayer = profiles ? ownedPlayers.find(p => p.id === new URLSearchParams(location.search).get("athleteProfile")) : undefined;
+  useEffect(() => {
+    const id = savedProfileFocus.current;
+    if (draft || !id) return;
+    savedProfileFocus.current = null;
+    const choice = document.querySelector<HTMLElement>(
+      `[data-profile-summary="${CSS.escape(id)}"]`,
+    );
+    (choice ?? memberHeading.current)?.focus();
+  }, [draft]);
   useEffect(() => {
     const back = () => {
       if (!userId && !lock.current) {
@@ -508,7 +519,7 @@ function ConnectedAccount({
           <LockKeyhole size={14} />{" "}
           {userId ? "PRIVATE PROFILES" : "ACCOUNT ACCESS"}
         </Tag>}
-        <h1 tabIndex={-1}>
+        <h1 ref={memberHeading} tabIndex={-1}>
           {recovery && userId
             ? "Reset your password."
             : workspace && userId
@@ -1082,6 +1093,7 @@ function ConnectedAccount({
                     saved,
                   ]);
                   setDraft(null);
+                  savedProfileFocus.current = saved.id;
                   setMessage("Private player profile saved.");
                 })
               }

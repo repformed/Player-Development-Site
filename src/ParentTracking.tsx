@@ -243,13 +243,9 @@ function ProgressCalendar({
 function LocalRecording({ save }: { save: (id: string) => Promise<void> }) {
   const [recordId, setRecordId] = useState("");
   const [note, setNote] = useState("");
-  const [clip, setClip] = useState<File | null>(null);
-  const [url, setUrl] = useState("");
+  const [clip, setClip] = useState<{ file: File; url: string } | null>(null);
   useEffect(() => {
-    if (!clip) return;
-    const value = URL.createObjectURL(clip);
-    setUrl(value);
-    return () => URL.revokeObjectURL(value);
+    if (clip) return () => URL.revokeObjectURL(clip.url);
   }, [clip]);
   return (
     <div>
@@ -264,19 +260,20 @@ function LocalRecording({ save }: { save: (id: string) => Promise<void> }) {
           accept="video/*"
           capture="environment"
           onChange={(e) => {
-            setClip(e.target.files?.[0] || null);
+            const file = e.currentTarget.files?.[0];
+            setClip(file ? { file, url: URL.createObjectURL(file) } : null);
             setRecordId(crypto.randomUUID());
             setNote("");
           }}
         />
       </label>
-      {clip && url && (
+      {clip && (
         <div>
-          <video style={{ maxWidth: "100%" }} src={url} controls playsInline />
+          <video style={{ maxWidth: "100%" }} src={clip.url} controls playsInline />
           <a
             className="text-button"
-            href={url}
-            download={clip.name}
+            href={clip.url}
+            download={clip.file.name}
             onClick={() => {
               void save(recordId)
                 .then(() => setNote("Added to the calendar."))

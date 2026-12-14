@@ -33,14 +33,22 @@ export function AssignedLessonQuizzes({
   drills: Drill[];
   progress: boolean;
 }) {
-  const [recording, setRecording] = useState(false);
+  const [recordingResult, setRecordingResult] = useState<{
+    athlete: string;
+    client: SupabaseClient;
+    hasRecording: boolean;
+  } | null>(null);
+  const recording =
+    recordingResult?.athlete === athlete &&
+    recordingResult.client === client &&
+    recordingResult.hasRecording;
   useEffect(() => {
     let active = true;
-    setRecording(false);
     void client
       .rpc("athlete_has_recording", { athlete })
       .then(({ data, error }) => {
-        if (active) setRecording(!error && data === true);
+        if (active)
+          setRecordingResult({ athlete, client, hasRecording: !error && data === true });
       });
     return () => {
       active = false;
