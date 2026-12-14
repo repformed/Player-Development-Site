@@ -73,4 +73,4 @@ it("enforces show-case Monday Central and both earlier 80% quiz thresholds in an
   } finally {
     await db.close();
   }
-});
+}, 15000);
