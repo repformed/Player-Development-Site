@@ -541,6 +541,35 @@ test("unconfigured public member entry is honest and collects no profile data", 
     .analyze();
   expect(results.violations).toEqual([]);
 });
+test("a saved private athlete returns keyboard focus to that roster entry", async ({
+  page,
+  context,
+}) => {
+  const backend = fixture(true, false);
+  await backend.install(context);
+  await signIn(page);
+  await setup(page);
+  await page.getByRole("button", { name: "Add your first player" }).click();
+  await page.getByLabel("Player nickname").fill("Fictional Focus");
+  await page.getByLabel("Age group", { exact: true }).selectOption("8–12");
+  await page.getByRole("checkbox").check();
+  backend.loseSaveResponse();
+  await page.getByRole("button", { name: "Save private player" }).press("Enter");
+  await expect(page.getByRole("status")).toContainText("Private player profile saved.");
+  const rosterEntry = page.locator(".family-control-row > summary").filter({ has: page.getByText("Fictional Focus", { exact: true }) });
+  await expect(rosterEntry).toBeVisible();
+  expect(backend.counts.writes).toBe(1);
+  await expect(rosterEntry).toBeFocused();
+  await page.keyboard.press("Enter");
+  const openProfile = page.getByRole("link", { name: "Open Fictional Focus profile" });
+  await expect(openProfile).toBeVisible();
+  await openProfile.click();
+  await expect(page.getByRole("heading", { name: "Fictional Focus", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Edit Fictional Focus" })).toBeVisible();
+  await page.getByRole("link", { name: "← Family controls", exact: true }).click();
+  await expect(rosterEntry).toBeVisible();
+});
+
 test("parent profiles support private create, edit, cancel, repeated clicks, refresh, cross-device access and deletion", async ({
   page,
   context,

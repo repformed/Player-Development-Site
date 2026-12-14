@@ -104,7 +104,7 @@ export function FamilyProfileCard({
   }
   if (!expanded) return (
     <details className="family-control-row" name="family-athlete" onToggle={e=>setOpen(e.currentTarget.open)}>
-      <summary>
+      <summary data-profile-summary={player.id}>
         <span className="family-control-initial" aria-hidden="true">
           {photo ? (
             <img src={photo} alt="" />
