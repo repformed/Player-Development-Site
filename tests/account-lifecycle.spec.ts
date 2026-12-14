@@ -173,7 +173,7 @@ async function account(page: import("@playwright/test").Page, role = "owner") {
   await page.goto("./?source=app#workspace");
   await expect(
     page.getByRole("heading", {
-      name: role === "owner" ? "Athletes." : "Today’s training.",
+      name: role === "owner" ? "Owner dashboard" : "Athlete progress",
       exact: true,
     }),
   ).toBeVisible();
@@ -210,7 +210,7 @@ test("Owner reviews an invitation, canceling is harmless, repeated confirmation 
   expect(data.sent).toBe(1);
   await page.reload();
   await expect(
-    page.getByRole("heading", { name: "Staff & settings." }),
+    page.getByRole("heading", { name: "Staff & settings", level: 1, exact: true }),
   ).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Invite staff", exact: true }),

@@ -96,10 +96,10 @@ for (const role of [
         .click();
     await expect(page).toHaveURL(/#workspace$/);
     const titles = {
-      owner: "Athletes.",
+      owner: "Owner dashboard",
       manager: "Athletes.",
       coach: "Your athletes.",
-      parent: "Today’s training.",
+      parent: "Athlete progress",
       athlete: "Today’s training.",
     };
     await expect(
