@@ -5,9 +5,10 @@ export function AthleteScene({ paused = false }: { paused?: boolean }) {
   const video = useRef<HTMLVideoElement>(null);
   const [failed, setFailed] = useState(false),
     [playing, setPlaying] = useState(false);
+  const [posterReady, setPosterReady] = useState(false);
   useEffect(() => {
     const element = video.current;
-    if (!element || !enabled || failed) return;
+    if (!element || !enabled || failed || !posterReady) return;
     let visible = true,
       stopped = false;
     element.muted = true;
@@ -42,18 +43,29 @@ export function AthleteScene({ paused = false }: { paused?: boolean }) {
       element.removeEventListener("canplay", update);
       element.pause();
     };
-  }, [enabled, failed, paused]);
+  }, [enabled, failed, paused, posterReady]);
   const media = `${import.meta.env.BASE_URL}media/`;
   return (
     <figure className="real-athlete-scene">
       <div className="training-film">
-        <img
-          className="training-poster"
-          src={`${media}training-poster.jpg`}
-          alt="Licensed stock image of an adult athlete preparing for practice on an outdoor track."
-          fetchPriority="high"
-        />
-        {enabled && !failed && (
+        <picture>
+          <source
+            media="(max-width: 700px)"
+            srcSet={`${import.meta.env.BASE_URL}assets/repformed-hero-480.webp 480w, ${import.meta.env.BASE_URL}assets/repformed-hero-960.webp 960w`}
+            sizes="100vw"
+          />
+          <img
+            className="training-poster"
+            src={`${media}training-poster.jpg`}
+            alt="Licensed stock image of an adult athlete preparing for practice on an outdoor track."
+            width={1080}
+            height={1350}
+            fetchPriority="high"
+            onLoad={() => setPosterReady(true)}
+            onError={() => setPosterReady(true)}
+          />
+        </picture>
+        {enabled && !failed && posterReady && (
           <video
             ref={video}
             className={`hero-training-video ${playing ? "is-playing" : ""}`}

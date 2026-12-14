@@ -76,8 +76,16 @@ export function Membership({
         aria-label="Current availability"
       >
         <strong>Memberships are coming soon.</strong>
-        <p>Prices are in US dollars per athlete. Select a package to express interest. Signing up for updates is free.</p>
-        <p><a href="/service-policies/">Read the planned cancellation, refund, review and retention policies</a>.</p>
+        <p>
+          Prices are in US dollars per athlete. Select a package to express
+          interest. Signing up for updates is free.
+        </p>
+        <p>
+          <a href="/service-policies/">
+            Read the planned cancellation, refund, review and retention policies
+          </a>
+          .
+        </p>
         <button className="text-button" onClick={focusInterest}>
           Share your interest <ArrowRight size={17} />
         </button>
@@ -188,9 +196,10 @@ export function Membership({
           <section aria-labelledby="planned-delivery">
             <h3 id="planned-delivery">A planned weekly rhythm</h3>
             <p>
-              The planned packages would deliver the upcoming week’s content on
-              Sundays. This is not an active public delivery schedule.
-              Foundation includes football-IQ lessons and quizzes, not drills.
+              New content is planned for Mondays at 12:00 a.m. Central (Sunday
+              night). Score at least 80% on each of the two Football IQ quizzes
+              to unlock the next scheduled week. Enrollment and public delivery
+              are not open. Foundation includes lessons and quizzes, not drills.
             </p>
             <p>
               Position Development adds two position-specific drills each week,
