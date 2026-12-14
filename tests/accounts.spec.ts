@@ -490,14 +490,14 @@ async function signIn(
   await page.goto("./#account");
   const signInMode = page.getByRole("button", { name: "Sign in", exact: true });
   if (await signInMode.isVisible()) await signInMode.click();
-  await page.getByLabel(/^(Adult|Account) email$/).fill(email);
+  await page.getByLabel(/^(?:(?:Adult|Account) email|Email or athlete username)$/).fill(email);
   await page
     .getByLabel("Password", { exact: true })
     .fill("fictional-password-only");
   await page.getByRole("button", { name: "Sign in securely" }).click();
   // Full-page navigation must wait for Auth to persist the successful session.
   // Otherwise the following goto can cancel the token request on slower workers.
-  await expect(page.getByLabel(/^(Adult|Account) email$/)).toHaveCount(0);
+  await expect(page.getByLabel(/^(?:(?:Adult|Account) email|Email or athlete username)$/)).toHaveCount(0);
   await expect(page).toHaveURL(/#workspace$/);
   // This suite exercises profile administration; login itself lands in training.
   await page.goto("./#profiles");
@@ -1152,7 +1152,7 @@ for (const [role, heading] of [
     expect(backend.counts.roleWrites).toBe(0);
   });
 }
-test("Parent and adult Athlete workspaces use private profiles; inactive memberships never unlock protected training", async ({
+test("Parent and adult Athlete workspaces isolate profiles and disallow Owner access", async ({
   page,
   context,
 }) => {
@@ -1189,20 +1189,15 @@ test("Parent and adult Athlete workspaces use private profiles; inactive members
   await page.goto("./#workspace");
   await expect(
     page.getByRole("heading", {
-      name: "Today’s training.",
+      name: "Athlete progress",
       exact: true,
     }),
   ).toBeVisible();
   await expect(page.getByText("Fictional Solo", { exact: true })).toHaveCount(
     0,
   );
-  await page.goto("./#member-library");
-  await expect(
-    page.getByRole("heading", { name: "Your workouts.", exact: true }),
-  ).toBeVisible();
-  await expect(page.getByText("Fictional Solo", { exact: true })).toHaveCount(
-    0,
-  );
+  await expect(page.getByRole("heading", { name: "Add an athlete to get started." })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Take quiz", exact: true })).toHaveCount(0);
   await page.goto("./#account");
   await signOut(page);
   await signIn(page, "fictional-adult@example.test");
