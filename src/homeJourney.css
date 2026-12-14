@@ -225,14 +225,22 @@
   justify-content: flex-start;
   align-items: center;
   min-height: 44px;
+  max-inline-size: 100%;
+  min-inline-size: 0;
   padding: 8px 0;
   gap: 8px;
   margin: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: start;
   font: 400 14px/1.5 var(--font-body);
   color: var(--brand-ivory);
   border: 0;
   background: transparent;
   text-decoration: none;
+}
+.website-footer .footer-group > :is(a, button) > svg {
+  flex: none;
 }
 .website-footer .footer-group > a:hover,
 .website-footer .footer-group > button:hover {
