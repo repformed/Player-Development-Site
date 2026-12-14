@@ -155,7 +155,11 @@ export function LearningExample({ onPractice }: { onPractice: () => void }) {
                   </li>
                   <li>
                     Lesson two → its lesson quiz. This is a planned slot; no
-                    second lesson is supplied here.
+                    second lesson is supplied in the preview. You can try the{" "}
+                    <a href="./football-iq/#downs">
+                      free downs-and-distance lesson
+                    </a>{" "}
+                    separately.
                   </li>
                   <li>
                     Drill-including plans add practice alongside the IQ
@@ -164,9 +168,10 @@ export function LearningExample({ onPractice }: { onPractice: () => void }) {
                   </li>
                 </ol>
                 <p>
-                  Weekly release is planned for Sunday at midnight,
-                  America/Chicago. This example does not schedule or deliver
-                  anything.
+                  Weekly release is planned for Mondays at 12:00 a.m. Central
+                  (Sunday night). In the planned program, score at least 80% on
+                  each of the two quizzes to unlock the next scheduled week.
+                  This example does not schedule or deliver anything.
                 </p>
                 <div className="actions">
                   <button

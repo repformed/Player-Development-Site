@@ -38,7 +38,7 @@ test("home connects the four shared package stages to learning, practice and par
     "Personalized feedback · up to three minutes of footage per submission",
   );
   await expect(page.locator(".practice-intro")).toContainText(
-    "The planned packages would deliver the upcoming week’s content on Sundays",
+    "New content is planned for Mondays at 12:00 a.m. Central",
   );
   await expect(page.locator(".athlete-paths")).toContainText(
     "parent-managed approach connects lessons, practice history and athlete permissions",

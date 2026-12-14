@@ -33,12 +33,12 @@ export function Home() {
             <span className="electric-text">Own your rep.</span>
           </h1>
           <p className="hero-description">
-            Learn to read the field with two short Football IQ videos and quizzes
-            each week. Choose a package that adds drills or coach feedback if
-            your athlete wants more practice.
+            Learn to read the field with two short Football IQ videos and
+            quizzes each week. Choose a package that adds drills or coach
+            feedback if your athlete wants more practice.
           </p>
           <p className="home-availability">
-            Memberships are coming soon. You can compare packages now.
+            Membership enrollment is not open. You can compare packages now.
           </p>
           <div className="actions">
             <a className="button" href="#membership">
@@ -239,11 +239,15 @@ export function Home() {
             <h2 id="how-it-works-title">A week with a clear next step.</h2>
             <p>
               Understand the lesson. Follow the practice steps. Reflect on the
-              work. The planned packages would deliver the upcoming week’s
-              content on Sundays to give the week a clear starting point.
+              work. New content is planned for Mondays at 12:00 a.m. Central
+              (Sunday night). Score at least 80% on each of the two Football IQ
+              quizzes to unlock the next scheduled week.
             </p>
             <a className="text-button" href="#membership">
               Find the right package <ArrowUpRight size={19} />
+            </a>
+            <a className="text-button" href="#demo">
+              Try a free sample lesson <ArrowUpRight size={19} />
             </a>
           </div>
           <div className="practice-steps">

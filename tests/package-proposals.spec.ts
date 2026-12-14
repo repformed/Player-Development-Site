@@ -73,9 +73,7 @@ test("four future proposals distinguish cadence, price and review terms without 
   );
   await expect(
     page.getByRole("region", { name: "Proposed delivery rhythm" }),
-  ).toContainText(
-    "planned packages would deliver the upcoming week’s content on Sundays",
-  );
+  ).toContainText("New content is planned for Mondays at 12:00 a.m. Central");
   await expect(
     page.getByRole("button", { name: /checkout|pay|purchase|subscribe/i }),
   ).toHaveCount(0);
