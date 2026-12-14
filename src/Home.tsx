@@ -46,6 +46,9 @@ export function Home() {
             </a>
           </div>
           <div className="hero-how-link">
+            <a className="text-button" href={`${import.meta.env.BASE_URL}features/football-iq-demo.html`}>
+              Try the free demo <ArrowUpRight size={17} aria-hidden="true" />
+            </a>
             <button
               className="text-button"
               onClick={() => {
