@@ -38,7 +38,7 @@ export function Home() {
             feedback if your athlete wants more practice.
           </p>
           <p className="home-availability">
-            Memberships are coming soon. You can compare packages now.
+            Membership enrollment is not open. You can compare packages now.
           </p>
           <div className="actions">
             <a className="button" href="#membership">
