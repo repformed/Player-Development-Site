@@ -75,7 +75,7 @@ export function Membership({
         className="membership-availability"
         aria-label="Current availability"
       >
-        <strong>Memberships are coming soon.</strong>
+        <strong>Enrollment is not open.</strong>
         <p>Prices are in US dollars per athlete. Select a package to express interest. Signing up for updates is free.</p>
         <p><a href="/service-policies/">Read the planned cancellation, refund, review and retention policies</a>.</p>
         <button className="text-button" onClick={focusInterest}>
