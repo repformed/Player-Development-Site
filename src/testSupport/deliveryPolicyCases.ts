@@ -323,12 +323,12 @@ export function deliveryPolicyCases(
     await as("", "postgres");
     expect(
       await result<string>(
-        "select public.delivery_wall_instant('2026-11-01','08:00','America/Chicago')::text r",
+        "select (public.delivery_wall_instant('2026-11-01','08:00','America/Chicago') at time zone 'UTC')::text as r",
       ),
     ).toContain("14:00:00");
     expect(
       await result<string>(
-        "select public.delivery_wall_instant('2026-10-25','08:00','America/Chicago')::text r",
+        "select (public.delivery_wall_instant('2026-10-25','08:00','America/Chicago') at time zone 'UTC')::text as r",
       ),
     ).toContain("13:00:00");
     for (const [d, t, z] of [

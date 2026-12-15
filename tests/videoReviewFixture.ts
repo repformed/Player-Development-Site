@@ -230,6 +230,12 @@ export async function fixture(
         child_access_ready: true,
         workouts,
       });
+    if (p.endsWith("/rpc/athlete_has_recording"))
+      return json(body.athlete === playerId && actorId === userId && accessEnabled);
+    if (p.endsWith("/rpc/package_iq_lessons") || p.endsWith("/rpc/athlete_iq_progress"))
+      return json([]);
+    if (p.endsWith("/rpc/profile_lesson_quizzes"))
+      return json(body.athlete === playerId && actorId === userId ? [{ resource_id: drillId }] : []);
     if (p.endsWith("/rpc/athlete_video_state")) {
       syncServices();
       return json({

@@ -205,12 +205,16 @@ export async function mockProject(
 }
 export async function sharedSignIn(page: import("@playwright/test").Page) {
   await page.goto("./#account");
-  await page.getByLabel("Account email").fill("coach@example.test");
+  const accountIdentity = page.getByRole("textbox", {
+    name: "Email or athlete username",
+    exact: true,
+  });
+  await accountIdentity.fill("coach@example.test");
   await page
     .getByLabel("Password", { exact: true })
     .fill("fictional-demo-password");
   await page.getByRole("button", { name: "Sign in securely" }).click();
-  await expect(page.getByLabel("Account email")).toHaveCount(0);
+  await expect(accountIdentity).toHaveCount(0);
   await page.goto("./#coach");
   const settings = page.locator(".publishing-settings");
   await expect(
