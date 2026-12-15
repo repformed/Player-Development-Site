@@ -131,21 +131,21 @@ npm run test:app # builds and checks the production service worker
 
 Tests use fresh isolated browser contexts, original test media, local browser storage, embedded PostgreSQL and intercepted fictional service responses. They do not contact third-party services. Screenshots are generated under `artifacts/`; the HTML report is in `playwright-report/`.
 
-## Published demo and deployment
+## Production hosting and optional fallback
 
-The public sample-data demo is hosted at https://coachbilliott.github.io/Player-Development-Site/ . This repository uses GitHub Pages' branch publishing: source code lives on `main`; the built static website lives on `gh-pages`. Pages automatically builds and deploys when `gh-pages` is updated. Visitors need no account.
+The primary website is https://repformed.com/ (also https://repformed.pages.dev/), served by the existing Cloudflare Pages **Direct Upload** project `repformed` in the Repformed account. Source lives in [repformed/Player-Development-Site](https://github.com/repformed/Player-Development-Site). Production publishes only when explicitly requested; source pushes and checks do not publish it.
 
-After checks pass, commit source changes and run:
+Before an approved production release, refresh and review the intended source, run its relevant checks and build a fresh `dist/` for that exact commit. Use the existing secure Cloudflare connection and installed Wrangler to upload to project `repformed`, production branch `main`. Never reuse a fictional-preview artifact for production. Record the deployed commit/deployment ID and verify the actual public site; a build or upload alone is not live-site acceptance. Report network verification limits without bypassing access restrictions.
+
+`npm run deploy:pages` publishes **only the optional GitHub Pages fallback**, not Repformed production. Its configured project address after the repository transfer is `https://repformed.github.io/Player-Development-Site/`; that address needs separate Pages deployment/public verification before it can be called available. The account-lifecycle function still allows the legacy GitHub Pages origin, not this new origin; fallback account flows need a separate origin/callback review before use. Do not change security settings as part of publishing or reference cleanup. GitHub does not redirect the old owner's Pages website. Only run this command when a fallback release is explicitly requested:
 
 ```sh
 npm run deploy:pages
 ```
 
-The publishing script builds `dist/`, uses an isolated temporary Git index, preserves the current source checkout, and pushes a new commit on top of the current remote `gh-pages` branch. It permits only this repository, verifies the pushed ref, and never force-pushes. A dirty source checkout stops publication. No new credentials, API access, or cloud environment publication is needed for this route; it reuses existing Git access.
+The fallback script builds `dist/`, requires the canonical `repformed/Player-Development-Site` GitHub origin and a clean committed source checkout, then uses an isolated temporary Git index to push a new commit on top of `gh-pages`. It preserves the source checkout, checks build identity and the remote ref, and never force-pushes. It does not configure Cloudflare, DNS, credentials or repository settings.
 
-Check the **pages build and deployment** run in this repository's GitHub Actions page, confirm it succeeded for the published commit, and read the actual deployment URL. An independent HTTP/browser check of the public site is still required when network access permits it. A successful build or push alone is not evidence of a successful live deployment. Network availability depends on the cloud environment. Report any verification limit, and do not bypass the proxy.
-
-`checks.yml` validates source pushes and pull requests. The manual `pages.yml` file is an alternative for repositories configured with GitHub Actions as the Pages source; do not use it to change the current branch publishing configuration. Keep this project separate from unrelated projects and never buy a hosting plan or change repository visibility to deploy the demo.
+Check the fallback's Pages workflow and actual deployment URL after publication. `checks.yml` validates source pull requests and `main` pushes; it does not deploy Cloudflare. The manually dispatched `pages.yml` is an alternative only for repositories already configured with GitHub Actions as their Pages source; do not change the current branch-publishing configuration as part of reference cleanup. Keep this project separate from unrelated projects and do not change visibility or buy hosting to publish.
 
 ## Architecture and future sports
 
