@@ -606,9 +606,11 @@ test("parent profiles support private create, edit, cancel, repeated clicks, ref
   backend.loseSaveResponse();
   await page.getByRole("button", { name: "Save private player" }).dblclick();
   await expect(
-    page.getByRole("heading", { name: "Fictional Comet", exact: true }),
+    page.getByText("Fictional Comet", { exact: true }),
   ).toBeVisible();
   expect(backend.counts.writes).toBe(1);
+  await page.getByText("Fictional Comet", { exact: true }).click();
+  await page.getByRole("link", { name: "Open Fictional Comet profile" }).click();
   await page.getByRole("button", { name: "Edit Fictional Comet" }).click();
   await page.getByLabel("Player nickname").fill("Discarded draft");
   await page.getByRole("button", { name: "Cancel changes" }).click();
@@ -635,7 +637,7 @@ test("parent profiles support private create, edit, cancel, repeated clicks, ref
   const partner = await second.newPage();
   await signIn(partner);
   await expect(
-    partner.getByRole("heading", { name: "Fictional Comet", exact: true }),
+    partner.getByText("Fictional Comet", { exact: true }),
   ).toBeVisible();
   await second.close();
   await page.getByRole("button", { name: "Delete Fictional Comet" }).click();
@@ -648,6 +650,8 @@ test("parent profiles support private create, edit, cancel, repeated clicks, ref
   await expect(
     page.getByRole("heading", { name: "A fresh start for your players." }),
   ).toBeVisible();
+  await expect(page).not.toHaveURL(/athleteProfile=/);
+  await expect(page.getByRole("heading", { name: "Family controls", level: 1 })).toBeFocused();
   const otherTab = await context.newPage();
   await otherTab.goto(new URL("#account", page.url()).href);
   await expect(
@@ -728,18 +732,18 @@ test("failed saves preserve drafts; signout and switching accounts expose no pre
   );
   await page.getByRole("button", { name: "Save private player" }).click();
   await expect(
-    page.getByRole("heading", { name: "Fictional Private", exact: true }),
+    page.getByText("Fictional Private", { exact: true }),
   ).toBeVisible();
   await signOut(page);
   await signIn(page, "fictional-adult@example.test");
   await setup(page, "adult");
   await expect(
-    page.getByRole("heading", { name: "Fictional Private", exact: true }),
+    page.getByText("Fictional Private", { exact: true }),
   ).toHaveCount(0);
   await signOut(page);
   await signIn(page);
   await expect(
-    page.getByRole("heading", { name: "Fictional Private", exact: true }),
+    page.getByText("Fictional Private", { exact: true }),
   ).toBeVisible();
   await page
     .getByRole("button", { name: "Delete member profile data", exact: true })
