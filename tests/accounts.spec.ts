@@ -1020,28 +1020,24 @@ test("a private family athlete joins with a parent code, reports practice withou
       guardian_confirmed: true,
       version: 1,
     });
-  await page
-    .getByRole("button", { name: "Refresh profiles", exact: true })
-    .click();
+  await page.reload();
+  await expect(page.locator("summary").getByText("Fictional Pat", { exact: true })).toBeVisible();
+  await expect(page.locator("summary").getByText("Fictional Sibling", { exact: true })).toBeVisible();
   const openParentWorkspace = async () => {
-    const detail = page.getByRole("region", {
-      name: "Athlete training and permissions",
+    const detail = page.getByRole("region", { name: "Athlete training and permissions" });
+    const athleteHeading = page.getByRole("heading", { level: 1, name: "Fictional Pat", exact: true });
+    const patRow = page.locator("details.family-control-row").filter({
+      has: page.locator("summary").getByText("Fictional Pat", { exact: true }),
     });
-    const choose = page
-      .locator("article.private-player")
-      .filter({
-        has: page.getByRole("heading", { name: "Fictional Pat", exact: true }),
-      })
-      .getByRole("button", { name: "Workouts & permissions", exact: true });
-    await expect(detail.or(choose)).toBeVisible();
+    await expect(detail.or(patRow).or(athleteHeading).first()).toBeVisible();
     if (await detail.isVisible()) return;
-    await page
-      .locator("article.private-player")
-      .filter({
-        has: page.getByRole("heading", { name: "Fictional Pat", exact: true }),
-      })
-      .getByRole("button", { name: "Workouts & permissions", exact: true })
-      .click();
+    if (await patRow.isVisible()) {
+      const profileLink = patRow.getByRole("link", { name: "Open Fictional Pat profile", exact: true });
+      if (!(await profileLink.isVisible())) await patRow.locator("summary").click();
+      await profileLink.click();
+    }
+    await page.getByRole("button", { name: "Athlete permissions", exact: true }).click();
+    await expect(detail).toBeVisible();
   };
   await openParentWorkspace();
   await page
@@ -1071,13 +1067,14 @@ test("a private family athlete joins with a parent code, reports practice withou
   await expect(
     page.getByRole("region", { name: "Athlete training and permissions" }),
   ).toHaveCount(0);
-  await expect(
-    page.getByRole("heading", { name: "Fictional Pat’s workouts" }),
-  ).toBeVisible();
+  await expect(page.getByRole("region", { name: "My athlete details" }).getByRole("heading", { name: "Fictional Pat", exact: true })).toBeVisible();
   await expect(page.getByLabel("Account type")).toHaveCount(0);
   await expect(
     page.getByRole("heading", { name: "Fictional Sibling", exact: true }),
   ).toHaveCount(0);
+  await page.getByRole("navigation", { name: "Workspace navigation" }).getByRole("link", { name: "Today", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Fictional Pat’s next session", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Fictional Sibling/ })).toHaveCount(0);
   await page
     .getByRole("button", { name: "Start workout", exact: true })
     .click();
@@ -1095,10 +1092,14 @@ test("a private family athlete joins with a parent code, reports practice withou
     await dialog.getByRole("button", { name: "Complete drill · Next" }).click();
     await page.waitForTimeout(700);
   }
+  await expect(page.getByRole("status").filter({ hasText: "Workout reported. Awaiting parent review." })).toBeVisible();
+  await page.getByRole("link", { name: "View practice history", exact: true }).click();
   await expect(
     page.getByText("Awaiting parent review", { exact: true }),
   ).toBeVisible();
   expect(backend.counts.workoutWrites).toBe(1);
+  const [reported] = backend.workouts.values();
+  expect(reported).toMatchObject({ profile_id: profile, reported_by: otherId, status: "pending_parent" });
   await expect(
     page.getByRole("button", { name: "Approve workout", exact: true }),
   ).toHaveCount(0);
@@ -1116,6 +1117,7 @@ test("a private family athlete joins with a parent code, reports practice withou
     page.getByText("Parent approved", { exact: true }),
   ).toBeVisible();
   expect(backend.counts.parentReviews).toBe(1);
+  expect(backend.workouts.get(String(reported.id))).toMatchObject({ profile_id: profile, reviewed_by: parentId, status: "approved" });
   await page.reload();
   await openParentWorkspace();
   await expect(
@@ -1129,6 +1131,7 @@ test("a private family athlete joins with a parent code, reports practice withou
   await page
     .getByRole("button", { name: "Remove athlete connection", exact: true })
     .click();
+  await expect.poll(() => backend.links.has(profile)).toBe(false);
   await signOut(page);
   await signIn(page, "fictional-adult@example.test");
   await expect(
@@ -1138,7 +1141,7 @@ test("a private family athlete joins with a parent code, reports practice withou
 });
 
 for (const [role, heading] of [
-  ["owner", "Athletes."],
+  ["owner", "Owner dashboard"],
   ["manager", "Athletes."],
   ["coach", "Your athletes."],
 ] as const) {
