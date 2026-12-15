@@ -39,6 +39,7 @@ test("recording can be canceled and unsupported files never upload", async ({
 }) => {
   const backend = await fixture(context);
   await page.goto("./?source=app#workspace");
+  await page.getByText("Upload recording", { exact: true }).click();
   const storage = page
     .locator(".member-fineprint")
     .filter({ hasText: "Storage:" });
@@ -72,6 +73,7 @@ test("video preview, repeated send clicks and refresh preserve exactly one priva
 }, info) => {
   const backend = await fixture(context);
   await page.goto("./?source=app#workspace");
+  await page.getByText("Upload recording", { exact: true }).click();
   await page.getByRole("button", { name: "Send a drill video" }).click();
   const d = page.getByRole("dialog");
   await d.getByLabel("Choose drill video").setInputFiles(file);
@@ -89,6 +91,7 @@ test("video preview, repeated send clicks and refresh preserve exactly one priva
   expect(backend.rows).toHaveLength(1);
   expect(backend.counts.uploads).toBe(1);
   await page.reload();
+  await page.getByText("Upload recording", { exact: true }).click();
   await expect(
     page.getByText("Sent for coach review", { exact: true }),
   ).toBeVisible();
@@ -114,6 +117,7 @@ test("failed upload retries the same submission and deletion requires confirmati
 }) => {
   const backend = await fixture(context, "athlete", true);
   await page.goto("./?source=app#workspace");
+  await page.getByText("Upload recording", { exact: true }).click();
   await page.getByRole("button", { name: "Send a drill video" }).click();
   const d = page.getByRole("dialog");
   await d.getByLabel("Choose drill video").setInputFiles(file);

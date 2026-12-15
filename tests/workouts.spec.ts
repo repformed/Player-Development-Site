@@ -73,7 +73,7 @@ test("staff composes, reorders, previews and saves a protected workout; Owner as
     isMobile: true,
     hasTouch: true,
   });
-  await fixture(parentContext, backend, "parent");
+  await fixture(parentContext, backend, "athlete", uid(250), false, profileId);
   const athlete = await parentContext.newPage();
   await athlete.goto(new URL("./?source=app#workspace", page.url()).href);
   await expect(
@@ -82,8 +82,20 @@ test("staff composes, reorders, previews and saves a protected workout; Owner as
       exact: true,
     }),
   ).toBeVisible();
+  for (const width of [320, 390, 480, 481, 768, 1440]) {
+    await athlete.setViewportSize({ width, height: 844 });
+    const button = athlete.getByRole("button", { name: "Start workout", exact: true });
+    const bounds = await button.boundingBox();
+    expect(bounds).not.toBeNull();
+    expect(bounds!.height).toBeGreaterThanOrEqual(44);
+    expect(bounds!.x).toBeGreaterThanOrEqual(0);
+    expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(width + 1);
+    expect(await athlete.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width + 1);
+    expect(await athlete.locator(".family-training").evaluate((card) => getComputedStyle(card).paddingTop)).toBe(width <= 480 ? "14px" : "22px");
+  }
+  await athlete.setViewportSize({ width: 390, height: 844 });
   const startBounds = await athlete
-    .getByRole("button", { name: "Guide and record practice" })
+    .getByRole("button", { name: "Start workout", exact: true })
     .boundingBox();
   expect(startBounds!.y + startBounds!.height).toBeLessThan(750);
   await expect(athlete.locator(".session-fit")).not.toHaveAttribute("open");
@@ -93,7 +105,7 @@ test("staff composes, reorders, previews and saves a protected workout; Owner as
   );
   await athlete.getByText("Why this session?", { exact: true }).click();
   await athlete
-    .getByRole("button", { name: "Guide and record practice" })
+    .getByRole("button", { name: "Start workout", exact: true })
     .click();
   const session = athlete.getByRole("dialog");
   await expect(
@@ -118,6 +130,7 @@ test("staff composes, reorders, previews and saves a protected workout; Owner as
   }
   await expect(session).toHaveCount(0);
   expect(backend.counts.reports).toBe(1);
+  expect(backend.reports[0]).toMatchObject({ profile_id: profileId, reported_by: uid(250), drill_ids: expected });
   await athlete.goto(new URL("./?source=app#app-progress", athlete.url()).href);
   await expect(
     athlete.getByRole("heading", {

@@ -1,7 +1,7 @@
 import { openAssignment } from "./workoutFixture";
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
-import { fixture, state, save, accountId, profileId } from "./workoutFixture";
+import { fixture, state, save, accountId, profileId, uid } from "./workoutFixture";
 
 test("a coach submits privately, an Owner reviews, then builds and assigns the approved session", async ({
   page,
@@ -43,17 +43,30 @@ test("a coach submits privately, an Owner reviews, then builds and assigns the a
     staff.getByRole("button", { name: "Confirm approval & publish" }),
   ).toBeDisabled();
   await staff.getByRole("checkbox").check();
+  const pendingVersion = backend.resources[0].version;
   backend.failReview = true;
   await staff
     .getByRole("button", { name: "Confirm approval & publish" })
     .click();
-  await expect(staff.getByRole("dialog").getByRole("alert")).toContainText(
-    "Review was not confirmed",
-  );
+  await expect(
+    staff.getByRole("dialog").getByRole("alert").filter({
+      hasText: "Review was not confirmed",
+    }),
+  ).toBeVisible();
+  expect(backend.resources[0]).toMatchObject({
+    status: "draft",
+    review_stage: "pending",
+    version: pendingVersion,
+  });
   await staff
     .getByRole("button", { name: "Confirm approval & publish" })
     .click();
   await expect(staff.getByRole("dialog")).toHaveCount(0);
+  expect(backend.resources[0]).toMatchObject({
+    status: "published",
+    review_stage: "approved",
+    version: pendingVersion + 1,
+  });
   await staff.getByLabel("Review stage").selectOption("approved");
   const item = staff.locator(".approval-list > li").filter({
     has: staff.getByRole("heading", {
@@ -108,9 +121,10 @@ test("unfinished practice resumes after refresh at the saved drill and finishes 
     workout_version: 1,
     version: 1,
   };
-  await fixture(context, backend, "parent");
+  const actor = uid(52);
+  await fixture(context, backend, "athlete", actor, false, profileId);
   await page.goto("./?source=app#workspace");
-  await page.getByRole("button", { name: "Guide and record practice" }).click();
+  await page.getByRole("button", { name: "Start workout", exact: true }).click();
   const d = page.getByRole("dialog");
   await d.getByRole("checkbox").check();
   await d.getByRole("button", { name: "Begin workout" }).click();
@@ -129,6 +143,7 @@ test("unfinished practice resumes after refresh at the saved drill and finishes 
     d.getByRole("heading", { name: "Fictional drill 2", exact: true }),
   ).toBeVisible();
   await d.getByRole("button", { name: "Save & leave workout" }).click();
+  expect(backend.resumes.has(`${actor}:${profileId}`)).toBe(true);
   expect(backend.counts.reports).toBe(0);
   await page.reload();
   await page
@@ -144,7 +159,8 @@ test("unfinished practice resumes after refresh at the saved drill and finishes 
     .dblclick();
   await expect(d).toHaveCount(0);
   expect(backend.counts.reports).toBe(1);
-  expect(backend.resumes.has(`${accountId}:${profileId}`)).toBe(false);
+  expect(backend.reports[0]).toMatchObject({ profile_id: profileId, reported_by: actor });
+  expect(backend.resumes.has(`${actor}:${profileId}`)).toBe(false);
   await page.reload();
   await expect(
     page.getByRole("button", { name: "Resume workout", exact: true }),
@@ -164,13 +180,15 @@ test("saved-practice deletion is explicit and cancel keeps the saved place", asy
     workout_version: 1,
     version: 1,
   };
-  await fixture(context, backend, "parent");
+  const actor = uid(52);
+  await fixture(context, backend, "athlete", actor, false, profileId);
   await page.goto("./?source=app#workspace");
-  await page.getByRole("button", { name: "Guide and record practice" }).click();
+  await page.getByRole("button", { name: "Start workout", exact: true }).click();
   let d = page.getByRole("dialog");
   await d.getByRole("checkbox").check();
   await d.getByRole("button", { name: "Begin workout" }).click();
   await d.getByRole("button", { name: "Save & leave workout" }).click();
+  expect(backend.resumes.has(`${actor}:${profileId}`)).toBe(true);
   await page
     .getByRole("button", { name: "Discard saved practice", exact: true })
     .click();
@@ -186,9 +204,10 @@ test("saved-practice deletion is explicit and cancel keeps the saved place", asy
     .getByRole("button", { name: "Discard saved practice permanently" })
     .click();
   await expect(
-    page.getByRole("button", { name: "Guide and record practice" }),
+    page.getByRole("button", { name: "Start workout", exact: true }),
   ).toBeVisible();
   expect(backend.counts.reports).toBe(0);
+  expect(backend.resumes.has(`${actor}:${profileId}`)).toBe(false);
 });
 
 test("review queue fits phone widths and keeps accessibility controls readable", async ({

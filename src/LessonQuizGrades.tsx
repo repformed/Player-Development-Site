@@ -21,35 +21,53 @@ export function LessonQuizGrades({
   refresh?: number;
 }) {
   const [query, setQuery] = useState("");
-  const [rows, setRows] = useState<Grade[]>([]);
-  const [roster, setRoster] = useState<
-    { profile_id: string; nickname: string; watched: boolean }[]
-  >([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  type Snapshot = {
+    client: SupabaseClient;
+    athlete?: string;
+    lesson?: string;
+    refresh: number;
+    rows: Grade[];
+    roster: { profile_id: string; nickname: string; watched: boolean }[];
+    error: string;
+  };
+  const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
+  const current =
+    snapshot?.client === client &&
+    snapshot.athlete === athlete &&
+    snapshot.lesson === lesson &&
+    snapshot.refresh === refresh
+      ? snapshot
+      : null;
+  const loading = current === null;
+  const { rows = [], roster = [], error = "" } = current ?? {};
   useEffect(() => {
     let active = true;
-    setLoading(true);
-    setError("");
-    if (lesson)
-      client.rpc("lesson_quiz_roster", { lesson }).then(({ data, error }) => {
-        if (active) {
-          setRoster(data || []);
-          if (error) setError("Roster could not be loaded.");
-        }
+    const grades = client.rpc("lesson_quiz_grades", {
+      athlete: athlete || null,
+      lesson: lesson || null,
+    });
+    const participants = lesson
+      ? client.rpc("lesson_quiz_roster", { lesson })
+      : Promise.resolve({ data: [], error: null });
+    void Promise.all([grades, participants]).then(([grades, participants]) => {
+      if (!active) return;
+      setSnapshot({
+        client,
+        athlete,
+        lesson,
+        refresh,
+        rows: grades.data || [],
+        roster: participants.data || [],
+        error: grades.error
+          ? "Results could not be loaded."
+          : participants.error
+            ? "Roster could not be loaded."
+            : "",
       });
-    client
-      .rpc("lesson_quiz_grades", {
-        athlete: athlete || null,
-        lesson: lesson || null,
-      })
-      .then(({ data, error }) => {
-        if (active) {
-          setLoading(false);
-          setRows(data || []);
-          setError(error ? "Results could not be loaded." : "");
-        }
-      });
+    }, () => {
+      if (active)
+        setSnapshot({ client, athlete, lesson, refresh, rows: [], roster: [], error: "Results could not be loaded." });
+    });
     return () => {
       active = false;
     };

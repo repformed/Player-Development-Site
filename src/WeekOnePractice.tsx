@@ -8,24 +8,28 @@ export interface WeekOneItem {
   finished_at: string | null;
 }
 
-export function WeekOnePractice({
-  client,
-  athlete,
-  recordingOnly = false,
-  onSaved,
-}: {
+type WeekOnePracticeProps = {
   client: SupabaseClient;
   athlete: string;
   recordingOnly?: boolean;
   onSaved?: () => void;
-}) {
+};
+
+export function WeekOnePractice(props: WeekOnePracticeProps) {
+  return <WeekOnePracticeForAthlete key={props.athlete} {...props} />;
+}
+
+function WeekOnePracticeForAthlete({
+  client,
+  athlete,
+  recordingOnly = false,
+  onSaved,
+}: WeekOnePracticeProps) {
   const [items, setItems] = useState<WeekOneItem[]>([]);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   useEffect(() => {
     let active = true;
-    setItems([]);
-    setError("");
     void client
       .rpc("showcase_week_one", { athlete })
       .then(({ data, error }) => {

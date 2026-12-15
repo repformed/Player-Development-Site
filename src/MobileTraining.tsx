@@ -167,6 +167,16 @@ function ConnectedTraining({ shared, screen, selection, onSelect }: Props) {
           </Notice>
         </section>
       )}
+      {snapshot &&
+        parent &&
+        screen === "today" &&
+        shared.deliveryMonitoringEnabled && (
+          <ContentInbox
+            key={`inbox:${userId}`}
+            client={client}
+            actor={userId}
+          />
+        )}
       {player && (
         <>
           <section

@@ -64,7 +64,7 @@ test("hero compares proposals while express interest opens and focuses the exist
   await expect(page.getByRole("article")).toHaveCount(4);
   await page.goto("./#home");
   await page
-    .locator(".hero")
+    .getByRole("region", { name: "Find your starting point." })
     .getByRole("link", { name: "Express interest", exact: true })
     .click();
   const interest = page.getByRole("heading", {

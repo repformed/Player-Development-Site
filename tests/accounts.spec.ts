@@ -490,14 +490,14 @@ async function signIn(
   await page.goto("./#account");
   const signInMode = page.getByRole("button", { name: "Sign in", exact: true });
   if (await signInMode.isVisible()) await signInMode.click();
-  await page.getByLabel(/^(Adult|Account) email$/).fill(email);
+  await page.getByLabel(/^(?:(?:Adult|Account) email|Email or athlete username)$/).fill(email);
   await page
     .getByLabel("Password", { exact: true })
     .fill("fictional-password-only");
   await page.getByRole("button", { name: "Sign in securely" }).click();
   // Full-page navigation must wait for Auth to persist the successful session.
   // Otherwise the following goto can cancel the token request on slower workers.
-  await expect(page.getByLabel(/^(Adult|Account) email$/)).toHaveCount(0);
+  await expect(page.getByLabel(/^(?:(?:Adult|Account) email|Email or athlete username)$/)).toHaveCount(0);
   await expect(page).toHaveURL(/#workspace$/);
   // This suite exercises profile administration; login itself lands in training.
   await page.goto("./#profiles");
@@ -541,6 +541,35 @@ test("unconfigured public member entry is honest and collects no profile data", 
     .analyze();
   expect(results.violations).toEqual([]);
 });
+test("a saved private athlete returns keyboard focus to that roster entry", async ({
+  page,
+  context,
+}) => {
+  const backend = fixture(true, false);
+  await backend.install(context);
+  await signIn(page);
+  await setup(page);
+  await page.getByRole("button", { name: "Add your first player" }).click();
+  await page.getByLabel("Player nickname").fill("Fictional Focus");
+  await page.getByLabel("Age group", { exact: true }).selectOption("8–12");
+  await page.getByRole("checkbox").check();
+  backend.loseSaveResponse();
+  await page.getByRole("button", { name: "Save private player" }).press("Enter");
+  await expect(page.getByRole("status")).toContainText("Private player profile saved.");
+  const rosterEntry = page.locator(".family-control-row > summary").filter({ has: page.getByText("Fictional Focus", { exact: true }) });
+  await expect(rosterEntry).toBeVisible();
+  expect(backend.counts.writes).toBe(1);
+  await expect(rosterEntry).toBeFocused();
+  await page.keyboard.press("Enter");
+  const openProfile = page.getByRole("link", { name: "Open Fictional Focus profile" });
+  await expect(openProfile).toBeVisible();
+  await openProfile.click();
+  await expect(page.getByRole("heading", { name: "Fictional Focus", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Edit Fictional Focus" })).toBeVisible();
+  await page.getByRole("link", { name: "← Family controls", exact: true }).click();
+  await expect(rosterEntry).toBeVisible();
+});
+
 test("parent profiles support private create, edit, cancel, repeated clicks, refresh, cross-device access and deletion", async ({
   page,
   context,
@@ -577,9 +606,11 @@ test("parent profiles support private create, edit, cancel, repeated clicks, ref
   backend.loseSaveResponse();
   await page.getByRole("button", { name: "Save private player" }).dblclick();
   await expect(
-    page.getByRole("heading", { name: "Fictional Comet", exact: true }),
+    page.getByText("Fictional Comet", { exact: true }),
   ).toBeVisible();
   expect(backend.counts.writes).toBe(1);
+  await page.getByText("Fictional Comet", { exact: true }).click();
+  await page.getByRole("link", { name: "Open Fictional Comet profile" }).click();
   await page.getByRole("button", { name: "Edit Fictional Comet" }).click();
   await page.getByLabel("Player nickname").fill("Discarded draft");
   await page.getByRole("button", { name: "Cancel changes" }).click();
@@ -606,7 +637,7 @@ test("parent profiles support private create, edit, cancel, repeated clicks, ref
   const partner = await second.newPage();
   await signIn(partner);
   await expect(
-    partner.getByRole("heading", { name: "Fictional Comet", exact: true }),
+    partner.getByText("Fictional Comet", { exact: true }),
   ).toBeVisible();
   await second.close();
   await page.getByRole("button", { name: "Delete Fictional Comet" }).click();
@@ -619,6 +650,8 @@ test("parent profiles support private create, edit, cancel, repeated clicks, ref
   await expect(
     page.getByRole("heading", { name: "A fresh start for your players." }),
   ).toBeVisible();
+  await expect(page).not.toHaveURL(/athleteProfile=/);
+  await expect(page.getByRole("heading", { name: "Family controls", level: 1 })).toBeFocused();
   const otherTab = await context.newPage();
   await otherTab.goto(new URL("#account", page.url()).href);
   await expect(
@@ -699,18 +732,18 @@ test("failed saves preserve drafts; signout and switching accounts expose no pre
   );
   await page.getByRole("button", { name: "Save private player" }).click();
   await expect(
-    page.getByRole("heading", { name: "Fictional Private", exact: true }),
+    page.getByText("Fictional Private", { exact: true }),
   ).toBeVisible();
   await signOut(page);
   await signIn(page, "fictional-adult@example.test");
   await setup(page, "adult");
   await expect(
-    page.getByRole("heading", { name: "Fictional Private", exact: true }),
+    page.getByText("Fictional Private", { exact: true }),
   ).toHaveCount(0);
   await signOut(page);
   await signIn(page);
   await expect(
-    page.getByRole("heading", { name: "Fictional Private", exact: true }),
+    page.getByText("Fictional Private", { exact: true }),
   ).toBeVisible();
   await page
     .getByRole("button", { name: "Delete member profile data", exact: true })
@@ -774,6 +807,11 @@ test("member forms and private dashboard fit small phones and pass automated acc
   await page.getByLabel("Age group", { exact: true }).selectOption("5–7");
   await page.getByRole("checkbox").check();
   await page.getByRole("button", { name: "Save private player" }).click();
+  const savedProfile = page.locator("summary").filter({ has: page.getByText("Fictional Champ", { exact: true }) });
+  await expect(savedProfile).toBeVisible();
+  expect([...backend.players.values()]).toEqual([expect.objectContaining({ nickname: "Fictional Champ", age_group: "5–7" })]);
+  await savedProfile.click();
+  await page.getByRole("link", { name: "Open Fictional Champ profile", exact: true }).click();
   await expect(
     page.getByRole("heading", { name: "Fictional Champ", exact: true }),
   ).toBeVisible();
@@ -987,28 +1025,24 @@ test("a private family athlete joins with a parent code, reports practice withou
       guardian_confirmed: true,
       version: 1,
     });
-  await page
-    .getByRole("button", { name: "Refresh profiles", exact: true })
-    .click();
+  await page.reload();
+  await expect(page.locator("summary").getByText("Fictional Pat", { exact: true })).toBeVisible();
+  await expect(page.locator("summary").getByText("Fictional Sibling", { exact: true })).toBeVisible();
   const openParentWorkspace = async () => {
-    const detail = page.getByRole("region", {
-      name: "Athlete training and permissions",
+    const detail = page.getByRole("region", { name: "Athlete training and permissions" });
+    const athleteHeading = page.getByRole("heading", { level: 1, name: "Fictional Pat", exact: true });
+    const patRow = page.locator("details.family-control-row").filter({
+      has: page.locator("summary").getByText("Fictional Pat", { exact: true }),
     });
-    const choose = page
-      .locator("article.private-player")
-      .filter({
-        has: page.getByRole("heading", { name: "Fictional Pat", exact: true }),
-      })
-      .getByRole("button", { name: "Workouts & permissions", exact: true });
-    await expect(detail.or(choose)).toBeVisible();
+    await expect(detail.or(patRow).or(athleteHeading).first()).toBeVisible();
     if (await detail.isVisible()) return;
-    await page
-      .locator("article.private-player")
-      .filter({
-        has: page.getByRole("heading", { name: "Fictional Pat", exact: true }),
-      })
-      .getByRole("button", { name: "Workouts & permissions", exact: true })
-      .click();
+    if (await patRow.isVisible()) {
+      const profileLink = patRow.getByRole("link", { name: "Open Fictional Pat profile", exact: true });
+      if (!(await profileLink.isVisible())) await patRow.locator("summary").click();
+      await profileLink.click();
+    }
+    await page.getByRole("button", { name: "Athlete permissions", exact: true }).click();
+    await expect(detail).toBeVisible();
   };
   await openParentWorkspace();
   await page
@@ -1038,13 +1072,14 @@ test("a private family athlete joins with a parent code, reports practice withou
   await expect(
     page.getByRole("region", { name: "Athlete training and permissions" }),
   ).toHaveCount(0);
-  await expect(
-    page.getByRole("heading", { name: "Fictional Pat’s workouts" }),
-  ).toBeVisible();
+  await expect(page.getByRole("region", { name: "My athlete details" }).getByRole("heading", { name: "Fictional Pat", exact: true })).toBeVisible();
   await expect(page.getByLabel("Account type")).toHaveCount(0);
   await expect(
     page.getByRole("heading", { name: "Fictional Sibling", exact: true }),
   ).toHaveCount(0);
+  await page.getByRole("navigation", { name: "Workspace navigation" }).getByRole("link", { name: "Today", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Fictional Pat’s next session", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Fictional Sibling/ })).toHaveCount(0);
   await page
     .getByRole("button", { name: "Start workout", exact: true })
     .click();
@@ -1062,10 +1097,14 @@ test("a private family athlete joins with a parent code, reports practice withou
     await dialog.getByRole("button", { name: "Complete drill · Next" }).click();
     await page.waitForTimeout(700);
   }
+  await expect(page.getByRole("status").filter({ hasText: "Workout reported. Awaiting parent review." })).toBeVisible();
+  await page.getByRole("link", { name: "View practice history", exact: true }).click();
   await expect(
     page.getByText("Awaiting parent review", { exact: true }),
   ).toBeVisible();
   expect(backend.counts.workoutWrites).toBe(1);
+  const [reported] = backend.workouts.values();
+  expect(reported).toMatchObject({ profile_id: profile, reported_by: otherId, status: "pending_parent" });
   await expect(
     page.getByRole("button", { name: "Approve workout", exact: true }),
   ).toHaveCount(0);
@@ -1083,6 +1122,7 @@ test("a private family athlete joins with a parent code, reports practice withou
     page.getByText("Parent approved", { exact: true }),
   ).toBeVisible();
   expect(backend.counts.parentReviews).toBe(1);
+  expect(backend.workouts.get(String(reported.id))).toMatchObject({ profile_id: profile, reviewed_by: parentId, status: "approved" });
   await page.reload();
   await openParentWorkspace();
   await expect(
@@ -1096,6 +1136,7 @@ test("a private family athlete joins with a parent code, reports practice withou
   await page
     .getByRole("button", { name: "Remove athlete connection", exact: true })
     .click();
+  await expect.poll(() => backend.links.has(profile)).toBe(false);
   await signOut(page);
   await signIn(page, "fictional-adult@example.test");
   await expect(
@@ -1105,7 +1146,7 @@ test("a private family athlete joins with a parent code, reports practice withou
 });
 
 for (const [role, heading] of [
-  ["owner", "Athletes."],
+  ["owner", "Owner dashboard"],
   ["manager", "Athletes."],
   ["coach", "Your athletes."],
 ] as const) {
@@ -1152,7 +1193,7 @@ for (const [role, heading] of [
     expect(backend.counts.roleWrites).toBe(0);
   });
 }
-test("Parent and adult Athlete workspaces use private profiles; inactive memberships never unlock protected training", async ({
+test("Parent and adult Athlete workspaces isolate profiles and disallow Owner access", async ({
   page,
   context,
 }) => {
@@ -1189,20 +1230,15 @@ test("Parent and adult Athlete workspaces use private profiles; inactive members
   await page.goto("./#workspace");
   await expect(
     page.getByRole("heading", {
-      name: "Today’s training.",
+      name: "Athlete progress",
       exact: true,
     }),
   ).toBeVisible();
   await expect(page.getByText("Fictional Solo", { exact: true })).toHaveCount(
     0,
   );
-  await page.goto("./#member-library");
-  await expect(
-    page.getByRole("heading", { name: "Your workouts.", exact: true }),
-  ).toBeVisible();
-  await expect(page.getByText("Fictional Solo", { exact: true })).toHaveCount(
-    0,
-  );
+  await expect(page.getByRole("heading", { name: "Add an athlete to get started." })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Take quiz", exact: true })).toHaveCount(0);
   await page.goto("./#account");
   await signOut(page);
   await signIn(page, "fictional-adult@example.test");
@@ -1885,7 +1921,9 @@ test("app login reaches the dashboard while a restored settings route stays in s
   await expect(
     page.getByRole("heading", { name: "Welcome back." }),
   ).toBeVisible();
-  await page.getByLabel("Account email").fill("fictional-parent@example.test");
+  await page
+    .getByLabel("Email or athlete username", { exact: true })
+    .fill("fictional-parent@example.test");
   await page
     .getByLabel("Password", { exact: true })
     .fill("fictional-password-only");
