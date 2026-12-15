@@ -14,9 +14,10 @@ test("public conversion is packages and interest with one clearly fictional opti
   await expect(
     hero.getByRole("link", { name: "Explore packages" }),
   ).toHaveAttribute("href", "#membership");
-  await expect(
-    hero.getByRole("link", { name: "Express interest" }),
-  ).toHaveAttribute("href", "?interest=1#membership");
+  const expressInterest = page
+    .getByRole("region", { name: "Find your starting point." })
+    .getByRole("link", { name: "Express interest", exact: true });
+  await expect(expressInterest).toHaveAttribute("href", "?interest=1#membership");
   await expect(page.locator('main a[href="#demo"]')).toHaveCount(0);
   await expect(page.locator('footer a[href="#demo"]')).toHaveText(
     "Fictional preview",
@@ -36,7 +37,7 @@ test("public conversion is packages and interest with one clearly fictional opti
   await expect(
     page.locator("footer").getByRole("link", { name: "Home", exact: true }),
   ).toHaveAttribute("href", "#home");
-  await hero.getByRole("link", { name: "Express interest" }).click();
+  await expressInterest.click();
   await expect(
     page.getByRole("heading", { name: "Interested? Tell us what fits." }),
   ).toBeFocused();
