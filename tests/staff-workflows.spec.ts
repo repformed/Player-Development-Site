@@ -166,7 +166,7 @@ test("athlete service keeps assignment context and uncommon settings out of the 
   await staffFixture(context, staffState());
   await page.goto("./#workspace");
   await expect(
-    page.getByRole("heading", { level: 1, name: "Athletes." }),
+    page.getByRole("heading", { level: 1, name: "Owner dashboard", exact: true }),
   ).toBeVisible();
   await expect(
     page.getByRole("heading", { name: "Owner delivery settings" }),

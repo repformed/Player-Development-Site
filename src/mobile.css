@@ -1329,3 +1329,29 @@
   font-weight: 600;
   text-underline-offset: 4px;
 }
+@media (max-width: 480px) {
+  .mobile-layout .app-training-today .family-training {
+    padding: 14px;
+  }
+  .mobile-layout .app-training-today .family-training-heading {
+    margin-bottom: 8px;
+  }
+  .mobile-layout .app-training-today .family-training > .notice {
+    padding: 8px 10px;
+    margin-block: 6px;
+  }
+  .mobile-layout .app-training-today .family-plan {
+    margin-top: 8px;
+    padding-top: 10px;
+  }
+  .mobile-layout .app-training-today .family-plan h3 {
+    margin-bottom: 6px;
+  }
+  .mobile-layout .app-training-today .assigned-workout-title {
+    margin-block: 4px 6px;
+  }
+  .mobile-layout .app-training-today .session-equipment {
+    padding-block: 6px;
+    margin-bottom: 6px;
+  }
+}

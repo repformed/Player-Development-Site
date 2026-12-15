@@ -807,6 +807,11 @@ test("member forms and private dashboard fit small phones and pass automated acc
   await page.getByLabel("Age group", { exact: true }).selectOption("5–7");
   await page.getByRole("checkbox").check();
   await page.getByRole("button", { name: "Save private player" }).click();
+  const savedProfile = page.locator("summary").filter({ has: page.getByText("Fictional Champ", { exact: true }) });
+  await expect(savedProfile).toBeVisible();
+  expect([...backend.players.values()]).toEqual([expect.objectContaining({ nickname: "Fictional Champ", age_group: "5–7" })]);
+  await savedProfile.click();
+  await page.getByRole("link", { name: "Open Fictional Champ profile", exact: true }).click();
   await expect(
     page.getByRole("heading", { name: "Fictional Champ", exact: true }),
   ).toBeVisible();
