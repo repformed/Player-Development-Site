@@ -1913,7 +1913,9 @@ test("app login reaches the dashboard while a restored settings route stays in s
   await expect(
     page.getByRole("heading", { name: "Welcome back." }),
   ).toBeVisible();
-  await page.getByLabel("Account email").fill("fictional-parent@example.test");
+  await page
+    .getByLabel("Email or athlete username", { exact: true })
+    .fill("fictional-parent@example.test");
   await page
     .getByLabel("Password", { exact: true })
     .fill("fictional-password-only");

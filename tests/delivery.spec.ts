@@ -68,7 +68,7 @@ async function notifications(context: BrowserContext, role = "owner") {
       available_now: true,
     },
   ];
-  const counts = { checks: 0, saves: 0, reads: 0 };
+  const counts = { checks: 0, saves: 0, reads: 0, staffQueue: 0 };
   await context.route("**/content-config.json", (r) =>
     r.fulfill({
       json: {
@@ -97,6 +97,7 @@ async function notifications(context: BrowserContext, role = "owner") {
   await context.route("**/rest/v1/rpc/**", async (r) => {
     const name = new URL(r.request().url()).pathname.split("/").pop()!;
     if (!names.includes(name)) return r.fallback();
+    if (name === "delivery_staff_queue") counts.staffQueue++;
     const b = r.request().postDataJSON() || {};
     if (name === "my_content_notices")
       return r.fulfill({ json: role === "parent" ? inbox : [] });
@@ -251,8 +252,10 @@ test("Coach has no configuration authority; parent sees private read/unread inbo
       .dblclick();
     await expect(inbox).toContainText("1 unread");
     expect(data.counts.reads).toBe(1);
+    expect(data.counts.staffQueue).toBe(0);
     await parent.reload();
     await expect(inbox).toContainText("1 unread");
+    expect(data.counts.staffQueue).toBe(0);
     await inbox.screenshot({
       path: `docs/delivery-preview/inbox-${info.project.name}.png`,
       style: ".app-header,.app-tabs{visibility:hidden !important}",

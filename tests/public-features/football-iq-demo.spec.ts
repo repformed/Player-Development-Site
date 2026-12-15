@@ -40,6 +40,10 @@ test("signed-out visitors can try Football IQ without saving or leaving the site
 
   const choose = (name: string) => page.getByRole("button", { name, exact: true }).click();
   const feedback = page.getByRole("status");
+  const field = page.locator("#quiz-field");
+  const ball = field.locator("#quiz-ball");
+  const trail = field.locator("#gain-trail");
+  await expect(ball).toHaveAttribute("visibility", "hidden");
   await choose("Gold’s own 40");
   await expect(feedback).toContainText("Not quite.");
   await expect(page.getByRole("button", { name: "Next read" })).toBeHidden();
@@ -47,11 +51,24 @@ test("signed-out visitors can try Football IQ without saving or leaving the site
   await choose("The 50-yard line");
   await expect(feedback).toContainText("Correct.");
   await choose("Next read");
+  await expect(ball).toHaveAttribute("cx", "72");
   await choose("Gold’s own 40");
   await choose("Next read");
+  await choose("The 50-yard line");
+  await expect(feedback).toContainText("Not quite.");
+  await expect(trail).toHaveAttribute("visibility", "hidden");
+  await expect(ball).toHaveAttribute("cx", "72");
   await choose("The opponent’s 40");
+  await expect(ball).toHaveAttribute("cx", "308");
+  await expect(trail).toHaveAttribute("visibility", "visible");
+  await expect(field.locator("#quiz-field-desc")).toContainText("20-yard gain");
   await choose("Finish lesson");
   await expect(page.getByRole("heading", { name: "You found midfield and both 40s." })).toBeFocused();
+  await expect(field).toBeHidden();
+  await choose("Try the demo again");
+  await expect(page.getByRole("heading", { name: "Which line divides the field into two halves?" })).toBeFocused();
+  await expect(trail).toHaveAttribute("visibility", "hidden");
+  await expect(ball).toHaveAttribute("visibility", "hidden");
   await expect(page.getByText("Morgan · Week 1 example")).toBeVisible();
   await expect(page.getByRole("heading", { name: "One cue. One drill." })).toBeVisible();
   expect(await page.evaluate(() => [localStorage.length, sessionStorage.length])).toEqual(savedBefore);

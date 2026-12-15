@@ -43,17 +43,30 @@ test("a coach submits privately, an Owner reviews, then builds and assigns the a
     staff.getByRole("button", { name: "Confirm approval & publish" }),
   ).toBeDisabled();
   await staff.getByRole("checkbox").check();
+  const pendingVersion = backend.resources[0].version;
   backend.failReview = true;
   await staff
     .getByRole("button", { name: "Confirm approval & publish" })
     .click();
-  await expect(staff.getByRole("dialog").getByRole("alert")).toContainText(
-    "Review was not confirmed",
-  );
+  await expect(
+    staff.getByRole("dialog").getByRole("alert").filter({
+      hasText: "Review was not confirmed",
+    }),
+  ).toBeVisible();
+  expect(backend.resources[0]).toMatchObject({
+    status: "draft",
+    review_stage: "pending",
+    version: pendingVersion,
+  });
   await staff
     .getByRole("button", { name: "Confirm approval & publish" })
     .click();
   await expect(staff.getByRole("dialog")).toHaveCount(0);
+  expect(backend.resources[0]).toMatchObject({
+    status: "published",
+    review_stage: "approved",
+    version: pendingVersion + 1,
+  });
   await staff.getByLabel("Review stage").selectOption("approved");
   const item = staff.locator(".approval-list > li").filter({
     has: staff.getByRole("heading", {
