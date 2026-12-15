@@ -73,7 +73,9 @@ test("public English uses Practice without changing approved package terms", asy
   await expect(page.locator("html")).toHaveAttribute("lang", "en-US");
   await expect(page.locator("body")).not.toContainText(/\bpractis(?:e|ing)\b/i);
   await page.goto("./#membership");
-  await expect(page.locator("body")).toContainText("USD per athlete");
+  await expect(
+    page.getByRole("region", { name: "Current availability" }),
+  ).toContainText("Prices are in US dollars per athlete.");
   for (const amount of ["$9.99", "$19.99", "$39.99", "$69.99"])
     await expect(page.locator("body")).toContainText(amount);
 });
