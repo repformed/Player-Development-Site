@@ -14,15 +14,15 @@ test("quick help answers approved questions and closes without storing a convers
   await page.goto("./#home");
   const launcher = page
     .locator("footer")
-    .getByRole("button", { name: "Quick help" });
+    .getByRole("button", { name: "Ask Repformed" });
   await launcher.click();
-  const dialog = page.getByRole("dialog", { name: "How can we help?" });
+  const dialog = page.getByRole("dialog", { name: "Ask Repformed" });
   await expect(
-    dialog.getByText("This is FAQ help, not live chat or AI.", {
+    dialog.getByText("Your question stays on this device.", {
       exact: false,
     }),
   ).toBeVisible();
-  await dialog.getByLabel("Search help topics").fill("password reset");
+  await dialog.getByLabel("What would you like to know?").fill("password reset");
   await expect(dialog.getByRole("status")).toHaveText("1 answer available");
   await dialog
     .getByRole("button", { name: "How do I sign up or log in?" })
@@ -34,14 +34,14 @@ test("quick help answers approved questions and closes without storing a convers
     dialog.getByText("Public registration is not open yet.", { exact: false }),
   ).toBeVisible();
   await dialog.getByRole("button", { name: "All questions" }).click();
-  await expect(dialog.getByLabel("Search help topics")).toHaveValue(
+  await expect(dialog.getByLabel("What would you like to know?")).toHaveValue(
     "password reset",
   );
   await page.keyboard.press("Escape");
   await expect(dialog).toHaveCount(0);
   await expect(launcher).toBeFocused();
   await launcher.click();
-  await expect(dialog.getByLabel("Search help topics")).toHaveValue("");
+  await expect(dialog.getByLabel("What would you like to know?")).toHaveValue("");
   await dialog.getByRole("button", { name: "Close dialog" }).click();
   expect(posts).toEqual([]);
 });
@@ -52,10 +52,10 @@ test("unanswered questions hand off to the real inbox without claiming delivery"
   await page.goto("./#contact");
   await page
     .locator("main")
-    .getByRole("button", { name: "Quick help" })
+    .getByRole("button", { name: "Ask Repformed" })
     .click();
   const dialog = page.getByRole("dialog");
-  await dialog.getByLabel("Search help topics").fill("my personal invoice xyz");
+  await dialog.getByLabel("What would you like to know?").fill("my personal invoice xyz");
   await expect(dialog.getByRole("status")).toHaveText("0 answers available");
   await expect(
     dialog.getByText("We do not have an approved answer", { exact: false }),
@@ -64,7 +64,7 @@ test("unanswered questions hand off to the real inbox without claiming delivery"
     dialog.getByRole("link", { name: "Email the team" }),
   ).toHaveAttribute("href", /^mailto:Repformed@gmail.com\?subject=/);
   await dialog.getByRole("button", { name: "Show all questions" }).click();
-  await expect(dialog.getByRole("status")).toHaveText("9 answers available");
+  await expect(dialog.getByRole("status")).toHaveText("11 answers available");
   await dialog
     .getByRole("button", { name: "How do I sign up or log in?" })
     .click();
@@ -77,7 +77,7 @@ test("quick help remains readable, keyboard accessible and usable in app help", 
   page,
 }) => {
   await page.goto("./?source=app#app-help");
-  await page.getByRole("button", { name: "Quick help" }).click();
+  await page.getByRole("button", { name: "Ask Repformed" }).click();
   const dialog = page.getByRole("dialog");
   const results = await new AxeBuilder({ page })
     .include("dialog")
