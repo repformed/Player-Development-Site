@@ -489,7 +489,7 @@ test("corrupted data falls back safely and future memberships have no checkout",
   ).toHaveCount(4);
   await expect(
     page.getByRole("region", { name: "Current availability" }),
-  ).toContainText("Memberships are coming soon.");
+  ).toContainText("Enrollment is not open.");
   await expect(
     page.getByRole("button", { name: /buy|pay|checkout/i }),
   ).toHaveCount(0);
