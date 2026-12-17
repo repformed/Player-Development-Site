@@ -1,6 +1,5 @@
 import { lazy, Suspense, useState } from "react";
 import {
-  ArrowDown,
   ArrowRight,
   ArrowUpRight,
   ShieldCheck,
@@ -28,36 +27,24 @@ export function Home() {
             <span /> FOOTBALL · PLAYER DEVELOPMENT
           </div>
           <h1 tabIndex={-1}>
-            Know the game.
+            Football training
             <br />
-            <span className="electric-text">Own your rep.</span>
+            <span className="electric-text">for every position.</span>
           </h1>
           <p className="hero-description">
-            Learn to read the field with two short Football IQ videos and quizzes
-            each week. Choose a package that adds drills or coach feedback if
-            your athlete wants more practice.
+            Learn football IQ and how each position fits the play. Try a free sample,
+            then compare planned packages for guided practice and coach feedback.
           </p>
           <p className="home-availability">
             Memberships are coming soon. You can compare packages now.
           </p>
           <div className="actions">
-            <a className="button" href="#membership">
-              Explore packages <ArrowUpRight size={20} />
+            <a className="button" href="#demo">
+              Try the free demo <ArrowUpRight size={20} aria-hidden="true" />
             </a>
           </div>
           <div className="hero-how-link">
-            <button
-              className="text-button"
-              onClick={() => {
-                const target = document.getElementById("how-it-works");
-                target?.focus({ preventScroll: true });
-                target?.scrollIntoView({
-                  behavior: enabled ? "smooth" : "auto",
-                });
-              }}
-            >
-              See how it works <ArrowDown size={17} />
-            </button>
+            <a className="text-button" href="#membership">Compare packages</a>
           </div>
         </div>
         {enabled && (
@@ -327,32 +314,6 @@ export function Home() {
         </section>
       </Reveal>
 
-      <Reveal>
-        <section className="page" aria-labelledby="public-learning-title">
-          <span className="eyebrow">
-            READ. UNDERSTAND. ASK A BETTER QUESTION.
-          </span>
-          <h2 id="public-learning-title">Start learning before launch.</h2>
-          <p>
-            Free text lessons, diagrams and reading checks. Explore what online
-            football learning can support, without an account or purchase.
-          </p>
-          <div className="actions">
-            <a className="button" href="/online-football-training/">
-              Online football training
-            </a>
-            <a className="text-button" href="/football-iq/">
-              Football IQ lessons
-            </a>
-            <a className="text-button" href="/offensive-line-fundamentals/">
-              Offensive-line fundamentals
-            </a>
-            <a className="text-button" href="/parent-guide/">
-              A parent’s guide
-            </a>
-          </div>
-        </section>
-      </Reveal>
       <Reveal>
         <section className="home-finish" aria-labelledby="finish-title">
           <div className="page finish-inner">
