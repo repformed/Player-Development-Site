@@ -96,14 +96,14 @@ for (const role of [
         .click();
     await expect(page).toHaveURL(/#workspace$/);
     const titles = {
-      owner: "Athletes.",
+      owner: "Owner dashboard",
       manager: "Athletes.",
       coach: "Your athletes.",
-      parent: "Today’s training.",
+      parent: "Athlete progress",
       athlete: "Today’s training.",
     };
     await expect(
-      page.getByRole("heading", { name: titles[role], level: 1 }),
+      page.getByRole("heading", { name: titles[role], level: 1, exact: true }),
     ).toBeVisible();
     await page.goto("./#account");
     await page.getByRole("button", { name: /^Sign out/ }).click();
