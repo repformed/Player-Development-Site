@@ -6,14 +6,14 @@ test("compiled homepage supplies crawlable prelaunch copy and consistent search 
   const page = await context.newPage();
   try {
     await page.goto(baseURL!);
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Repformed — Football learning & training");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Football Training for Every Position");
     await expect(page.locator("main")).toContainText("Membership enrollment is not open");
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", "https://repformed.com/");
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", "index,follow");
     const robots = await (await page.request.get(baseURL! + "/robots.txt")).text();
     expect(robots).toContain("Sitemap: https://repformed.com/sitemap.xml");
     const sitemap = await (await page.request.get(baseURL! + "/sitemap.xml")).text();
-    expect([...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map(x => x[1])).toEqual(["https://repformed.com/", "https://repformed.com/online-football-training/", "https://repformed.com/football-iq/", "https://repformed.com/offensive-line-fundamentals/", "https://repformed.com/parent-guide/", "https://repformed.com/service-policies/"]);
+    expect([...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map(x => x[1])).toEqual(["https://repformed.com/", "https://repformed.com/learn/", "https://repformed.com/online-football-training/", "https://repformed.com/football-iq/", "https://repformed.com/offensive-line-fundamentals/", "https://repformed.com/parent-guide/", "https://repformed.com/service-policies/"]);
     expect(sitemap).not.toMatch(/account|workspace|preview|#/);
   } finally { await context.close(); }
 });

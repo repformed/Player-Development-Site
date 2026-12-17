@@ -22,7 +22,7 @@ test("one login surface supports recovery, verification and password visibility 
   await expect(
     page.getByRole("heading", { level: 1, name: "Welcome back." }),
   ).toBeVisible();
-  await page.getByLabel("Account email").fill("fictional-adult@example.test");
+  await page.getByLabel("Email or athlete username", { exact: true }).fill("fictional-adult@example.test");
   await page.getByLabel("Password", { exact: true }).fill("ExamplePass1!");
   await page
     .getByRole("button", { name: "Show password", exact: true })

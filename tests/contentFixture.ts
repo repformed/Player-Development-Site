@@ -205,12 +205,13 @@ export async function mockProject(
 }
 export async function sharedSignIn(page: import("@playwright/test").Page) {
   await page.goto("./#account");
-  await page.getByLabel("Account email").fill("coach@example.test");
+  await page.getByLabel("Email or athlete username", { exact: true }).fill("coach@example.test");
   await page
     .getByLabel("Password", { exact: true })
     .fill("fictional-demo-password");
   await page.getByRole("button", { name: "Sign in securely" }).click();
-  await expect(page.getByLabel("Account email")).toHaveCount(0);
+  await expect(page.getByLabel("Email or athlete username", { exact: true })).toHaveCount(0);
+  await expect(page).toHaveURL(/#workspace$/);
   await page.goto("./#coach");
   const settings = page.locator(".publishing-settings");
   await expect(
@@ -226,6 +227,7 @@ export async function sharedSignIn(page: import("@playwright/test").Page) {
 
 export async function openLocalStudio(page: Page) {
   await mockProject(page.context(), new Map());
+  await expect(page).toHaveURL(/#workspace$/);
   await page.goto("./#coach");
   await page.reload();
   await sharedSignIn(page);

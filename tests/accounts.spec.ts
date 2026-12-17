@@ -490,14 +490,14 @@ async function signIn(
   await page.goto("./#account");
   const signInMode = page.getByRole("button", { name: "Sign in", exact: true });
   if (await signInMode.isVisible()) await signInMode.click();
-  await page.getByLabel(/^(Adult|Account) email$/).fill(email);
+  await page.getByLabel("Email or athlete username", { exact: true }).fill(email);
   await page
     .getByLabel("Password", { exact: true })
     .fill("fictional-password-only");
   await page.getByRole("button", { name: "Sign in securely" }).click();
   // Full-page navigation must wait for Auth to persist the successful session.
   // Otherwise the following goto can cancel the token request on slower workers.
-  await expect(page.getByLabel(/^(Adult|Account) email$/)).toHaveCount(0);
+  await expect(page.getByLabel("Email or athlete username", { exact: true })).toHaveCount(0);
   await expect(page).toHaveURL(/#workspace$/);
   // This suite exercises profile administration; login itself lands in training.
   await page.goto("./#profiles");
@@ -699,18 +699,18 @@ test("failed saves preserve drafts; signout and switching accounts expose no pre
   );
   await page.getByRole("button", { name: "Save private player" }).click();
   await expect(
-    page.getByRole("heading", { name: "Fictional Private", exact: true }),
+    page.getByRole("main").getByText("Fictional Private", { exact: true }),
   ).toBeVisible();
   await signOut(page);
   await signIn(page, "fictional-adult@example.test");
   await setup(page, "adult");
   await expect(
-    page.getByRole("heading", { name: "Fictional Private", exact: true }),
+    page.getByRole("main").getByText("Fictional Private", { exact: true }),
   ).toHaveCount(0);
   await signOut(page);
   await signIn(page);
   await expect(
-    page.getByRole("heading", { name: "Fictional Private", exact: true }),
+    page.getByRole("main").getByText("Fictional Private", { exact: true }),
   ).toBeVisible();
   await page
     .getByRole("button", { name: "Delete member profile data", exact: true })
@@ -1885,7 +1885,7 @@ test("app login reaches the dashboard while a restored settings route stays in s
   await expect(
     page.getByRole("heading", { name: "Welcome back." }),
   ).toBeVisible();
-  await page.getByLabel("Account email").fill("fictional-parent@example.test");
+  await page.getByLabel("Email or athlete username", { exact: true }).fill("fictional-parent@example.test");
   await page
     .getByLabel("Password", { exact: true })
     .fill("fictional-password-only");

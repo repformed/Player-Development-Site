@@ -234,6 +234,13 @@
   background: transparent;
   text-decoration: none;
 }
+/* Keep the help button inside its grid column at enlarged text sizes. */
+.experience .website-footer .footer-group > .quick-help-launcher {
+  max-inline-size: 100%;
+  white-space: normal;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
 .website-footer .footer-group > a:hover,
 .website-footer .footer-group > button:hover {
   text-decoration: underline;
