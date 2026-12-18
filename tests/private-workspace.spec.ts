@@ -286,7 +286,7 @@ test("public homepage retains its existing header, hero and footer", async ({
   await staffFixture(context, staffState());
   await page.goto("./#home");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-    "Know the game.Own your rep.",
+    /Football training\s*for every position\./i,
   );
   await expect(page.locator(".private-header")).toHaveCount(0);
   await expect(page.locator(".website-footer")).toBeVisible();

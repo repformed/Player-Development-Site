@@ -1640,7 +1640,7 @@ test("staff app navigation stays on authorized content tools rather than member 
   await expect(page.locator(".app-athlete-picker")).toHaveCount(0);
   await page.goto("./#home");
   await expect(
-    page.getByRole("heading", { name: /Know the game/ }),
+    page.getByRole("heading", { name: /Football training\s*for every position\./i }),
   ).toBeVisible();
   await expect(
     page.getByRole("navigation", { name: "App navigation" }),

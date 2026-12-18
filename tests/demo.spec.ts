@@ -54,9 +54,11 @@ test("homepage is responsive and sample demo is obvious", async ({
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("./");
   await expect(
-    page.getByRole("heading", { name: /Know the game/i, level: 1 }),
+    page.getByRole("heading", { name: /Football training\s*for every position\./i, level: 1 }),
   ).toBeVisible();
-  await expect(page.locator(".hero .button")).toBeInViewport();
+  const primaryDemo = page.locator(".hero").getByRole("link", { name: "Try the free demo", exact: true });
+  await expect(primaryDemo).toBeInViewport();
+  await expect(primaryDemo).toHaveAttribute("href", "#demo");
   await expect(page.locator(".hero .sport-tag")).toHaveText(
     "FOOTBALL · PLAYER DEVELOPMENT",
   );
@@ -74,10 +76,13 @@ test("homepage is responsive and sample demo is obvious", async ({
     page.getByRole("article", { name: "Future sports", exact: true }),
   ).toHaveCount(0);
   await expect(page.getByText(/\bbasketball\b|\bsoccer\b/i)).toHaveCount(0);
-  await page.getByRole("button", { name: "See how it works" }).click();
-  await expect(
-    page.getByRole("heading", { name: "A week with a clear next step." }),
-  ).toBeInViewport();
+  await primaryDemo.click();
+  await expect(page).toHaveURL(/#demo$/);
+  await expect(page.getByRole("heading", { name: "Explore fictional practice.", exact: true })).toBeVisible();
+  await page.goBack();
+  const weekly = page.getByRole("heading", { name: "A week with a clear next step.", exact: true });
+  await weekly.scrollIntoViewIfNeeded();
+  await expect(weekly).toBeInViewport();
   const images = page.locator(".path-card > img, .home-about > img");
   await expect(images).toHaveCount(3);
   for (const image of await images.all()) {
@@ -93,7 +98,7 @@ test("homepage is responsive and sample demo is obvious", async ({
   expect(
     photoSources.every((src) => !/training-poster|practice-detail/.test(src)),
   ).toBe(true);
-  await expect(page.locator('.home a[href="#demo"]')).toHaveCount(0);
+  await expect(page.locator('.home a[href="#demo"]')).toHaveCount(1);
   await expect(page.locator('footer a[href="#demo"]')).toHaveCount(1);
   const accessibility = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])

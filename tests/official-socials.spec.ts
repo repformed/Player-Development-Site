@@ -57,9 +57,8 @@ test("homepage copy stays concise while licensed imagery credits remain reachabl
   );
   const availability = page.locator(".hero .home-availability");
   await expect(availability).toBeVisible();
-  await expect(availability).toContainText("Prelaunch.");
-  await expect(availability).toContainText("Membership enrollment is not open");
-  await expect(page.locator('.hero a[href="#demo"]')).toHaveCount(0);
+  await expect(availability).toContainText("Memberships are coming soon. You can compare packages now.");
+  await expect(page.locator(".hero").getByRole("link", { name: "Try the free demo", exact: true })).toHaveAttribute("href", "#demo");
   await page
     .locator("footer")
     .getByRole("link", { name: "Credits & licenses" })

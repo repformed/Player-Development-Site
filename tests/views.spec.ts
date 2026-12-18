@@ -29,7 +29,7 @@ test("the public website has one customer demo entry, with parent and solo journ
     await page.setViewportSize({ width: 320, height: 800 });
   await page.goto("./#home");
   await expect(
-    page.getByRole("heading", { name: /Know the game/ }),
+    page.getByRole("heading", { name: /Football training\s*for every position\./i }),
   ).toBeVisible();
   const header = page.getByRole("banner");
   await expect(header.locator('a[href="#demo"]')).toHaveCount(0);
@@ -45,6 +45,7 @@ test("the public website has one customer demo entry, with parent and solo journ
     .getByRole("link", { name: "REPFORMED ATHLETE DEVELOPMENT", exact: true })
     .click();
   await expect(page).toHaveURL(/#home$/);
+  await expect(page.locator(".hero").getByRole("link", { name: "Try the free demo", exact: true })).toHaveAttribute("href", "#demo");
   const buttons = page.getByRole("link", {
     name: "Fictional preview",
     exact: true,

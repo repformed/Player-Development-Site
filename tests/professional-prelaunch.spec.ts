@@ -12,17 +12,18 @@ test("public conversion is packages and interest with one clearly fictional opti
   await page.goto("./#home");
   const hero = page.locator(".hero");
   await expect(
-    hero.getByRole("link", { name: "Explore packages" }),
+    hero.getByRole("link", { name: "Compare packages", exact: true }),
   ).toHaveAttribute("href", "#membership");
   await expect(
-    hero.getByRole("link", { name: "Express interest" }),
+    page.locator(".finish-actions").getByRole("link", { name: "Express interest", exact: true }),
   ).toHaveAttribute("href", "?interest=1#membership");
-  await expect(page.locator('main a[href="#demo"]')).toHaveCount(0);
+  await expect(page.locator('main a[href="#demo"]')).toHaveCount(1);
+  await expect(hero.getByRole("link", { name: "Try the free demo", exact: true })).toHaveAttribute("href", "#demo");
   await expect(page.locator('footer a[href="#demo"]')).toHaveText(
     "Fictional preview",
   );
   await expect(hero).not.toContainText("private adult pilot");
-  await expect(hero).toContainText("Membership enrollment is not open");
+  await expect(hero).toContainText("Memberships are coming soon.");
   const about = page.locator("#about-repformed");
   await expect(about).toContainText(
     "Repformed is building an online football learning and training platform",
@@ -36,7 +37,7 @@ test("public conversion is packages and interest with one clearly fictional opti
   await expect(
     page.locator("footer").getByRole("link", { name: "Home", exact: true }),
   ).toHaveAttribute("href", "#home");
-  await hero.getByRole("link", { name: "Express interest" }).click();
+  await page.locator(".finish-actions").getByRole("link", { name: "Express interest", exact: true }).click();
   await expect(
     page.getByRole("heading", { name: "Interested? Tell us what fits." }),
   ).toBeFocused();
