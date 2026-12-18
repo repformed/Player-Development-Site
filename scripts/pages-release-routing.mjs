@@ -21,7 +21,7 @@ import {
   sameSourceAuthorization,
 } from "./pages-public-evidence.mjs";
 export const operationalBootstrapBase =
-  "4e50cdf234652beadc59f119b7806b93f2e065b7";
+  "ac4ca653e3eff0b09baf36b17a3464710ffe9661";
 const git = (source, args) =>
   execFileSync("git", args, { cwd: source, encoding: "utf8" }).trimEnd();
 const read = (source, ref, path) =>
@@ -49,6 +49,51 @@ export function changedPaths(source, before, after) {
   }
   return changes;
 }
+// Shared entry points and tests stay protected outside these exact PR 55 transitions.
+// Both the source and destination Git blobs must match. Review and CI still apply.
+const guideTransitions = new Map(Object.entries({
+  "index.html": [
+    "ea8f4eadfec4704f9ad9222a03b23b5f770a1b3d",
+    "f70b3a294de2dc0aaef577b2d4530dfcbbdb8aa8"
+  ],
+  "public/learn/index.html": [
+    null,
+    "fb0e4db5e45b25c22e09abbad363eccb9fa9aa8a"
+  ],
+  "public/learn/library.css": [
+    null,
+    "0a37e4e957f4dfd2626e7176a8a39b8a9c9e8792"
+  ],
+  "public/service-policies/index.html": [
+    "0f949707a66b8dff78af404a72cef742a2d46660",
+    "e682f82c97b167da0586df918b0195f680b5a584"
+  ],
+  "src/App.tsx": [
+    "effb1845c7beeeb633bd56013908e970a21c8fe2",
+    "54f71cad2e8aee6ead3660b832fdda2c5c2707d2"
+  ],
+  "src/FamilyDemo.tsx": [
+    "0202d9e3c42ccabfed828db497864639fb4c3cfb",
+    "825dc4d117a15aeede8eb618057aad0f74c06c14"
+  ],
+  "tests/learning-example.spec.ts": [
+    "bf0e7eb5404230c86fc8cced950c1796b8cda8e9",
+    "5ddb58006c096a51f2dbe0146547c5442102ba2f"
+  ],
+  "tests/public-guides.spec.ts": [
+    "76e78d15870ebdbb173079932c7beae32e0acff5",
+    "6e93b6db7c217a58290f16350d1655562152fa5b"
+  ],
+  "tests/public-home-focus.spec.ts": [
+    "39b8e0ac6b0ab018cece0adce20a4ecfa3b7527f",
+    "f1291a43afd14bf9af668bb90985ca807f9780ad"
+  ]
+}));
+export function publicChange(change) {
+  if (publicPath(change.path)) return true;
+  const pair = guideTransitions.get(change.path);
+  return Boolean(pair && pair[0] === (change.before ?? null) && pair[1] === change.after);
+}
 export function frozenControls(source, control, selected) {
   const changes = changedPaths(source, control, selected);
   const expected = read(source, control, workflowPath).replaceAll(
@@ -59,14 +104,16 @@ export function frozenControls(source, control, selected) {
     read(source, selected, workflowPath) === expected,
     "Exact independently reviewed controller/workflow pin required",
   );
-  for (const { path } of changes)
+  for (const change of changes) {
+    const { path } = change;
     must(
       path === workflowPath ||
-        publicPath(path) ||
+        publicChange(change) ||
         readerDocuments.has(path) ||
         packagePaths.has(path),
       "Cumulative protected state changed: " + path,
     );
+  }
   if (changes.some((x) => packagePaths.has(x.path)))
     developmentDependencyDelta(
       ...[control, selected].map((ref) =>
@@ -121,7 +168,7 @@ export async function routedScope(
     protectedScope(source, baselineSha, selected);
   } else {
     must(
-      delta.every((x) => publicPath(x.path)),
+      delta.every(publicChange),
       "Mixed/protected main change has no automatic release category",
     );
     kind = "public-feature";
