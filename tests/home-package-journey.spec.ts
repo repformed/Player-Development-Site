@@ -12,7 +12,7 @@ test("home connects the four shared package stages to learning, practice and par
 }) => {
   await page.goto("./#home");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-    "Know the game.Own your rep.",
+    /Football training\s*for every position\./,
   );
   const ladder = page.locator(".home-package-ladder");
   await expect(ladder.getByRole("heading", { level: 3 })).toHaveText([
@@ -57,14 +57,14 @@ test("hero compares proposals while express interest opens and focuses the exist
   await page.goto("./#home");
   const primary = page
     .locator(".hero")
-    .getByRole("link", { name: "Explore packages" });
+    .getByRole("link", { name: "Compare packages", exact: true });
   await expect(primary).toBeInViewport();
   await primary.click();
   await expect(page).toHaveURL(/#membership$/);
-  await expect(page.getByRole("article")).toHaveCount(4);
+  await expect(page.locator(".proposed-package")).toHaveCount(4);
   await page.goto("./#home");
   await page
-    .locator(".hero")
+    .locator(".finish-actions")
     .getByRole("link", { name: "Express interest", exact: true })
     .click();
   const interest = page.getByRole("heading", {
@@ -118,7 +118,7 @@ test("home is readable on narrow screens, accessible, honest about availability 
   await page.goto("./#home");
   await expect(page.locator(".home-availability")).toBeInViewport();
   await expect(page.locator(".home-availability")).toContainText(
-    "Membership enrollment is not open",
+    "Memberships are coming soon",
   );
   const widths = info.project.name === "phone" ? [320, 390] : [768, 1440];
   for (const width of widths) {

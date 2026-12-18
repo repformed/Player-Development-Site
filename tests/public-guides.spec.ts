@@ -85,11 +85,21 @@ test("guides have working public links, keyboard controls and accessible narrow 
 });
 test("homepage connects to the collection and guide calls to action preserve real interest/package destinations", async ({ page }) => {
   await page.goto("./");
-  await page.getByRole("link", { name: "Online football training", exact: true }).click();
+  const desktop = page.getByRole("navigation", { name: "Main navigation", exact: true });
+  if (!(await desktop.isVisible()))
+    await page.getByRole("button", { name: "Open navigation", exact: true }).click();
+  const nav = await desktop.isVisible() ? desktop : page.getByRole("navigation", { name: "Mobile navigation", exact: true });
+  await nav.getByRole("link", { name: "Free Guides", exact: true }).click();
+  await expect(page).toHaveURL(/\/learn\/$/);
+  await expect(page.getByRole("heading", { name: "Free Football Guides", level: 1, exact: true })).toBeVisible();
+  await page.getByRole("link", { name: /^Online training overview/ }).click();
   await expect(page).toHaveURL(/\/online-football-training\/$/);
   await expect(page.getByText("Prelaunch: paid membership enrollment is not open.", { exact: false })).toBeVisible();
-  await page.getByRole("link", { name: "Express interest", exact: true }).click();
-  await expect(page).toHaveURL(/#membership$/);
+  const interest = page.getByRole("link", { name: "Express interest in a future package", exact: true });
+  await expect(interest).toHaveAttribute("href", "/?interest=1#membership");
+  await interest.click();
+  await expect(page).toHaveURL(url => url.hash === "#membership" && !url.searchParams.has("interest"));
+  await expect(page.locator(".proposed-package")).toHaveCount(4);
   await page.goBack();
   await expect(page).toHaveURL(/\/online-football-training\/$/);
   await page.locator('.top nav a[href="/parent-guide/"]').click();

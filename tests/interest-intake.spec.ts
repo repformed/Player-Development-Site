@@ -356,7 +356,7 @@ test("adult declaration is required and navigating away never shows false succes
     .click();
   await page.goto("./#home");
   await expect(page.getByRole("heading", { level: 1 })).toContainText(
-    "Know the game",
+    "Football training",
   );
   await expect(
     page.getByText("Interest received.", { exact: true }),
