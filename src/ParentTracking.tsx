@@ -319,8 +319,10 @@ export function ParentTracking({
   const [opened, setOpened] = useState("");
   useEffect(() => {
     let active = true;
+    let request = 0;
     const athlete = player.id;
     async function refresh() {
+      const current = ++request;
       try {
         const [
           report,
@@ -349,7 +351,7 @@ export function ParentTracking({
         ]);
         if (workouts.error || completed.error || report.error || !report.data)
           throw Error();
-        if (active) {
+        if (active && current === request) {
           setReports(workouts.data || []);
           setActivity([...(completed.data || []), ...(practice.data || []).filter((i: WeekOneItem)=>i.finished_at).map((i: WeekOneItem)=>({date:i.finished_at!,title:i.title,kind:i.kind}))]);
           setWeekOne(practice.data || []);
@@ -362,7 +364,7 @@ export function ParentTracking({
           setFailed(false);
         }
       } catch {
-        if (active) setFailed(true);
+        if (active && current === request) setFailed(true);
       }
     }
     void refresh();
@@ -372,7 +374,22 @@ export function ParentTracking({
       window.removeEventListener("focus", refresh);
     };
   }, [client, player.id, revision]);
-  if (failed) return <p role="alert">Progress could not be loaded.</p>;
+  if (failed)
+    return (
+      <section className="panel" aria-label="Progress recovery">
+        <p role="alert">Progress could not be loaded.</p>
+        <button
+          className="button secondary"
+          onClick={() => {
+            setFailed(false);
+            setCalendar(null);
+            refreshActivity((value) => value + 1);
+          }}
+        >
+          Retry progress
+        </button>
+      </section>
+    );
   if (!calendar) return <p role="status">Loading progress…</p>;
   const weeks = Array.from(
     new Set([
