@@ -1228,6 +1228,13 @@ function ConnectedAccount({
           </div>
         </>
       )}
+      {familyOverview &&
+        !selectedFamilyPlayer &&
+        shared.accessReady &&
+        !shared.accessError &&
+        shared.deliveryMonitoringEnabled && (
+          <ContentInbox key={userId} client={client} actor={userId} />
+        )}
       {userId && !workspace && !profiles && shared.accountLifecycleEnabled && (
         <AccountClosure key={userId} shared={shared} />
       )}
