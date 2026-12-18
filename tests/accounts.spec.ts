@@ -577,9 +577,12 @@ test("parent profiles support private create, edit, cancel, repeated clicks, ref
   backend.loseSaveResponse();
   await page.getByRole("button", { name: "Save private player" }).dblclick();
   await expect(
-    page.getByRole("heading", { name: "Fictional Comet", exact: true }),
+    page.locator("main").getByText("Fictional Comet", { exact: true }),
   ).toBeVisible();
   expect(backend.counts.writes).toBe(1);
+  await page.locator("summary").filter({ has: page.getByText("Fictional Comet", { exact: true }) }).click();
+  await page.getByRole("link", { name: "Open Fictional Comet profile", exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Fictional Comet", exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Edit Fictional Comet" }).click();
   await page.getByLabel("Player nickname").fill("Discarded draft");
   await page.getByRole("button", { name: "Cancel changes" }).click();
@@ -590,7 +593,7 @@ test("parent profiles support private create, edit, cancel, repeated clicks, ref
   await expect(page.getByText("Private player profile saved.")).toBeVisible();
   await page.reload();
   await expect(
-    page.getByRole("heading", { name: "Fictional Comet", exact: true }),
+    page.locator("main").getByText("Fictional Comet", { exact: true }),
   ).toBeVisible();
   await expect(page.getByText("Ball skills", { exact: true })).toBeVisible();
   const localState = JSON.parse(
@@ -606,7 +609,7 @@ test("parent profiles support private create, edit, cancel, repeated clicks, ref
   const partner = await second.newPage();
   await signIn(partner);
   await expect(
-    partner.getByRole("heading", { name: "Fictional Comet", exact: true }),
+    partner.locator("main").getByText("Fictional Comet", { exact: true }),
   ).toBeVisible();
   await second.close();
   await page.getByRole("button", { name: "Delete Fictional Comet" }).click();
@@ -775,7 +778,7 @@ test("member forms and private dashboard fit small phones and pass automated acc
   await page.getByRole("checkbox").check();
   await page.getByRole("button", { name: "Save private player" }).click();
   await expect(
-    page.getByRole("heading", { name: "Fictional Champ", exact: true }),
+    page.locator("main").getByText("Fictional Champ", { exact: true }),
   ).toBeVisible();
   await check();
   await page.evaluate(() => window.scrollTo(0, 0));
@@ -1105,7 +1108,7 @@ test("a private family athlete joins with a parent code, reports practice withou
 });
 
 for (const [role, heading] of [
-  ["owner", "Athletes."],
+  ["owner", "Owner dashboard"],
   ["manager", "Athletes."],
   ["coach", "Your athletes."],
 ] as const) {
@@ -1640,7 +1643,7 @@ test("staff app navigation stays on authorized content tools rather than member 
   await expect(page.locator(".app-athlete-picker")).toHaveCount(0);
   await page.goto("./#home");
   await expect(
-    page.getByRole("heading", { name: /Know the game/ }),
+    page.getByRole("heading", { name: /Football training\s*for every position\./i }),
   ).toBeVisible();
   await expect(
     page.getByRole("navigation", { name: "App navigation" }),

@@ -27,6 +27,7 @@ test("policy preview is linked from actual packages, stays accessible on phones 
   expect((await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze()).violations).toEqual([]);
   await page.getByRole("link", { name: "Express interest as an adult" }).click();
   await expect(page).toHaveURL(/#membership$/);
-  await expect(page.getByRole("region", { name: "Current availability" })).toContainText("Enrollment is not");
+  await expect(page.getByRole("region", { name: "Current availability" })).toContainText("Memberships are coming soon.");
+  await expect(page.locator(".proposed-package").getByText("Not available to purchase", { exact: true })).toHaveCount(4);
   await page.goBack(); await expect(page).toHaveURL(/\/service-policies\/#main$/);
 });

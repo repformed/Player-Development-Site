@@ -68,8 +68,9 @@ async function fixture(
   role = "owner",
   actorId?: string,
   seedOnce = false,
+  linkedProfile?: string,
 ) {
-  const id = actorId || (role === "parent" ? accountId : staffId);
+  const id = actorId || (["parent", "athlete"].includes(role) ? accountId : staffId);
   const user = {
     id,
     aud: "authenticated",
@@ -77,7 +78,7 @@ async function fixture(
     email:
       role === "parent"
         ? "fictional-parent@example.test"
-        : "fictional-staff@example.test",
+        : role === "athlete" ? "fictional-adult-athlete@example.test" : "fictional-staff@example.test",
     email_confirmed_at: "2026-01-01T00:00:00Z",
     app_metadata: { provider: "email" },
     user_metadata: {},
@@ -135,6 +136,8 @@ async function fixture(
     if (path.endsWith("/logout"))
       return route.fulfill({ status: 204, body: "" });
     if (path.endsWith("/account_roles")) return json([{ role, version: 1 }]);
+    if (path.endsWith("/lesson_quiz_drafts") && method === "GET" && ["owner", "manager"].includes(role))
+      return json([]);
     if (path.endsWith("/rpc/staff_training_resources"))
       return json(backend.resources);
     if (path.endsWith("/training_resources")) {
@@ -324,21 +327,22 @@ async function fixture(
     if (path.endsWith("/member_accounts"))
       return json({
         user_id: accountId,
-        account_type: "parent",
+        account_type: role === "athlete" ? "adult" : "parent",
         privacy_version: "pilot",
       });
     if (path.endsWith("/profile_settings"))
       return json({ under18_enabled: false });
-    if (path.endsWith("/player_profiles")) return json(backend.profiles);
+    if (path.endsWith("/player_profiles"))
+      return json(linkedProfile ? backend.profiles.filter((p) => p.id === linkedProfile) : backend.profiles);
     if (path.endsWith("/rpc/athlete_account_context"))
-      return json({ guardian_managed: false, linked_profile_id: null });
+      return json({ guardian_managed: !!linkedProfile, linked_profile_id: linkedProfile ?? null });
     if (path.endsWith("/rpc/family_profile_state"))
       return json({
-        guardian_managed: false,
-        is_family: true,
-        is_parent: true,
+        guardian_managed: !!linkedProfile,
+        is_family: !!linkedProfile || role === "parent",
+        is_parent: role === "parent",
         can_record: true,
-        self_recording_allowed: false,
+        self_recording_allowed: !!linkedProfile,
         permission_version: 0,
         has_link: false,
         child_access_ready: false,
@@ -356,6 +360,25 @@ async function fixture(
             }
           : null,
       });
+    if (role === "parent") {
+      const profile = backend.profiles.find((p) => p.owner_id === id && p.id === body.athlete);
+      if (path.endsWith("/rpc/parent_iq_calendar")) {
+        const monday = new Date();
+        monday.setUTCDate(monday.getUTCDate() - ((monday.getUTCDay() + 6) % 7));
+        return json(profile ? { monday: monday.toISOString().slice(0, 10), week: 1, lessons: [] } : null);
+      }
+      if (path.endsWith("/rpc/family_progress_package")) return json(profile ? "Fundamentals" : null);
+      if (path.endsWith("/rpc/package_iq_lessons") || path.endsWith("/rpc/showcase_week_one")) return json([]);
+      if (path.endsWith("/rpc/athlete_has_recording") || path.endsWith("/rpc/can_submit_athlete_video")) return json(false);
+      if (path.endsWith("/rpc/family_completed_activity"))
+        return json(profile ? backend.reports.filter((r) => r.profile_id === profile.id).flatMap((r) =>
+          (r.titles as string[]).map((title) => ({ date: r.created_at, title, kind: "Movement workout" })),
+        ) : []);
+      if (path.endsWith("/athlete_workouts"))
+        return json(backend.reports.filter((r) =>
+          backend.profiles.some((p) => p.owner_id === id && p.id === r.profile_id) &&
+          url.searchParams.get("profile_id") === "eq." + r.profile_id));
+    }
     if (path.endsWith("/rpc/athlete_training_plan"))
       return json(
         currentAssignment
@@ -367,6 +390,7 @@ async function fixture(
     if (path.endsWith("/rpc/athlete_video_state"))
       return json({ can_submit: false, adult_only: false, reviews: [] });
     if (path.endsWith("/rpc/report_saved_workout")) {
+      if (linkedProfile) expect(body.target_profile).toBe(linkedProfile);
       backend.counts.reports++;
       const ids = body.requested_drills as string[];
       expect(ids).toEqual(currentAssignment?.resource_ids);
@@ -374,16 +398,16 @@ async function fixture(
       const row = {
         id: body.workout_id,
         profile_id: body.target_profile,
-        reported_by: accountId,
+        reported_by: linkedProfile ? id : accountId,
         drill_ids: ids,
         titles: ids.map(
           (k) => backend.resources.find((d) => d.id === k)!.content.title,
         ),
         minutes: ids.length * 3,
-        status: "approved",
+        status: linkedProfile ? "pending_parent" : "approved",
         created_at: new Date().toISOString(),
-        reviewed_by: accountId,
-        reviewed_at: new Date().toISOString(),
+        reviewed_by: linkedProfile ? null : accountId,
+        reviewed_at: linkedProfile ? null : new Date().toISOString(),
         version: 1,
         workout_title: currentAssignment?.workout_title,
         training_workout_id: body.expected_workout,

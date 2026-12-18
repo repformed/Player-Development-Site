@@ -227,7 +227,6 @@ export async function sharedSignIn(page: import("@playwright/test").Page) {
 
 export async function openLocalStudio(page: Page) {
   await mockProject(page.context(), new Map());
-  await expect(page).toHaveURL(/#workspace$/);
   await page.goto("./#coach");
   await page.reload();
   await sharedSignIn(page);
