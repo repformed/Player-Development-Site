@@ -11,12 +11,26 @@ export function appSurface() {
     Boolean((navigator as Navigator & { standalone?: boolean }).standalone)
   );
 }
+export function familyControlsHref(profileId?: string) {
+  const search = new URLSearchParams();
+  if (new URLSearchParams(location.search).get("source") === "app") {
+    search.set("source", "app");
+  }
+  if (profileId) search.set("athleteProfile", profileId);
+  return (search.size ? "?" + search.toString() : "./") + "#profiles";
+}
 export function mobileNavigation(signedIn: boolean, role: AccountRole | null) {
   if (!signedIn)
     return [
       ["app", "Start"],
       ["account", "Log in"],
       ["app-help", "Help"],
+    ] as const;
+  if (role === "parent")
+    return [
+      ["workspace", "Athlete progress"],
+      ["profiles", "Family controls"],
+      ["account", "Account"],
     ] as const;
   if (role === "owner" || role === "manager" || role === "coach")
     return [

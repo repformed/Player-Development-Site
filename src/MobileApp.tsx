@@ -9,11 +9,13 @@ import {
   TrendingUp,
   ShieldCheck,
   UserRound,
+  Users,
   Video,
 } from "lucide-react";
 import { Logo, Notice, Tag } from "./components";
 import {
   mobileNavigation,
+  familyControlsHref,
   nativeApp,
   openWebsite,
   websiteNavigationUrl,
@@ -110,6 +112,7 @@ export function MobileTabs({
     "member-library": BookOpen,
     "app-workouts": BookOpen,
     "app-progress": TrendingUp,
+    profiles: Users,
     account: shared.signedIn ? UserRound : LogIn,
     "app-help": CircleHelp,
   };
@@ -134,12 +137,13 @@ export function MobileTabs({
             shared.signedIn) ||
           (route === "staff-settings" &&
             ["access", "launch", "staff-delivery"].includes(page)) ||
-          (route === "account" && page === "profiles") ||
+          (route === "account" && page === "profiles" && shared.role !== "parent")
+          || (route === "workspace" && shared.role === "parent" && ["app-workouts", "app-progress"].includes(page)) ||
           (route === "app-workouts" && page === "member-library");
         return (
           <a
             key={route}
-            href={`#${route}`}
+            href={route === "profiles" ? familyControlsHref() : `#${route}`}
             aria-current={active ? "page" : undefined}
             className={active ? "active" : ""}
           >
