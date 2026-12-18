@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 const paths=["online-football-training","football-iq","offensive-line-fundamentals","parent-guide"];
 const imagePath="/assets/repformed-social-profile.png";
 const imageURL="https://repformed.com"+imagePath;
-for(const path of paths) test(`static social metadata for ${path}`,async({browser,baseURL})=>{
+for(const path of ["learn",...paths]) test(`static social metadata for ${path}`,async({browser,baseURL})=>{
   const context=await browser.newContext({javaScriptEnabled:false,serviceWorkers:"block"});
   try {
     await context.route("**/*",r=>new URL(r.request().url()).origin===new URL(baseURL!).origin&&r.request().method()==="GET"?r.continue():r.abort());
@@ -33,9 +33,9 @@ test("social image serves approved PNG bytes inline with actual square dimension
   expect(bytes.readUInt32BE(16)).toBe(1024);expect(bytes.readUInt32BE(20)).toBe(1024);
   expect(createHash("sha256").update(bytes).digest("hex")).toBe("4caaa1e81952e8999a147d3856921598abc89189d9181e050dc5fc7cc3514e8b");
 });
-test("privacy remains explicitly excluded and sitemap destinations remain unchanged",async({request,baseURL})=>{
+test("privacy remains explicitly excluded and sitemap includes the approved public guides collection",async({request,baseURL})=>{
   const privacy=await(await request.get(baseURL!+"/interest-privacy.html")).text();
   expect(privacy).toMatch(/name="robots" content="noindex"/);
   const sitemap=await(await request.get(baseURL!+"/sitemap.xml")).text();
-  expect([...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map(x=>x[1])).toEqual(["https://repformed.com/",...paths.map(p=>`https://repformed.com/${p}/`),"https://repformed.com/service-policies/"]);
+  expect([...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map(x=>x[1])).toEqual(["https://repformed.com/","https://repformed.com/learn/",...paths.map(p=>`https://repformed.com/${p}/`),"https://repformed.com/service-policies/"]);
 });

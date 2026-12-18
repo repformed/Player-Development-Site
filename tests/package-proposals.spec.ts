@@ -173,7 +173,7 @@ test("availability is above the fold and packages fit narrow screens with access
   await page.goto("./#home");
   await expect(page.locator(".home-availability")).toBeInViewport();
   await expect(page.locator(".home-availability")).toContainText(
-    "Membership enrollment is not open",
+    "Memberships are coming soon.",
   );
   await page.goto("./#membership");
   if (info.project.name === "phone")
