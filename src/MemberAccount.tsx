@@ -30,7 +30,7 @@ import { isStaff } from "./roles";
 import { AccountAccess } from "./AccountAccess";
 import { FamilyTraining } from "./family";
 import { AthleteTraining } from "./FamilyTraining";
-import { appSurface, nativeApp } from "./mobile";
+import { appSurface, familyControlsHref, nativeApp } from "./mobile";
 import { WebsiteLink } from "./MobileApp";
 import { AccountClosure } from "./AccountClosure";
 import "./accountLifecycle.css";
@@ -1028,7 +1028,7 @@ function ConnectedAccount({
               </div>
             </div>
           )}
-          {selectedFamilyPlayer ? <a className="text-button" href="./#profiles">← Family controls</a> : <div className="member-toolbar">
+          {selectedFamilyPlayer ? <a className="text-button" href={familyControlsHref()}>← Family controls</a> : <div className="member-toolbar">
             {familyOverview ? <h2 className="family-roster-title">Your athletes <span>{ownedPlayers.length}</span></h2> : <div>
               <Tag>
                 {account.account_type === "parent"
@@ -1228,6 +1228,13 @@ function ConnectedAccount({
           </div>
         </>
       )}
+      {familyOverview &&
+        !selectedFamilyPlayer &&
+        shared.accessReady &&
+        !shared.accessError &&
+        shared.deliveryMonitoringEnabled && (
+          <ContentInbox key={userId} client={client} actor={userId} />
+        )}
       {userId && !workspace && !profiles && shared.accountLifecycleEnabled && (
         <AccountClosure key={userId} shared={shared} />
       )}

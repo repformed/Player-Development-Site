@@ -32,6 +32,7 @@ export const CONTACT_ANSWERS = [
   },
   {
     id: "joining",
+    keywords: "password reset forgot recovery credentials",
     question: "How do I sign up or log in?",
     answer:
       "Public registration is not open yet. If you have an invitation, follow its email instructions to set your password and finish your assigned account setup. Existing members can log in or request a password reset from Account access. Owners, Managers and Coaches use that same login.",

@@ -276,5 +276,6 @@ test("parents can understand football IQ and each added benefit before opening d
     await expect(card.locator(".proposal-benefit")).toHaveText(p.benefit);
     expect(await card.locator(".proposal-benefit").evaluate(node => node.closest("details") === null)).toBe(true);
   }
-  await expect(page.getByRole("region", { name: "Current availability" })).toContainText("Enrollment is not");
+  await expect(page.getByRole("region", { name: "Current availability" })).toContainText("Memberships are coming soon.");
+  await expect(page.locator(".proposed-package").getByText("Not available to purchase", { exact: true })).toHaveCount(4);
 });
