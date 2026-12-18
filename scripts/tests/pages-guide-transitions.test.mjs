@@ -16,8 +16,8 @@ test("shared navigation is restricted to the exact guide revision", () => {
 });
 test("public heading checks in shared suites cannot authorize unrelated edits", () => {
   for (const [path, before, after] of [
-    ["tests/accounts.spec.ts", "a11e9e6d4d669b951507592f40d12743225a3dd1", "0ac34df27ca41e9c1ca82429e3ecae85b40ef051"],
-    ["tests/private-workspace.spec.ts", "d320e764dfff8028c18686e5384b9cfe55038261", "dfba9b95e37319e2821aabf89608e3dec0ea06c4"],
+    ["tests/accounts.spec.ts", "9ef2d8490a68a91c552e745c8fe84588d5deb51c", "2ef2ebf1216919f41123c84a461b71f8a76e57cd"],
+    ["tests/private-workspace.spec.ts", "07ff7421be33f4ec6ddef99a74d6e6851658be9d", "ae771a7ca846be2690804541c827fdd03a75791e"],
     ["tests/demo.spec.ts", "d5e58f48e61d180a71d6c48546049e2d39ac18ab", "2b94472f1e662bc5e4d71444cbd3e9bcdfed05f8"],
   ]) {
     assert.equal(publicChange({ path, before, after }), true);

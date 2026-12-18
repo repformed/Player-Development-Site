@@ -61,18 +61,52 @@ test("fictional role views use actual components and cannot reach a production b
   for (const role of ["parent", "athlete"]) {
     await selector.selectOption(role);
     await expect(
-      page.getByRole("heading", { level: 1, name: "Today’s training." }),
+      page.getByRole("heading", {
+        level: 1,
+        name: role === "parent" ? "Athlete progress" : "Today’s training.",
+        exact: true,
+      }),
     ).toBeVisible();
     await page
       .getByRole("navigation", { name: "Workspace navigation" })
       .getByRole("link", {
-        name: role === "parent" ? "Family profiles" : "Profile",
+        name: role === "parent" ? "Family controls" : "Profile",
         exact: true,
       })
       .click();
-    await expect(
-      page.getByRole("heading", { name: "Fictional Avery", exact: true }),
-    ).toBeVisible();
+    if (role === "parent") {
+      await expect(
+        page.getByRole("heading", {
+          level: 1,
+          name: "Family controls",
+          exact: true,
+        }),
+      ).toBeVisible();
+      await page.locator("summary").filter({ hasText: "Fictional Avery" }).click();
+      await expect(
+        page.getByRole("link", {
+          name: "Open Fictional Avery profile",
+          exact: true,
+        }),
+      ).toBeVisible();
+    } else {
+      await expect(
+        page.getByRole("heading", {
+          level: 1,
+          name: "Your athlete profile.",
+          exact: true,
+        }),
+      ).toBeVisible();
+      await expect(
+        page.locator("summary").getByText("Fictional Avery", { exact: true }),
+      ).toBeVisible();
+      await expect(
+        page.getByRole("button", { name: "Add player", exact: true }),
+      ).toBeDisabled();
+      await expect(
+        page.getByRole("link", { name: "Family controls", exact: true }),
+      ).toHaveCount(0);
+    }
     await page.screenshot({
       path: `artifacts/private-workspace/final-${role}-profiles-${info.project.name}.png`,
       fullPage: true,
@@ -93,7 +127,9 @@ test("preview account changes fail honestly and keep stored fictional roles unch
   page,
 }) => {
   await page.goto("./#account");
-  await page.getByLabel("Account email").fill("fictional-adult@example.test");
+  await page
+    .getByLabel("Email or athlete username", { exact: true })
+    .fill("fictional-adult@example.test");
   await page.getByLabel("Password", { exact: true }).fill("FictionalPass1!");
   await page.getByRole("button", { name: "Sign in securely" }).click();
   await expect(page.getByRole("alert")).toContainText("Sign-in failed");
@@ -149,7 +185,7 @@ test("three staff journeys show real components but reject fictional assignment 
   });
   await page
     .getByRole("navigation", { name: "Workspace navigation" })
-    .getByRole("link", { name: "Athletes", exact: true })
+    .getByRole("link", { name: "Dashboard", exact: true })
     .click();
   await page
     .getByRole("button", { name: /Fictional Jordan/ })

@@ -1,3 +1,4 @@
+import { familyControlsHref } from "./mobile";
 import { useEffect, useState, type ReactNode } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { PrivatePlayer } from "./accounts";
@@ -116,7 +117,7 @@ export function FamilyProfileCard({
       </summary>
       <div className="family-control-body">
         {parent && (summary?.failed ? <p>Training summary unavailable.</p> : !summary ? <p>Loading training summary…</p> : <dl className="family-card-facts"><div><dt>Package</dt><dd>{summary.plan || "No active package"}</dd></div>{summary.plan && summary.week && <div><dt>Training week</dt><dd>Week {summary.week}</dd></div>}</dl>)}
-        <a className="button secondary" href={"?athleteProfile="+encodeURIComponent(player.id)+"#profiles"} aria-label={"Open "+player.nickname+" profile"}>Open profile</a></div>
+        <a className="button secondary" href={familyControlsHref(player.id)} aria-label={"Open "+player.nickname+" profile"}>Open profile</a></div>
     </details>
   );
   return (

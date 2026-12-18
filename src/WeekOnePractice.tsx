@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 export interface WeekOneItem {
@@ -8,24 +8,38 @@ export interface WeekOneItem {
   finished_at: string | null;
 }
 
-export function WeekOnePractice({
-  client,
-  athlete,
-  recordingOnly = false,
-  onSaved,
-}: {
+type WeekOnePracticeProps = {
   client: SupabaseClient;
   athlete: string;
   recordingOnly?: boolean;
   onSaved?: () => void;
-}) {
+};
+
+export function WeekOnePractice(props: WeekOnePracticeProps) {
+  const { client, athlete } = props;
+  const [scope, setScope] = useState(() => ({ client, athlete, generation: 0 }));
+  if (scope.client !== client || scope.athlete !== athlete) {
+    setScope({ client, athlete, generation: scope.generation + 1 });
+  }
+  return <WeekOnePracticeForScope key={scope.generation} {...props} />;
+}
+
+function WeekOnePracticeForScope({
+  client,
+  athlete,
+  recordingOnly = false,
+  onSaved,
+}: WeekOnePracticeProps) {
   const [items, setItems] = useState<WeekOneItem[]>([]);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const mounted = useRef(false);
+  useLayoutEffect(() => {
+    mounted.current = true;
+    return () => { mounted.current = false; };
+  }, []);
   useEffect(() => {
     let active = true;
-    setItems([]);
-    setError("");
     void client
       .rpc("showcase_week_one", { athlete })
       .then(({ data, error }) => {
@@ -47,11 +61,13 @@ export function WeekOnePractice({
           String.fromCharCode(...new Uint8Array(await file.arrayBuffer())),
         );
       }
+      if (!mounted.current) return;
       const { error } = await client.rpc("complete_showcase_week_one", {
         athlete,
         activity: row.item,
         sample,
       });
+      if (!mounted.current) return;
       if (error)
         throw Error(
           file
@@ -67,9 +83,9 @@ export function WeekOnePractice({
       );
       onSaved?.();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Please try again.");
+      if (mounted.current) setError(e instanceof Error ? e.message : "Please try again.");
     } finally {
-      setBusy(false);
+      if (mounted.current) setBusy(false);
     }
   }
   const rows = items.filter(

@@ -21,7 +21,7 @@ import {
   sameSourceAuthorization,
 } from "./pages-public-evidence.mjs";
 export const operationalBootstrapBase =
-  "ac4ca653e3eff0b09baf36b17a3464710ffe9661";
+  "7f3b74660d4b7bc70e5b0910c7428cfee0f33a03";
 const git = (source, args) =>
   execFileSync("git", args, { cwd: source, encoding: "utf8" }).trimEnd();
 const read = (source, ref, path) =>
@@ -58,11 +58,11 @@ const guideTransitions = new Map(Object.entries({
   ],
   "public/learn/index.html": [
     null,
-    "7e468658db9e6b8cd56de765d2a8d5e9eee5a647"
+    "c7c724f1975313d425950d8f851eb5c8aa133868"
   ],
   "public/learn/library.css": [
     null,
-    "0a37e4e957f4dfd2626e7176a8a39b8a9c9e8792"
+    "965a647121465caf0a95c47d35850c8df1f5b504"
   ],
   "public/service-policies/index.html": [
     "0f949707a66b8dff78af404a72cef742a2d46660",
@@ -77,15 +77,15 @@ const guideTransitions = new Map(Object.entries({
     "825dc4d117a15aeede8eb618057aad0f74c06c14"
   ],
   "tests/accounts.spec.ts": [
-    "a11e9e6d4d669b951507592f40d12743225a3dd1",
-    "0ac34df27ca41e9c1ca82429e3ecae85b40ef051"
+    "9ef2d8490a68a91c552e745c8fe84588d5deb51c",
+    "2ef2ebf1216919f41123c84a461b71f8a76e57cd"
   ],
   "tests/demo.spec.ts": [
     "d5e58f48e61d180a71d6c48546049e2d39ac18ab",
     "2b94472f1e662bc5e4d71444cbd3e9bcdfed05f8"
   ],
   "tests/home-package-journey.spec.ts": [
-    "b2044330b63c98fa66ef537fb08d979f21d3bb37",
+    "11e91cf4736fafb5d42ac86671884fac62bdb22c",
     "7259aeb7889c78e9c841abe3e9f2daf36479f871"
   ],
   "tests/interest-intake.spec.ts": [
@@ -101,15 +101,15 @@ const guideTransitions = new Map(Object.entries({
     "f374ef6e49bf8ad98cb1aa15e628bfac3b0bd923"
   ],
   "tests/official-socials.spec.ts": [
-    "3d815ab4391eba48eee5a21f93650be14dc3a33b",
+    "71949b98c8b88fec69cd4638f2a41c8fd5b3258a",
     "9a4f1dcbe6acc7edce1348e9ab98bf74a7772941"
   ],
   "tests/private-workspace.spec.ts": [
-    "d320e764dfff8028c18686e5384b9cfe55038261",
-    "dfba9b95e37319e2821aabf89608e3dec0ea06c4"
+    "07ff7421be33f4ec6ddef99a74d6e6851658be9d",
+    "ae771a7ca846be2690804541c827fdd03a75791e"
   ],
   "tests/professional-prelaunch.spec.ts": [
-    "9763d2f0bf0f22aa9a9d13927ddd2ff0c807d192",
+    "247fa950e6f47fc53b3e35b9f330e19de182a1c3",
     "3d21f467b37b16131672d7f556608827b79a412a"
   ],
   "tests/public-accessibility-controls.spec.ts": [

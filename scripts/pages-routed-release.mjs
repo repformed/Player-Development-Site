@@ -550,6 +550,7 @@ async function main() {
     command === "preview" || command === "promote",
     "Unknown routed release operation",
   );
+  await ordinaryCI(env.GITHUB_SHA, gh(env), { wait: true, attempts: 16 });
   await routedProviderOperation(
     command,
     source,

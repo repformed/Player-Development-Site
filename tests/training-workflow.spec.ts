@@ -108,9 +108,9 @@ test("unfinished practice resumes after refresh at the saved drill and finishes 
     workout_version: 1,
     version: 1,
   };
-  await fixture(context, backend, "parent");
+  await fixture(context, backend, "athlete");
   await page.goto("./?source=app#workspace");
-  await page.getByRole("button", { name: "Guide and record practice" }).click();
+  await page.getByRole("button", { name: "Start workout", exact: true }).click();
   const d = page.getByRole("dialog");
   await d.getByRole("checkbox").check();
   await d.getByRole("button", { name: "Begin workout" }).click();
@@ -164,9 +164,9 @@ test("saved-practice deletion is explicit and cancel keeps the saved place", asy
     workout_version: 1,
     version: 1,
   };
-  await fixture(context, backend, "parent");
+  await fixture(context, backend, "athlete");
   await page.goto("./?source=app#workspace");
-  await page.getByRole("button", { name: "Guide and record practice" }).click();
+  await page.getByRole("button", { name: "Start workout", exact: true }).click();
   let d = page.getByRole("dialog");
   await d.getByRole("checkbox").check();
   await d.getByRole("button", { name: "Begin workout" }).click();
@@ -186,7 +186,7 @@ test("saved-practice deletion is explicit and cancel keeps the saved place", asy
     .getByRole("button", { name: "Discard saved practice permanently" })
     .click();
   await expect(
-    page.getByRole("button", { name: "Guide and record practice" }),
+    page.getByRole("button", { name: "Start workout", exact: true }),
   ).toBeVisible();
   expect(backend.counts.reports).toBe(0);
 });

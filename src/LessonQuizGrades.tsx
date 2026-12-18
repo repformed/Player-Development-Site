@@ -21,6 +21,31 @@ export function LessonQuizGrades({
   refresh?: number;
 }) {
   const [query, setQuery] = useState("");
+  const [scope, setScope] = useState({ client, athlete, lesson, refresh, version: 0 });
+  if (scope.client !== client || scope.athlete !== athlete || scope.lesson !== lesson || scope.refresh !== refresh) {
+    setScope({ client, athlete, lesson, refresh, version: scope.version + 1 });
+  }
+  return (
+    <details>
+      <ScopedQuizGrades
+        key={scope.version}
+        client={client}
+        athlete={athlete}
+        lesson={lesson}
+        query={query}
+        setQuery={setQuery}
+      />
+    </details>
+  );
+}
+
+function ScopedQuizGrades({ client, athlete, lesson, query, setQuery }: {
+  client: SupabaseClient;
+  athlete?: string;
+  lesson?: string;
+  query: string;
+  setQuery: (query: string) => void;
+}) {
   const [rows, setRows] = useState<Grade[]>([]);
   const [roster, setRoster] = useState<
     { profile_id: string; nickname: string; watched: boolean }[]
@@ -29,8 +54,6 @@ export function LessonQuizGrades({
   const [error, setError] = useState("");
   useEffect(() => {
     let active = true;
-    setLoading(true);
-    setError("");
     if (lesson)
       client.rpc("lesson_quiz_roster", { lesson }).then(({ data, error }) => {
         if (active) {
@@ -53,7 +76,7 @@ export function LessonQuizGrades({
     return () => {
       active = false;
     };
-  }, [client, athlete, lesson, refresh]);
+  }, [client, athlete, lesson]);
   const best = new Map<string, Grade>();
   for (const row of rows) {
     const key = JSON.stringify([row.profile_id, row.title]);
@@ -78,7 +101,7 @@ export function LessonQuizGrades({
     for (const q of row.review)
       if (!q.correct) missed.set(q.prompt, (missed.get(q.prompt) || 0) + 1);
   return (
-    <details>
+    <>
       <summary>
         {lesson ? "Quiz results" : "Quiz grades"}{loading ? " (loading…)" : error ? "" : " (" + grades.length + ")"}
       </summary>
@@ -131,6 +154,6 @@ export function LessonQuizGrades({
           </li>
         ))}
       </ul>
-    </details>
+    </>
   );
 }
