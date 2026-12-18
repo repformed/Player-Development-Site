@@ -9,7 +9,8 @@ import {
   staffId,
 } from "./workoutFixture";
 
-test("Owner assigns distinct sibling plans; athletes record their own workouts and guardian history stays separated after refresh", async ({
+// Athlete accounts log workouts. The parent reviews each child separately.
+test("Owner assigns distinct sibling plans; parent completion, selection and history stay separate after refresh", async ({
   page,
   context,
   browser,

@@ -1287,7 +1287,8 @@ async function completeAppWorkout(
   await expect(dialog).toHaveCount(0);
 }
 
-test("parent app keeps sibling progress separate and reviews only the selected athlete", async ({
+// Athlete accounts log workouts. The parent reviews each child separately.
+test("member app separates Today, Workouts, Progress and Account and keeps family selection and reviews private", async ({
   page,
   context,
 }) => {
@@ -1392,6 +1393,7 @@ test("solo app training reports survive navigation and refresh while failed read
       exact: true,
     }),
   ).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "App navigation" }).getByRole("link")).toHaveText(["Today", "Workouts", "Progress", "Account"]);
   await completeAppWorkout(page, "Start workout", true);
   const nav = page.getByRole("navigation", { name: "App navigation" });
   await nav.getByRole("link", { name: "Progress", exact: true }).click();
