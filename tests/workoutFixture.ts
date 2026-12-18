@@ -68,6 +68,7 @@ async function fixture(
   role = "owner",
   actorId?: string,
   seedOnce = false,
+  chromeProgressFixture = false,
 ) {
   const id = actorId || (role === "parent" ? accountId : staffId);
   const user = {
@@ -329,7 +330,11 @@ async function fixture(
       });
     if (path.endsWith("/profile_settings"))
       return json({ under18_enabled: false });
-    if (path.endsWith("/player_profiles")) return json(backend.profiles);
+    if (path.endsWith("/player_profiles")) {
+      if (chromeProgressFixture && role === "parent")
+        return json(backend.profiles.filter((p) => p.owner_id === id));
+      return json(backend.profiles);
+    }
     if (path.endsWith("/rpc/athlete_account_context"))
       return json({ guardian_managed: false, linked_profile_id: null });
     if (path.endsWith("/rpc/family_profile_state"))
@@ -356,6 +361,29 @@ async function fixture(
             }
           : null,
       });
+    if (chromeProgressFixture && role === "parent") {
+      const target = body.athlete ?? body.target_profile;
+      const own = backend.profiles.some((p) => p.owner_id === id && p.id === target);
+      if (path.endsWith("/rpc/parent_iq_calendar"))
+        return json(own ? {
+          monday: "2026-12-14",
+          week: 1,
+          lessons: [{
+            id: uid(81), title: "Fictional progress lesson", n: 1,
+            watched: true, best: 88, attempts: [],
+          }],
+        } : null);
+      if (path.endsWith("/rpc/family_progress_package")) return json(own ? "Foundation" : null);
+      if (["package_iq_lessons", "showcase_week_one", "family_completed_activity"].some((name) => path.endsWith("/rpc/" + name)))
+        return own ? json([]) : json({ message: "Profile is outside the fictional account" }, 403);
+      if (["athlete_has_recording", "can_submit_athlete_video"].some((name) => path.endsWith("/rpc/" + name)))
+        return json(false);
+      if (path.endsWith("/athlete_workouts"))
+        return json(backend.reports.filter((r) => backend.profiles.some((p) =>
+          p.owner_id === id && p.id === r.profile_id && url.searchParams.get("profile_id") === "eq." + p.id)));
+      if (!own && path.endsWith("/rpc/athlete_training_plan"))
+        return json({ message: "Profile is outside the fictional account" }, 403);
+    }
     if (path.endsWith("/rpc/athlete_training_plan"))
       return json(
         currentAssignment
