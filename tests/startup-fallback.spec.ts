@@ -14,7 +14,7 @@ test("blocked main entry retains useful contact and retry without claiming submi
     (route) => (blockEntry ? route.abort() : route.continue()),
   );
   await page.goto("./");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Repformed — Football learning & training");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Football Training for Every Position");
   await expect(
     page.getByRole("link", { name: "reload the website" }),
   ).toHaveAttribute("href", "./");
@@ -31,7 +31,7 @@ test("blocked main entry retains useful contact and retry without claiming submi
   blockEntry = false;
   await page.getByRole("link", { name: "reload the website" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toContainText(
-    "Know the game",
+    /Football training\s*for every position\./i,
   );
   await expect(page.locator(".startup-fallback")).toHaveCount(0);
 });
@@ -57,7 +57,7 @@ test("successful startup replaces fallback with the actual page", async ({
   await disableBackend(context);
   await page.goto("./#home");
   await expect(page.getByRole("heading", { level: 1 })).toContainText(
-    "Know the game",
+    /Football training\s*for every position\./i,
   );
   await expect(
     page.getByRole("main", { name: "Repformed website loading" }),
