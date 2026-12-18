@@ -58,7 +58,7 @@ const guideTransitions = new Map(Object.entries({
   ],
   "public/learn/index.html": [
     null,
-    "fb0e4db5e45b25c22e09abbad363eccb9fa9aa8a"
+    "7e468658db9e6b8cd56de765d2a8d5e9eee5a647"
   ],
   "public/learn/library.css": [
     null,
@@ -76,9 +76,45 @@ const guideTransitions = new Map(Object.entries({
     "0202d9e3c42ccabfed828db497864639fb4c3cfb",
     "825dc4d117a15aeede8eb618057aad0f74c06c14"
   ],
+  "tests/accounts.spec.ts": [
+    "a11e9e6d4d669b951507592f40d12743225a3dd1",
+    "0ac34df27ca41e9c1ca82429e3ecae85b40ef051"
+  ],
+  "tests/demo.spec.ts": [
+    "d5e58f48e61d180a71d6c48546049e2d39ac18ab",
+    "2b94472f1e662bc5e4d71444cbd3e9bcdfed05f8"
+  ],
+  "tests/home-package-journey.spec.ts": [
+    "b2044330b63c98fa66ef537fb08d979f21d3bb37",
+    "7259aeb7889c78e9c841abe3e9f2daf36479f871"
+  ],
+  "tests/interest-intake.spec.ts": [
+    "9b9a2f25ee3b6981ac22cd723dc56d7eba66f5b0",
+    "0cecc0e0a9896b73cec8c2408463b13cd03c67c4"
+  ],
   "tests/learning-example.spec.ts": [
     "bf0e7eb5404230c86fc8cced950c1796b8cda8e9",
     "5ddb58006c096a51f2dbe0146547c5442102ba2f"
+  ],
+  "tests/mobile.spec.ts": [
+    "cc5392cf501a999cb16b1a3c533e0304547fb3d2",
+    "f374ef6e49bf8ad98cb1aa15e628bfac3b0bd923"
+  ],
+  "tests/official-socials.spec.ts": [
+    "3d815ab4391eba48eee5a21f93650be14dc3a33b",
+    "9a4f1dcbe6acc7edce1348e9ab98bf74a7772941"
+  ],
+  "tests/private-workspace.spec.ts": [
+    "d320e764dfff8028c18686e5384b9cfe55038261",
+    "dfba9b95e37319e2821aabf89608e3dec0ea06c4"
+  ],
+  "tests/professional-prelaunch.spec.ts": [
+    "9763d2f0bf0f22aa9a9d13927ddd2ff0c807d192",
+    "3d21f467b37b16131672d7f556608827b79a412a"
+  ],
+  "tests/public-accessibility-controls.spec.ts": [
+    "78e504c0c76a48ed97c8bab6361a8c6a2ca2ae9c",
+    "811646037a937a56b138b3ac233656091cba22db"
   ],
   "tests/public-guides.spec.ts": [
     "76e78d15870ebdbb173079932c7beae32e0acff5",
@@ -87,6 +123,18 @@ const guideTransitions = new Map(Object.entries({
   "tests/public-home-focus.spec.ts": [
     "39b8e0ac6b0ab018cece0adce20a4ecfa3b7527f",
     "f1291a43afd14bf9af668bb90985ca807f9780ad"
+  ],
+  "tests/search-metadata.spec.ts": [
+    "e6420926ff2567908e2e78ac6dbf6fffc3bbb3b2",
+    "49e09d5f99133e7ef2f28089e01eae12feea3396"
+  ],
+  "tests/startup-fallback.spec.ts": [
+    "4d89d0427715e8a0eacfede4f9c9da65d1a2fd52",
+    "ab4c79e33bcf02284920da4febcb3fee0bae408d"
+  ],
+  "tests/views.spec.ts": [
+    "7f426b35344bb7cdc03f41fde92173d01cd0a6f0",
+    "18a7d1960f0c2a56258c4abd3d392746519e71dd"
   ]
 }));
 export function publicChange(change) {
