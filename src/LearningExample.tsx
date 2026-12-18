@@ -164,8 +164,8 @@ export function LearningExample({ onPractice }: { onPractice: () => void }) {
                   </li>
                 </ol>
                 <p>
-                  Weekly release is planned for Sunday at midnight,
-                  America/Chicago. This example does not schedule or deliver
+                  New lessons are planned to open Mondays at 12:00 a.m.
+                  Central Time. This example does not schedule or deliver
                   anything.
                 </p>
                 <div className="actions">

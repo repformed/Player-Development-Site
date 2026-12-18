@@ -78,6 +78,9 @@ test("public learning example connects text lesson, answer feedback and proposed
     "no second lesson is supplied here",
   );
   await expect(page.locator(".learning-example")).toContainText(
+    "New lessons are planned to open Mondays at 12:00 a.m. Central Time.",
+  );
+  await expect(page.locator(".learning-example")).toContainText(
     "does not schedule or deliver anything",
   );
   expect(
