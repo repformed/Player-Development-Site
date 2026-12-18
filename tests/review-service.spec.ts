@@ -39,6 +39,7 @@ test("one-review request is shared, survives reload and repeated taps, and can b
   const backend = await fixture(context, "athlete", false, 1, true);
   backend.setAccess(false);
   await page.goto("./?source=app#workspace");
+  await page.getByText("Upload recording", { exact: true }).click();
   await expect(
     page.getByRole("list", { name: "How a drill review works" }),
   ).toBeVisible();
@@ -51,6 +52,7 @@ test("one-review request is shared, survives reload and repeated taps, and can b
   expect(backend.serviceCounts.requests).toBe(1);
   expect(backend.services).toHaveLength(1);
   await page.reload();
+  await page.getByText("Upload recording", { exact: true }).click();
   await expect(
     page.getByText("Request received", { exact: true }),
   ).toBeVisible();
@@ -75,6 +77,7 @@ test("record, preview and send creates one tracked submission with a 48-hour tar
     () => ready + clockReads++,
   );
   await page.goto("./?source=app#workspace");
+  await page.getByText("Upload recording", { exact: true }).click();
   await page.getByRole("button", { name: "Send a drill video" }).click();
   const d = page.getByRole("dialog");
   await d.getByLabel("Choose drill video").setInputFiles(file);
@@ -95,6 +98,7 @@ test("record, preview and send creates one tracked submission with a 48-hour tar
     48 * 3600000,
   );
   await page.reload();
+  await page.getByText("Upload recording", { exact: true }).click();
   await expect(page.getByText("Feedback target:", { exact: false })).toBeVisible();
   expect(backend.services).toHaveLength(1);
   expect(clockReads).toBe(1);

@@ -68,13 +68,13 @@ test("staff composes, reorders, previews and saves a protected workout; Owner as
     path: `artifacts/workout-builder-${info.project.name}.png`,
     fullPage: true,
   });
-  const parentContext = await browser.newContext({
+  const athleteContext = await browser.newContext({
     viewport: { width: 390, height: 844 },
     isMobile: true,
     hasTouch: true,
   });
-  await fixture(parentContext, backend, "parent");
-  const athlete = await parentContext.newPage();
+  await fixture(athleteContext, backend, "athlete");
+  const athlete = await athleteContext.newPage();
   await athlete.goto(new URL("./?source=app#workspace", page.url()).href);
   await expect(
     athlete.getByRole("heading", {
@@ -83,7 +83,7 @@ test("staff composes, reorders, previews and saves a protected workout; Owner as
     }),
   ).toBeVisible();
   const startBounds = await athlete
-    .getByRole("button", { name: "Guide and record practice" })
+    .getByRole("button", { name: "Start workout", exact: true })
     .boundingBox();
   expect(startBounds!.y + startBounds!.height).toBeLessThan(750);
   await expect(athlete.locator(".session-fit")).not.toHaveAttribute("open");
@@ -93,7 +93,7 @@ test("staff composes, reorders, previews and saves a protected workout; Owner as
   );
   await athlete.getByText("Why this session?", { exact: true }).click();
   await athlete
-    .getByRole("button", { name: "Guide and record practice" })
+    .getByRole("button", { name: "Start workout", exact: true })
     .click();
   const session = athlete.getByRole("dialog");
   await expect(
@@ -132,7 +132,7 @@ test("staff composes, reorders, previews and saves a protected workout; Owner as
       exact: true,
     }),
   ).toBeVisible();
-  await parentContext.close();
+  await athleteContext.close();
 });
 test("incompatible drills block preview and never publish a workout", async ({
   page,

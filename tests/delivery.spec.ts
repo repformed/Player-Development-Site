@@ -68,7 +68,7 @@ async function notifications(context: BrowserContext, role = "owner") {
       available_now: true,
     },
   ];
-  const counts = { checks: 0, saves: 0, reads: 0 };
+  const counts = { checks: 0, saves: 0, reads: 0, staffQueues: 0 };
   await context.route("**/content-config.json", (r) =>
     r.fulfill({
       json: {
@@ -107,7 +107,8 @@ async function notifications(context: BrowserContext, role = "owner") {
       return r.fulfill({ json: null });
     }
     if (name === "delivery_profile_workspace") return r.fulfill({ json: d });
-    if (name === "delivery_staff_queue")
+    if (name === "delivery_staff_queue") {
+      counts.staffQueues++;
       return r.fulfill({
         json: d.checks
           .filter((c) => c.alert && c.alert.state !== "resolved")
@@ -125,6 +126,7 @@ async function notifications(context: BrowserContext, role = "owner") {
             available_now: c.available_now,
           })),
       });
+    }
     if (name === "evaluate_delivery_checks") {
       counts.checks++;
       d.checks[0].available_now = true;
@@ -241,7 +243,17 @@ test("Coach has no configuration authority; parent sees private read/unread inbo
     const inbox = parent.getByRole("region", {
       name: "Your content notifications",
     });
+    await expect(
+      parent.getByRole("heading", { name: "Athlete progress" }),
+    ).toBeVisible();
+    await expect(inbox).toHaveCount(0);
+    await parent.getByRole("navigation", { name: "App navigation" })
+      .getByRole("link", { name: "Account", exact: true }).click();
+    await parent.getByRole("link", { name: /Manage athletes & permissions/ }).click();
+    await expect(parent).toHaveURL(/#profiles$/);
     await expect(inbox).toContainText("2 unread");
+    await expect(inbox).toContainText("Email disabled");
+    await expect(inbox.getByRole("listitem")).toHaveCount(2);
     await expect(
       parent.getByRole("region", { name: "Delivery monitoring" }),
     ).toHaveCount(0);
@@ -253,6 +265,7 @@ test("Coach has no configuration authority; parent sees private read/unread inbo
     expect(data.counts.reads).toBe(1);
     await parent.reload();
     await expect(inbox).toContainText("1 unread");
+    expect(data.counts.staffQueues).toBe(0);
     await inbox.screenshot({
       path: `docs/delivery-preview/inbox-${info.project.name}.png`,
       style: ".app-header,.app-tabs{visibility:hidden !important}",

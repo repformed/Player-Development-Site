@@ -85,9 +85,8 @@ describe("native credential storage", () => {
 });
 it("offers staff content tabs only for authenticated staff roles", () => {
   expect(mobileNavigation(true, "parent").map(([, label]) => label)).toEqual([
-    "Today",
-    "Workouts",
-    "Progress",
+    "Athlete progress",
+    "Family controls",
     "Account",
   ]);
   for (const role of ["parent", "athlete", null] as const)

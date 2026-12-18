@@ -9,6 +9,7 @@ import {
   staffId,
 } from "./workoutFixture";
 
+// Athlete accounts log workouts. The parent reviews each child separately.
 test("Owner assigns distinct sibling plans; parent completion, selection and history stay separate after refresh", async ({
   page,
   context,
@@ -75,71 +76,47 @@ test("Owner assigns distinct sibling plans; parent completion, selection and his
   expect(backend.profileAssignments.get(sibling)?.resource_ids).toEqual([
     uid(11),
   ]);
-  const parent = await browser.newContext({
-    viewport: page.viewportSize() || { width: 390, height: 844 },
-  });
-  await fixture(parent, backend, "parent");
-  const customer = await parent.newPage();
-  await customer.goto(new URL("./?source=app#today", page.url()).href);
-  for (const [p, title] of [
-    [profileId, "Fictional footwork plan"],
-    [sibling, "Fictional ball skills plan"],
-  ]) {
-    await customer
-      .getByLabel("Training athlete", { exact: true })
-      .selectOption(p);
-    await customer.reload();
-    await expect(
-      customer.getByLabel("Training athlete", { exact: true }),
-    ).toHaveValue(p);
-    await expect(
-      customer.getByRole("heading", { name: title, exact: true }),
-    ).toBeVisible();
-    await customer
-      .getByRole("button", { name: "Guide and record practice" })
-      .click();
-    const session = customer.getByRole("dialog");
-    await session.getByRole("checkbox").check();
-    await session
-      .getByRole("button", { name: "Begin workout", exact: true })
-      .click();
-    await session
-      .getByRole("button", { name: "Finish workout", exact: true })
-      .dblclick();
-    await expect(session).toHaveCount(0);
+  const actors = [
+    [profileId, "Fictional footwork plan", uid(50)],
+    [sibling, "Fictional ball skills plan", uid(51)],
+  ] as const;
+  for (const [profile, title, actor] of actors) {
+    const athlete = await browser.newContext({ viewport: page.viewportSize()! });
+    try {
+      await fixture(athlete, backend, "athlete", actor, false, profile);
+      const training = await athlete.newPage();
+      await training.goto(new URL("./?source=app#workspace", page.url()).href);
+      await expect(training.getByRole("heading", { name: title, exact: true })).toBeVisible();
+      await expect(training.getByLabel("Switch athlete")).toHaveCount(0);
+      await training.getByRole("button", { name: "Start workout", exact: true }).click();
+      const session = training.getByRole("dialog");
+      await session.getByRole("checkbox").check();
+      await session.getByRole("button", { name: "Begin workout", exact: true }).click();
+      await session.getByRole("button", { name: "Finish workout", exact: true }).dblclick();
+      await expect(session).toHaveCount(0);
+    } finally { await athlete.close(); }
   }
-  expect(backend.reports.map((r) => r.profile_id)).toEqual([
-    profileId,
-    sibling,
-  ]);
   expect(backend.counts.reports).toBe(2);
-  await customer.goto(new URL("./?source=app#app-progress", page.url()).href);
-  await expect(
-    customer.getByRole("heading", {
-      name: "Fictional ball skills plan",
-      exact: true,
-    }),
-  ).toBeVisible();
-  await expect(
-    customer.getByRole("heading", {
-      name: "Fictional footwork plan",
-      exact: true,
-    }),
-  ).toHaveCount(0);
-  await customer
-    .getByLabel("Training athlete", { exact: true })
-    .selectOption(profileId);
-  await expect(
-    customer.getByRole("heading", {
-      name: "Fictional footwork plan",
-      exact: true,
-    }),
-  ).toBeVisible();
-  await expect(
-    customer.getByRole("heading", {
-      name: "Fictional ball skills plan",
-      exact: true,
-    }),
-  ).toHaveCount(0);
-  await parent.close();
+  expect(backend.reports.map((r) => [r.profile_id, r.reported_by, r.drill_ids])).toEqual([
+    [profileId, uid(50), [uid(10)]],
+    [sibling, uid(51), [uid(11)]],
+  ]);
+  const parent = await browser.newContext({ viewport: page.viewportSize()! });
+  try {
+    await fixture(parent, backend, "parent");
+    const customer = await parent.newPage();
+    await customer.goto(new URL("./?source=app#app-progress", page.url()).href);
+    for (const [p] of [actors[1], actors[0], actors[1]]) {
+      await customer.getByLabel("Switch athlete").selectOption(p);
+      await customer.reload();
+      await expect(customer.getByLabel("Switch athlete")).toHaveValue(p);
+      await customer.getByRole("button", { name: /completed activity/ }).click();
+      const current = p === profileId ? "Fictional drill 1" : "Fictional drill 2";
+      const other = p === profileId ? "Fictional drill 2" : "Fictional drill 1";
+      await expect(customer.getByText(`Movement workout · ${current}`, { exact: true })).toBeVisible();
+      await expect(customer.getByText(`Movement workout · ${other}`, { exact: true })).toHaveCount(0);
+      await expect(customer.getByRole("button", { name: /Guide and record|Finish workout/ })).toHaveCount(0);
+    }
+    expect(backend.counts.reports).toBe(2);
+  } finally { await parent.close(); }
 });

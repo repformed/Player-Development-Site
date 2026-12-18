@@ -495,7 +495,7 @@ test("Parent workspace never loads the staff email projection even with its UI f
   const data = await alerts(context, "parent");
   await page.goto("./?source=app#workspace");
   await expect(
-    page.getByRole("heading", { name: "Today’s training.", exact: true }),
+    page.getByRole("heading", { name: "Athlete progress", exact: true }),
   ).toBeVisible();
   await expect(
     page.getByRole("region", { name: "Staff operational email status" }),
