@@ -226,8 +226,8 @@ export function Home() {
             <h2 id="how-it-works-title">A week with a clear next step.</h2>
             <p>
               Understand the lesson. Follow the practice steps. Reflect on the
-              work. The planned packages would deliver the upcoming week’s
-              content on Sundays to give the week a clear starting point.
+              work. The planned packages use a weekly rhythm so you can
+              see what to practice next.
             </p>
             <a className="text-button" href="#membership">
               Find the right package <ArrowUpRight size={19} />
