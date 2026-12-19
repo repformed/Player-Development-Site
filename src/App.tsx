@@ -414,6 +414,13 @@ export default function App() {
     "coach",
   ].includes(page);
   const demoPage = isDemoPage(page);
+  const headerNav: Array<[string, string]> =
+    !mobile && !privatePage && !demoPage && nav.some(([id]) => id === "home")
+      ? nav.flatMap((item) =>
+          item[0] === "home" ? [item, ["free-guides", "Free Guides"]] : [item],
+        )
+      : nav;
+  const headerHref = (id: string) => id === "free-guides" ? "/learn/" : `#${id}`;
   return (
     <MotionShell>
       <div
@@ -455,11 +462,11 @@ export default function App() {
               <div className="header-inner">
                 <Logo />
                 <nav className="desktop-nav" aria-label="Main navigation">
-                  {nav.map(([id, label]) => (
+                  {headerNav.map(([id, label]) => (
                     <a
                       key={id}
                       className={page === id ? "active" : ""}
-                      href={`#${id}`}
+                      href={headerHref(id)}
                       aria-current={page === id ? "page" : undefined}
                     >
                       {label}
@@ -493,8 +500,8 @@ export default function App() {
               </div>
               {menu && (
                 <nav className="mobile-nav" aria-label="Mobile navigation">
-                  {nav.map(([id, label]) => (
-                    <a key={id} href={`#${id}`}>
+                  {headerNav.map(([id, label]) => (
+                    <a key={id} href={headerHref(id)}>
                       {id === "workspace" ? "Dashboard" : label}
                       <ArrowUpRight size={18} />
                     </a>

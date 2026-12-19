@@ -28,7 +28,7 @@ test("keyboard return focuses the Home heading and preserves its URL", async ({
   await expect(page).toHaveURL(/#home$/);
   await page.keyboard.press("Tab");
   await expect(
-    page.getByRole("link", { name: "Explore packages", exact: true }).first(),
+    page.locator(".hero").getByRole("link", { name: "Try the free demo", exact: true }),
   ).toBeFocused();
 });
 test("reduced motion uses immediate scroll and focus before scrolling", async ({
@@ -60,7 +60,7 @@ test("repeated use after route interruption does not change history or leave sta
   await page.goto("/#home");
   await page.getByRole("button", { name: "Back to top", exact: true }).click();
   await page
-    .getByRole("link", { name: "Explore packages", exact: true })
+    .getByRole("link", { name: "Compare packages", exact: true })
     .first()
     .click();
   await expect(page).toHaveURL(/#membership$/);

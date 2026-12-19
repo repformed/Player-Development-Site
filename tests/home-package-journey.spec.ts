@@ -12,7 +12,7 @@ test("home connects the four shared package stages to learning, practice and par
 }) => {
   await page.goto("./#home");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-    "Know the game.Own your rep.",
+    /Football training\s*for every position\./,
   );
   const ladder = page.locator(".home-package-ladder");
   await expect(ladder.getByRole("heading", { level: 3 })).toHaveText([
@@ -38,7 +38,7 @@ test("home connects the four shared package stages to learning, practice and par
     "Personalized feedback · up to three minutes of footage per submission",
   );
   await expect(page.locator(".practice-intro")).toContainText(
-    "The planned packages would deliver the upcoming week’s content on Sundays",
+    "The planned packages use a weekly rhythm so you can see what to practice next.",
   );
   await expect(page.locator(".athlete-paths")).toContainText(
     "parent-managed approach connects lessons, practice history and athlete permissions",
@@ -57,7 +57,7 @@ test("hero compares proposals while express interest opens and focuses the exist
   await page.goto("./#home");
   const primary = page
     .locator(".hero")
-    .getByRole("link", { name: "Explore packages" });
+    .getByRole("link", { name: "Compare packages", exact: true });
   await expect(primary).toBeInViewport();
   await primary.click();
   await expect(page).toHaveURL(/#membership$/);

@@ -85,10 +85,16 @@ test("guides have working public links, keyboard controls and accessible narrow 
 });
 test("homepage connects to the collection and guide calls to action preserve real interest/package destinations", async ({ page }) => {
   await page.goto("./");
-  await page.getByRole("link", { name: "Online football training", exact: true }).click();
+  const menu = page.getByRole("button", { name: "Open navigation", exact: true });
+  await expect(page.getByRole("link", { name: "Try the free demo", exact: true }).first()).toBeVisible();
+  if (await menu.isVisible()) await menu.click();
+  await page.getByRole("link", { name: "Free Guides", exact: true }).click();
+  await expect(page).toHaveURL(/\/learn\/$/);
+  await expect(page.getByRole("heading", { level: 1, name: "Free Football Guides" })).toBeVisible();
+  await page.getByRole("link", { name: /^Online training overview/ }).click();
   await expect(page).toHaveURL(/\/online-football-training\/$/);
   await expect(page.getByText("Prelaunch: paid membership enrollment is not open.", { exact: false })).toBeVisible();
-  await page.getByRole("link", { name: "Express interest", exact: true }).click();
+  await page.getByRole("link", { name: "Express interest in a future package", exact: true }).click();
   await expect(page).toHaveURL(/#membership$/);
   await page.goBack();
   await expect(page).toHaveURL(/\/online-football-training\/$/);

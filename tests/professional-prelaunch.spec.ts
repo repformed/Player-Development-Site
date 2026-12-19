@@ -12,12 +12,13 @@ test("public conversion is packages and interest with one clearly fictional opti
   await page.goto("./#home");
   const hero = page.locator(".hero");
   await expect(
-    hero.getByRole("link", { name: "Explore packages" }),
+    hero.getByRole("link", { name: "Compare packages", exact: true }),
   ).toHaveAttribute("href", "#membership");
   await expect(
     page.locator(".finish-actions").getByRole("link", { name: "Express interest", exact: true }),
   ).toHaveAttribute("href", "?interest=1#membership");
-  await expect(page.locator('main a[href="#demo"]')).toHaveCount(0);
+  await expect(page.locator('main a[href="#demo"]')).toHaveCount(1);
+  await expect(hero.getByRole("link", { name: "Try the free demo", exact: true })).toHaveAttribute("href", "#demo");
   await expect(page.locator('footer a[href="#demo"]')).toHaveText(
     "Fictional preview",
   );

@@ -1,5 +1,5 @@
 import { LearningExample } from "./LearningExample";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { z } from "zod";
 import { PROFILES } from "./model";
 import { DRILLS } from "./data";
@@ -45,6 +45,15 @@ function read(): DemoState {
   }
 }
 export function FamilyDemo({ app = false }: { app?: boolean }) {
+  const demoHeading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (app || window.location.hash !== "#demo") return;
+    const frame = window.requestAnimationFrame(() => {
+      if (document.activeElement === document.body)
+        demoHeading.current?.focus({ preventScroll: true });
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [app]);
   const [revision, setRevision] = useState(0),
     [view, setView] = useState<"parent" | "athlete" | "individual">("parent"),
     [selected, setSelected] = useState(samples[0].id),
@@ -203,7 +212,7 @@ export function FamilyDemo({ app = false }: { app?: boolean }) {
       </a>
       <div className="member-heading">
         <Tag>FOOTBALL DEMO · SAMPLE DATA</Tag>
-        <h1 tabIndex={-1}>Explore fictional practice.</h1>
+        <h1 ref={demoHeading} tabIndex={-1}>Explore fictional practice.</h1>
         <p>
           Try a text-only lesson, a sample question and an example weekly
           learning pattern, then explore fictional family controls and guided

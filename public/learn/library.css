@@ -1,0 +1,43 @@
+.guide-library .top nav { gap: .35rem 1.1rem; }
+.guide-library .top nav a { display: flex; align-items: center; min-height: 44px; }
+.guide-library .top nav [aria-current] { color: var(--ink); text-decoration-thickness: 2px; }
+.guide-library-intro { padding: clamp(2rem, 6vw, 5.25rem) 0 1.3rem; }
+.guide-library-intro h1 { max-width: none; }
+.guide-library-intro p { margin: 0; }
+.guide-library-list {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+  margin: 0 0 2rem;
+  padding: 0;
+  list-style: none;
+}
+.guide-library-list .card { display: block; height: 100%; color: var(--ink); text-decoration: none; }
+.guide-library-list .card:hover { border-color: var(--gold); }
+.guide-library-list h2 {
+  display: flex; align-items: start; justify-content: space-between;
+  gap: .5em; font-size: clamp(1.65rem, 2.8vw, 2.1rem);
+}
+.guide-library-list h2 span {
+  flex: 0 0 .5em;
+  height: .5em;
+  margin: .2em .1em 0 0;
+  border-top: 2px solid var(--gold);
+  border-right: 2px solid var(--gold);
+  position: relative;
+}
+.guide-library-list h2 span::after {
+  content: "";
+  position: absolute;
+  top: -1px;
+  right: -1px;
+  width: 140%;
+  border-top: 2px solid var(--gold);
+  transform: rotate(-45deg);
+  transform-origin: right center;
+}
+.guide-library-list p { margin: 0; }
+.guide-library-demo { border-bottom: 1px solid var(--line); padding: 0 0 2.2rem; }
+@media (max-width: 760px) {
+  .guide-library-list { grid-template-columns: minmax(0, 1fr); }
+}

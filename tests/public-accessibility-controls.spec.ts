@@ -17,7 +17,7 @@ test("skip link is the first keyboard stop and moves focus without changing rout
   await expect(page.locator("#main-content")).toBeFocused();
   await expect(page).toHaveURL(/#home$/);
   await expect(
-    page.getByRole("heading", { name: /Know the game/ }),
+    page.getByRole("heading", { name: /Football training\s*for every position/ }),
   ).toBeVisible();
 });
 test("interest privacy has a linked brand and top return navigation without changing its notice", async ({
@@ -56,7 +56,7 @@ test("motion control remains readable and separate from hero actions on narrow s
     await expect(control).toBeVisible();
     const button = await control.boundingBox();
     const next = await page
-      .getByRole("button", { name: "See how it works", exact: true })
+      .getByRole("link", { name: "Try the free demo", exact: true })
       .boundingBox();
     const hero = await page.locator(".hero").boundingBox();
     expect(button!.width).toBeGreaterThanOrEqual(44);
