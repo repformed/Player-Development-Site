@@ -131,7 +131,7 @@ test("Owner staff administration expands one account and a canceled change leave
   await fixture(context, state());
   await page.goto("./#staff-settings");
   await expect(
-    page.getByRole("heading", { name: "Staff & settings." }),
+    page.getByRole("heading", { name: "Staff & settings", exact: true }),
   ).toBeVisible();
   const directory = page.locator(".access-directory");
   await expect(directory.getByRole("combobox")).toHaveCount(0);
@@ -166,7 +166,7 @@ test("athlete service keeps assignment context and uncommon settings out of the 
   await staffFixture(context, staffState());
   await page.goto("./#workspace");
   await expect(
-    page.getByRole("heading", { level: 1, name: "Athletes." }),
+    page.getByRole("heading", { level: 1, name: "Owner dashboard", exact: true }),
   ).toBeVisible();
   await expect(
     page.getByRole("heading", { name: "Owner delivery settings" }),

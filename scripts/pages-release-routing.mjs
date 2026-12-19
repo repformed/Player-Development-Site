@@ -21,7 +21,7 @@ import {
   sameSourceAuthorization,
 } from "./pages-public-evidence.mjs";
 export const operationalBootstrapBase =
-  "4e50cdf234652beadc59f119b7806b93f2e065b7";
+  "7f3b74660d4b7bc70e5b0910c7428cfee0f33a03";
 const git = (source, args) =>
   execFileSync("git", args, { cwd: source, encoding: "utf8" }).trimEnd();
 const read = (source, ref, path) =>
@@ -49,6 +49,99 @@ export function changedPaths(source, before, after) {
   }
   return changes;
 }
+// Shared entry points and tests stay protected outside these exact PR 55 transitions.
+// Both the source and destination Git blobs must match. Review and CI still apply.
+const guideTransitions = new Map(Object.entries({
+  "index.html": [
+    "ea8f4eadfec4704f9ad9222a03b23b5f770a1b3d",
+    "f70b3a294de2dc0aaef577b2d4530dfcbbdb8aa8"
+  ],
+  "public/learn/index.html": [
+    null,
+    "c7c724f1975313d425950d8f851eb5c8aa133868"
+  ],
+  "public/learn/library.css": [
+    null,
+    "965a647121465caf0a95c47d35850c8df1f5b504"
+  ],
+  "public/service-policies/index.html": [
+    "0f949707a66b8dff78af404a72cef742a2d46660",
+    "e682f82c97b167da0586df918b0195f680b5a584"
+  ],
+  "src/App.tsx": [
+    "effb1845c7beeeb633bd56013908e970a21c8fe2",
+    "54f71cad2e8aee6ead3660b832fdda2c5c2707d2"
+  ],
+  "src/FamilyDemo.tsx": [
+    "0202d9e3c42ccabfed828db497864639fb4c3cfb",
+    "825dc4d117a15aeede8eb618057aad0f74c06c14"
+  ],
+  "tests/accounts.spec.ts": [
+    "9ef2d8490a68a91c552e745c8fe84588d5deb51c",
+    "2ef2ebf1216919f41123c84a461b71f8a76e57cd"
+  ],
+  "tests/demo.spec.ts": [
+    "d5e58f48e61d180a71d6c48546049e2d39ac18ab",
+    "2b94472f1e662bc5e4d71444cbd3e9bcdfed05f8"
+  ],
+  "tests/home-package-journey.spec.ts": [
+    "11e91cf4736fafb5d42ac86671884fac62bdb22c",
+    "7259aeb7889c78e9c841abe3e9f2daf36479f871"
+  ],
+  "tests/interest-intake.spec.ts": [
+    "9b9a2f25ee3b6981ac22cd723dc56d7eba66f5b0",
+    "0cecc0e0a9896b73cec8c2408463b13cd03c67c4"
+  ],
+  "tests/learning-example.spec.ts": [
+    "bf0e7eb5404230c86fc8cced950c1796b8cda8e9",
+    "5ddb58006c096a51f2dbe0146547c5442102ba2f"
+  ],
+  "tests/mobile.spec.ts": [
+    "cc5392cf501a999cb16b1a3c533e0304547fb3d2",
+    "f374ef6e49bf8ad98cb1aa15e628bfac3b0bd923"
+  ],
+  "tests/official-socials.spec.ts": [
+    "71949b98c8b88fec69cd4638f2a41c8fd5b3258a",
+    "9a4f1dcbe6acc7edce1348e9ab98bf74a7772941"
+  ],
+  "tests/private-workspace.spec.ts": [
+    "07ff7421be33f4ec6ddef99a74d6e6851658be9d",
+    "ae771a7ca846be2690804541c827fdd03a75791e"
+  ],
+  "tests/professional-prelaunch.spec.ts": [
+    "247fa950e6f47fc53b3e35b9f330e19de182a1c3",
+    "3d21f467b37b16131672d7f556608827b79a412a"
+  ],
+  "tests/public-accessibility-controls.spec.ts": [
+    "78e504c0c76a48ed97c8bab6361a8c6a2ca2ae9c",
+    "811646037a937a56b138b3ac233656091cba22db"
+  ],
+  "tests/public-guides.spec.ts": [
+    "76e78d15870ebdbb173079932c7beae32e0acff5",
+    "6e93b6db7c217a58290f16350d1655562152fa5b"
+  ],
+  "tests/public-home-focus.spec.ts": [
+    "39b8e0ac6b0ab018cece0adce20a4ecfa3b7527f",
+    "f1291a43afd14bf9af668bb90985ca807f9780ad"
+  ],
+  "tests/search-metadata.spec.ts": [
+    "e6420926ff2567908e2e78ac6dbf6fffc3bbb3b2",
+    "49e09d5f99133e7ef2f28089e01eae12feea3396"
+  ],
+  "tests/startup-fallback.spec.ts": [
+    "4d89d0427715e8a0eacfede4f9c9da65d1a2fd52",
+    "ab4c79e33bcf02284920da4febcb3fee0bae408d"
+  ],
+  "tests/views.spec.ts": [
+    "7f426b35344bb7cdc03f41fde92173d01cd0a6f0",
+    "18a7d1960f0c2a56258c4abd3d392746519e71dd"
+  ]
+}));
+export function publicChange(change) {
+  if (publicPath(change.path)) return true;
+  const pair = guideTransitions.get(change.path);
+  return Boolean(pair && pair[0] === (change.before ?? null) && pair[1] === change.after);
+}
 export function frozenControls(source, control, selected) {
   const changes = changedPaths(source, control, selected);
   const expected = read(source, control, workflowPath).replaceAll(
@@ -59,14 +152,16 @@ export function frozenControls(source, control, selected) {
     read(source, selected, workflowPath) === expected,
     "Exact independently reviewed controller/workflow pin required",
   );
-  for (const { path } of changes)
+  for (const change of changes) {
+    const { path } = change;
     must(
       path === workflowPath ||
-        publicPath(path) ||
+        publicChange(change) ||
         readerDocuments.has(path) ||
         packagePaths.has(path),
       "Cumulative protected state changed: " + path,
     );
+  }
   if (changes.some((x) => packagePaths.has(x.path)))
     developmentDependencyDelta(
       ...[control, selected].map((ref) =>
@@ -121,7 +216,7 @@ export async function routedScope(
     protectedScope(source, baselineSha, selected);
   } else {
     must(
-      delta.every((x) => publicPath(x.path)),
+      delta.every(publicChange),
       "Mixed/protected main change has no automatic release category",
     );
     kind = "public-feature";

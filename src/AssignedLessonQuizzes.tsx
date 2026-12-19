@@ -33,10 +33,14 @@ export function AssignedLessonQuizzes({
   drills: Drill[];
   progress: boolean;
 }) {
+  const [recordingSource, setRecordingSource] = useState(() => ({ client, athlete }));
   const [recording, setRecording] = useState(false);
+  if (recordingSource.client !== client || recordingSource.athlete !== athlete) {
+    setRecordingSource({ client, athlete });
+    setRecording(false);
+  }
   useEffect(() => {
     let active = true;
-    setRecording(false);
     void client
       .rpc("athlete_has_recording", { athlete })
       .then(({ data, error }) => {

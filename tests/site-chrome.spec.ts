@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { disableBackend } from "./backendFixture";
-import { fixture, state, accountId, staffId } from "./workoutFixture";
+import { fixture, state, accountId, staffId, uid } from "./workoutFixture";
 
 test("public header prioritizes interest and keeps member login without a universal status strip", async ({
   page,
@@ -53,12 +53,21 @@ for (const role of [
     page,
     context,
   }, info) => {
+    const backend = state();
+    if (role === "parent")
+      backend.profiles.push({
+        ...backend.profiles[0],
+        id: uid(82),
+        owner_id: uid(83),
+        nickname: "Other fictional household",
+      });
     await fixture(
       context,
-      state(),
+      backend,
       role,
       ["parent", "athlete"].includes(role) ? accountId : staffId,
       true,
+      role === "parent",
     );
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto("./#home");
@@ -96,15 +105,26 @@ for (const role of [
         .click();
     await expect(page).toHaveURL(/#workspace$/);
     const titles = {
-      owner: "Athletes.",
+      owner: "Owner dashboard",
       manager: "Athletes.",
       coach: "Your athletes.",
-      parent: "Today’s training.",
+      parent: "Athlete progress",
       athlete: "Today’s training.",
     };
     await expect(
-      page.getByRole("heading", { name: titles[role], level: 1 }),
+      page.getByRole("heading", { name: titles[role], level: 1, exact: true }),
     ).toBeVisible();
+    if (role === "owner") {
+      await expect(page.getByText(/production migration and rollout switch are not enabled/)).toBeVisible();
+      await expect(page.getByRole("region", { name: "Staff delivery settings" })).toHaveCount(0);
+    }
+    if (role === "parent") {
+      const week = page.getByRole("region", { name: "Week 1", exact: true });
+      await expect(week.getByText("Fictional progress lesson", { exact: true })).toBeVisible();
+      await expect(week.getByText(/Best grade 88%/)).toBeVisible();
+      await expect(page.getByText("Progress could not be loaded.")).toHaveCount(0);
+      await expect(page.getByText("Other fictional household", { exact: true })).toHaveCount(0);
+    }
     await page.goto("./#account");
     await page.getByRole("button", { name: /^Sign out/ }).click();
     await expect(

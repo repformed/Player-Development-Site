@@ -59,9 +59,10 @@ export async function fixture(
   tracking = false,
   actorId = userId,
   reviewClock: () => number = Date.now,
+  household?: { rows: Review[]; workouts: Record<string, unknown>[] },
 ) {
   const paused = practiceResumeFixture();
-  const rows: Review[] = [];
+  const rows: Review[] = household?.rows ?? [];
   const counts = {
     uploads: 0,
     finishes: 0,
@@ -72,6 +73,8 @@ export async function fixture(
   };
   let uploaded = false;
   let accessEnabled = true;
+  let adultOnly = false;
+  let requestDenied = false;
   let failManage = false;
   const services: ReviewService[] = [];
   const serviceCounts = { requests: 0, cancels: 0, manages: 0, starts: 0 };
@@ -117,7 +120,7 @@ export async function fixture(
         s.state = row.status as ReviewService["state"];
     }
   }
-  const workouts: Record<string, unknown>[] = [];
+  const workouts: Record<string, unknown>[] = household?.workouts ?? [];
   const resources = Array.from({ length: drillCount }, (_, n) =>
     n === 0
       ? resource
@@ -208,10 +211,10 @@ export async function fixture(
           version: 1,
         },
       ]);
-    const resume = paused.handle(p, body, userId);
+    const resume = paused.handle(p, body, household ? actorId : userId);
     if (resume) return json(resume.data, resume.status);
     if (p.endsWith("/rpc/athlete_account_context"))
-      return json({ guardian_managed: false, linked_profile_id: null });
+      return json({ guardian_managed: !!household && role === "athlete", linked_profile_id: household && role === "athlete" ? playerId : null });
     if (
       p.endsWith("/rpc/athlete_training_plan") ||
       p.endsWith("/training_resources") ||
@@ -220,21 +223,37 @@ export async function fixture(
       return json(resources);
     if (p.endsWith("/rpc/family_profile_state"))
       return json({
-        guardian_managed: false,
-        is_family: role === "parent",
+        guardian_managed: !!household && role === "athlete",
+        is_family: role === "parent" || (!!household && role === "athlete"),
         is_parent: role === "parent",
         can_record: true,
-        self_recording_allowed: false,
+        self_recording_allowed: !!household && role === "athlete",
         permission_version: 0,
         has_link: false,
         child_access_ready: true,
         workouts,
       });
+    if (p.endsWith("/rpc/athlete_has_recording"))
+      return json(body.athlete === playerId && actorId === userId && (role === "athlete" || (role === "parent" && !!household && accessEnabled)));
+    if (household && p.endsWith("/rpc/parent_iq_calendar"))
+      return json({monday: new Date().toISOString().slice(0, 10), week: 1, lessons: [{id: drillId, title: "Fictional Football IQ lesson", n: 1, watched: true, best: 100, attempts: []}]});
+    if (household && p.endsWith("/rpc/package_iq_lessons")) return json(resources.slice(0, 1));
+    if (household && p.endsWith("/rpc/family_progress_package")) return json("Elite");
+    if (household && p.endsWith("/rpc/can_submit_athlete_video")) return json(role === "parent" && accessEnabled);
+    if (household && p.endsWith("/rpc/showcase_week_one")) return json([]);
+    if (household && p.endsWith("/rpc/family_completed_activity"))
+      return json(workouts.filter((w) => w.profile_id === body.athlete).map((w) => ({date: w.created_at, title: w.titles instanceof Array ? w.titles.join(" + ") : "", kind: "Practice"})));
+    if (household && p.endsWith("/athlete_workouts"))
+      return json(workouts.filter((w) => url.searchParams.get("profile_id") === "eq." + w.profile_id));
+    if (p.endsWith("/rpc/package_iq_lessons") || p.endsWith("/rpc/athlete_iq_progress"))
+      return json([]);
+    if (p.endsWith("/rpc/profile_lesson_quizzes"))
+      return json(body.athlete === playerId && actorId === userId ? [{ resource_id: drillId }] : []);
     if (p.endsWith("/rpc/athlete_video_state")) {
       syncServices();
       return json({
         can_submit: accessEnabled,
-        adult_only: false,
+        adult_only: adultOnly,
         reviews: rows,
         service_tracking: tracking,
         services,
@@ -242,6 +261,8 @@ export async function fixture(
     }
     if (p.endsWith("/rpc/request_drill_review")) {
       serviceCounts.requests++;
+      if (requestDenied || adultOnly)
+        return json({message:"This adult pilot request is unavailable"}, 403);
       let row = services.find((s) => s.state === "requested");
       if (!row) {
         row = {
@@ -299,6 +320,8 @@ export async function fixture(
     }
     if (p.endsWith("/rpc/report_athlete_workout")) {
       counts.reports++;
+      if (household && (role !== "athlete" || body.target_profile !== playerId))
+        return json({ message: "Only the linked athlete may report their workout" }, 403);
       const existing = workouts.find(
         (workout) => workout.id === body.workout_id,
       );
@@ -311,24 +334,36 @@ export async function fixture(
       const w = {
         id: body.workout_id,
         profile_id: playerId,
-        reported_by: userId,
+        reported_by: household ? actorId : userId,
         drill_ids: requested.map((resource) => resource!.id),
         titles: requested.map((resource) => resource!.content.title),
         minutes: requested.reduce(
           (sum, resource) => sum + resource!.content.minutes,
           0,
         ),
-        status: role === "parent" ? "approved" : "self_reported",
+        status: role === "parent" ? "approved" : household ? "pending_parent" : "self_reported",
         created_at: new Date().toISOString(),
         reviewed_by: role === "parent" ? actorId : null,
         reviewed_at: role === "parent" ? new Date().toISOString() : null,
         version: 1,
       };
       workouts.push(w);
-      paused.complete(userId, w.profile_id, w.id);
+      paused.complete(household ? actorId : userId, w.profile_id, w.id);
       return json(w);
     }
+    if (p.endsWith("/rpc/review_athlete_workout")) {
+      const row = workouts.find(v => v.id === body.workout_id && v.profile_id === playerId);
+      if (role !== "parent" || actorId !== userId || !row ||
+         row.status !== "pending_parent" || row.version !== body.expected_version ||
+         body.decision !== "approved") return json({ message: "Guardian approval not allowed" }, 403);
+      row.status = "approved";
+      row.reviewed_by = actorId;
+      row.reviewed_at = new Date().toISOString();
+      row.version = Number(row.version) + 1;
+      return json(null);
+    }
     if (p.endsWith("/rpc/begin_athlete_video")) {
+      if (household && role !== "parent") return json({ message: "Guardian upload only in this fixture" }, 403);
       let row = rows.find((v) => v.id === body.review_id);
       if (!row) {
         row = {
@@ -441,6 +476,8 @@ export async function fixture(
     counts,
     services,
     serviceCounts,
+    setAdultOnly: (restricted: boolean) => { adultOnly = restricted; },
+    setRequestDenied: () => { requestDenied = true; },
     setAccess: (enabled: boolean) => {
       accessEnabled = enabled;
     },

@@ -21,6 +21,7 @@ import {
   sameSourceAuthorization,
 } from "./pages-public-evidence.mjs";
 import {
+  publicChange,
   routedScope,
   routeAuthorization,
   revalidateAuthorization,
@@ -41,7 +42,7 @@ import {
 } from "./pages-public-artifact.mjs";
 import { completeCaseEvidence } from "./pages-public-cases.mjs";
 import { unchangedRuntimeOutput } from "./pages-protected-preparation.mjs";
-import { publicPath, treeInventory } from "./pages-public-inputs.mjs";
+import { treeInventory } from "./pages-public-inputs.mjs";
 import { readerDocuments } from "./pages-protected-scope.mjs";
 const repo = "/repos/repformed/Player-Development-Site";
 const project =
@@ -231,7 +232,7 @@ export async function baselineChain(source, route, identity, read, graph) {
           readerDocuments.has(x.path) ||
           (route.kind === "development-dependencies"
             ? ["package.json", "package-lock.json"].includes(x.path)
-            : publicPath(x.path)),
+            : publicChange(x)),
       ),
       "Unpublished protected/mixed changes cannot inherit deployment authority",
     );
@@ -549,6 +550,7 @@ async function main() {
     command === "preview" || command === "promote",
     "Unknown routed release operation",
   );
+  await ordinaryCI(env.GITHUB_SHA, gh(env), { wait: true, attempts: 16 });
   await routedProviderOperation(
     command,
     source,

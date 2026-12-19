@@ -18,7 +18,24 @@
   display: flex; align-items: start; justify-content: space-between;
   gap: .5em; font-size: clamp(1.65rem, 2.8vw, 2.1rem);
 }
-.guide-library-list h2 span { color: var(--gold); }
+.guide-library-list h2 span {
+  flex: 0 0 .5em;
+  height: .5em;
+  margin: .2em .1em 0 0;
+  border-top: 2px solid var(--gold);
+  border-right: 2px solid var(--gold);
+  position: relative;
+}
+.guide-library-list h2 span::after {
+  content: "";
+  position: absolute;
+  top: -1px;
+  right: -1px;
+  width: 140%;
+  border-top: 2px solid var(--gold);
+  transform: rotate(-45deg);
+  transform-origin: right center;
+}
 .guide-library-list p { margin: 0; }
 .guide-library-demo { border-bottom: 1px solid var(--line); padding: 0 0 2.2rem; }
 @media (max-width: 760px) {

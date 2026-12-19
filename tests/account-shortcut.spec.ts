@@ -113,6 +113,6 @@ for (const app of [false, true]) {
         .locator("header")
         .getByRole("link", { name: "Account settings", exact: true }),
     ).toHaveCount(0);
-    await expect(page.getByLabel("Account email")).toBeVisible();
+    await expect(page.getByLabel("Email or athlete username", { exact: true })).toBeVisible();
   });
 }

@@ -10,6 +10,7 @@ test("one three-clip review survives partial upload and refresh, starts one dead
   const state = groupedState();
   await groupedFixture(context, state);
   await page.goto("./?source=app#workspace");
+  await page.getByText("Upload recording", { exact: true }).click();
   await page
     .getByRole("button", { name: "Prepare a review", exact: true })
     .click();
@@ -35,6 +36,7 @@ test("one three-clip review survives partial upload and refresh, starts one dead
   expect([...state.groups.values()][0].due_at).toBeNull();
   expect(state.counts.submits).toBe(0);
   await page.reload();
+  await page.getByText("Upload recording", { exact: true }).click();
   await page
     .getByRole("button", { name: "Open grouped review", exact: true })
     .click();
@@ -95,6 +97,7 @@ test("one three-clip review survives partial upload and refresh, starts one dead
   expect(state.counts.feedback).toBe(1);
   expect([...state.groups.values()][0].due_at).toBe(deadline);
   await page.reload();
+  await page.getByText("Upload recording", { exact: true }).click();
   await expect(
     page.getByText(
       "Fictional response: reset your markers and use controlled steps.",
@@ -138,6 +141,7 @@ test("canceled selection creates no service; group deletion is explicit and stor
   state.failCreateResponse = true;
   await groupedFixture(context, state);
   await page.goto("./?source=app#workspace");
+  await page.getByText("Upload recording", { exact: true }).click();
   await page
     .getByRole("button", { name: "Prepare a review", exact: true })
     .click();

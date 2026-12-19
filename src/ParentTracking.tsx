@@ -1,7 +1,7 @@
 import {LessonHelp,ProgressHelp} from "./AskRepformed";
 import { FamilyPracticeClip } from "./FamilyPracticeClip";
 import { WeekOnePractice, type WeekOneItem } from "./WeekOnePractice";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { PrivatePlayer } from "./accounts";
 import type { Drill } from "./model";
@@ -244,11 +244,15 @@ function LocalRecording({ save }: { save: (id: string) => Promise<void> }) {
   const [recordId, setRecordId] = useState("");
   const [note, setNote] = useState("");
   const [clip, setClip] = useState<File | null>(null);
-  const [url, setUrl] = useState("");
+  const preview = useRef<HTMLVideoElement>(null);
+  const deviceDownload = useRef<HTMLAnchorElement>(null);
   useEffect(() => {
-    if (!clip) return;
+    const video = preview.current;
+    const download = deviceDownload.current;
+    if (!clip || !video || !download) return;
     const value = URL.createObjectURL(clip);
-    setUrl(value);
+    video.src = value;
+    download.href = value;
     return () => URL.revokeObjectURL(value);
   }, [clip]);
   return (
@@ -270,12 +274,12 @@ function LocalRecording({ save }: { save: (id: string) => Promise<void> }) {
           }}
         />
       </label>
-      {clip && url && (
+      {clip && (
         <div>
-          <video style={{ maxWidth: "100%" }} src={url} controls playsInline />
+          <video ref={preview} style={{ maxWidth: "100%" }} controls playsInline />
           <a
             className="text-button"
-            href={url}
+            ref={deviceDownload}
             download={clip.name}
             onClick={() => {
               void save(recordId)
@@ -315,8 +319,10 @@ export function ParentTracking({
   const [opened, setOpened] = useState("");
   useEffect(() => {
     let active = true;
+    let request = 0;
     const athlete = player.id;
     async function refresh() {
+      const current = ++request;
       try {
         const [
           report,
@@ -345,7 +351,7 @@ export function ParentTracking({
         ]);
         if (workouts.error || completed.error || report.error || !report.data)
           throw Error();
-        if (active) {
+        if (active && current === request) {
           setReports(workouts.data || []);
           setActivity([...(completed.data || []), ...(practice.data || []).filter((i: WeekOneItem)=>i.finished_at).map((i: WeekOneItem)=>({date:i.finished_at!,title:i.title,kind:i.kind}))]);
           setWeekOne(practice.data || []);
@@ -358,7 +364,7 @@ export function ParentTracking({
           setFailed(false);
         }
       } catch {
-        if (active) setFailed(true);
+        if (active && current === request) setFailed(true);
       }
     }
     void refresh();
@@ -368,7 +374,22 @@ export function ParentTracking({
       window.removeEventListener("focus", refresh);
     };
   }, [client, player.id, revision]);
-  if (failed) return <p role="alert">Progress could not be loaded.</p>;
+  if (failed)
+    return (
+      <section className="panel" aria-label="Progress recovery">
+        <p role="alert">Progress could not be loaded.</p>
+        <button
+          className="button secondary"
+          onClick={() => {
+            setFailed(false);
+            setCalendar(null);
+            refreshActivity((value) => value + 1);
+          }}
+        >
+          Retry progress
+        </button>
+      </section>
+    );
   if (!calendar) return <p role="status">Loading progress…</p>;
   const weeks = Array.from(
     new Set([

@@ -22,7 +22,7 @@ test("one login surface supports recovery, verification and password visibility 
   await expect(
     page.getByRole("heading", { level: 1, name: "Welcome back." }),
   ).toBeVisible();
-  await page.getByLabel("Account email").fill("fictional-adult@example.test");
+  await page.getByLabel("Email or athlete username", { exact: true }).fill("fictional-adult@example.test");
   await page.getByLabel("Password", { exact: true }).fill("ExamplePass1!");
   await page
     .getByRole("button", { name: "Show password", exact: true })
@@ -80,16 +80,16 @@ for (const role of ["owner", "manager", "coach"] as const) {
     await page.goto("./#workspace");
     const nav = page.getByRole("navigation", { name: "Workspace navigation" });
     await expect(
-      nav.getByRole("link", { name: "Athletes", exact: true }),
+      nav.getByRole("link", { name: role === "owner" ? "Dashboard" : "Athletes", exact: true }),
     ).toHaveAttribute("aria-current", "page");
     await expect(
       page.getByRole("heading", {
         level: 1,
-        name: role === "coach" ? "Your athletes." : "Athletes.",
+        name: role === "owner" ? "Owner dashboard" : role === "coach" ? "Your athletes." : "Athletes.",
       }),
     ).toBeVisible();
     await expect(nav.getByRole("link")).toHaveText([
-      "Athletes",
+      role === "owner" ? "Dashboard" : "Athletes",
       "Training",
       "Staff & settings",
     ]);
@@ -156,7 +156,7 @@ test("Owner access directory is absent in settings and protected self access sta
     .getByRole("link", { name: "Manage team access", exact: true })
     .click();
   await expect(
-    page.getByRole("heading", { name: "Staff & settings." }),
+    page.getByRole("heading", { name: "Staff & settings", exact: true }),
   ).toBeVisible();
   await expect(
     page.getByLabel("Account level for fictional-staff@example.test"),
@@ -229,16 +229,19 @@ test("parent training, family profiles and credentials have separate screens wit
   await fixture(context, state(), "parent");
   await page.goto("./#workspace");
   await expect(
-    page.getByRole("heading", { level: 1, name: "Today’s training." }),
+    page.getByRole("heading", { level: 1, name: "Athlete progress" }),
   ).toBeVisible();
   await expect(
     page.getByRole("button", { name: /Delete Fictional/ }),
   ).toHaveCount(0);
   const nav = page.getByRole("navigation", { name: "Workspace navigation" });
-  await nav.getByRole("link", { name: "Family profiles", exact: true }).click();
+  await nav.getByRole("link", { name: "Family controls", exact: true }).click();
   await expect(
-    page.getByRole("heading", { level: 1, name: "Your family profiles." }),
+    page.getByRole("heading", { level: 1, name: "Family controls" }),
   ).toBeVisible();
+  await page.locator("summary").filter({ has: page.getByText("Fictional Pilot", { exact: true }) }).click();
+  await page.getByRole("link", { name: "Open Fictional Pilot profile", exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Fictional Pilot", exact: true })).toBeVisible();
   const edit = page.getByRole("button", { name: /^Edit Fictional/ }).first();
   await edit.click();
   await expect(page.getByLabel("Player nickname")).toBeVisible();
@@ -250,7 +253,7 @@ test("parent training, family profiles and credentials have separate screens wit
     page.getByText("Discarded fictional edit", { exact: true }),
   ).toHaveCount(0);
   const training = page
-    .getByRole("button", { name: "Workouts & permissions", exact: true })
+    .getByRole("button", { name: "Athlete permissions", exact: true })
     .first();
   await training.click();
   const detail = page.getByRole("region", {
@@ -260,7 +263,7 @@ test("parent training, family profiles and credentials have separate screens wit
   await page.goBack();
   await expect(detail).toHaveCount(0);
   await expect(training).toBeFocused();
-  await nav.getByRole("link", { name: "Account", exact: true }).click();
+  await page.getByRole("link", { name: "Account settings", exact: true }).click();
   await expect(
     page.getByRole("heading", { name: "Account settings.", exact: true }),
   ).toBeVisible();
@@ -276,7 +279,7 @@ test("parent training, family profiles and credentials have separate screens wit
   });
   await page.goBack();
   await expect(
-    page.getByRole("heading", { name: "Your family profiles." }),
+    page.getByRole("heading", { name: "Fictional Pilot", level: 1, exact: true }),
   ).toBeVisible();
 });
 test("public homepage retains its existing header, hero and footer", async ({
