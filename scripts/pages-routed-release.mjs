@@ -21,12 +21,12 @@ import {
   sameSourceAuthorization,
 } from "./pages-public-evidence.mjs";
 import {
+  publicChange,
   routedScope,
   routeAuthorization,
   revalidateAuthorization,
   validateUncredentialedRoute,
   changedPaths,
-  operationalBootstrapBase,
   docsContinuity,
 } from "./pages-release-routing.mjs";
 import {
@@ -42,7 +42,7 @@ import {
 } from "./pages-public-artifact.mjs";
 import { completeCaseEvidence } from "./pages-public-cases.mjs";
 import { unchangedRuntimeOutput } from "./pages-protected-preparation.mjs";
-import { publicPath, treeInventory } from "./pages-public-inputs.mjs";
+import { treeInventory } from "./pages-public-inputs.mjs";
 import { readerDocuments } from "./pages-protected-scope.mjs";
 const repo = "/repos/repformed/Player-Development-Site";
 const project =
@@ -223,44 +223,7 @@ async function comparison(
     "Dependency producer/deployment/artifact changed",
   );
 }
-// One reviewed maintenance merge separates this bootstrap from Cloudflare.
-// Do not infer maintenance permission for any other source, file or deployment.
-const priorProduction = "ac4ca653e3eff0b09baf36b17a3464710ffe9661";
-const maintenanceHead = "1ad38fddb65de5248c43d546a3419af32f41970f";
-const maintenanceTree = "762eb10618869c8db26223c806608a5c21ba6368";
-export function maintenanceBoundary(identity, changes) {
-  must(identity.sourceSha === priorProduction &&
-    identity.deploymentId === "2081dc57-4fd2-4b94-942a-aa84efbee48a",
-    "Exact reconciled maintenance production required");
-  const controls = [
-    ".github/workflows/repformed-auto-pages.yml",
-    "scripts/pages-release-routing.mjs",
-    "scripts/pages-routed-release.mjs",
-    "scripts/tests/pages-maintenance-boundary.test.mjs",
-  ];
-  must(changes.length === controls.length &&
-    controls.every(path => changes.some(c => c.path === path && c.after)),
-    "Maintenance bootstrap may only install its reviewed controller");
-}
-async function maintenanceChain(source, route, identity, read, graph) {
-  maintenanceBoundary(identity, changedPaths(source, route.baselineSha, route.sourceSha));
-  const parents = git(source, ["show", "-s", "--format=%P", route.baselineSha]);
-  must(parents === priorProduction + " " + maintenanceHead &&
-    git(source, ["rev-parse", route.baselineSha + "^{tree}"]) === maintenanceTree,
-    "Unexpected maintenance ancestry or tree");
-  const { authorization } = await routeAuthorization(source, {
-    kind: "controller-bootstrap", sourceSha: route.baselineSha,
-    sourceTree: maintenanceTree, baselineSha: priorProduction,
-    parents: parents.split(" "),
-  }, read, graph);
-  must(authorization.prNumber === 65 && authorization.reviewedHead === maintenanceHead,
-    "Separate maintenance review required");
-  await ordinaryCI(route.baselineSha, read);
-  return [{ sourceSha: route.baselineSha, baselineSha: priorProduction, authorization }];
-}
 export async function baselineChain(source, route, identity, read, graph) {
-  if (route.kind === "controller-bootstrap" && route.baselineSha === operationalBootstrapBase)
-    return maintenanceChain(source, route, identity, read, graph);
   const cumulative = changedPaths(source, identity.sourceSha, route.sourceSha);
   if (route.kind !== "controller-bootstrap")
     must(
@@ -269,7 +232,7 @@ export async function baselineChain(source, route, identity, read, graph) {
           readerDocuments.has(x.path) ||
           (route.kind === "development-dependencies"
             ? ["package.json", "package-lock.json"].includes(x.path)
-            : publicPath(x.path)),
+            : publicChange(x)),
       ),
       "Unpublished protected/mixed changes cannot inherit deployment authority",
     );
