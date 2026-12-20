@@ -610,6 +610,10 @@
     right: calc(25% - 360px);
     object-position: center 77%;
   }
+  .experience .home-package-journey .hero h1 {
+    max-width: 61vw;
+    font-size: min(11vw, 58px);
+  }
 }
 @media (min-width: 701px) and (max-width: 820px) {
   .experience .home-package-journey .hero-description {
