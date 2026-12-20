@@ -13,7 +13,10 @@ test("The football portrait stays in frame alongside the playing clip", async ({
   await expect(video).toHaveClass(/is-playing/);
   await still.evaluate((photo: HTMLImageElement) => photo.decode());
   for (const width of [320, 390, 700, 701, 820, 1366]) {
-    await page.setViewportSize({ width, height: width === 320 ? 568 : 768 });
+    await page.setViewportSize({
+      width,
+      height: width === 320 ? 568 : width === 700 ? 390 : 768,
+    });
     await expect(video).toHaveCSS("mask-image", /linear-gradient/);
     const helmet = await still.evaluate((photo: HTMLImageElement) => {
       const { width, height } = photo.getBoundingClientRect();
