@@ -1,0 +1,44 @@
+--- a/backend/functions/athlete-test-checkout/index.ts
++++ b/backend/functions/athlete-test-checkout/index.ts
+@@ -8,6 +8,9 @@
+   Elite: [6999, 69900],
+ };
++// Staging only. Never derive either URL from request headers or profile data.
++const site = "https://repformed-v2-stage-20261216.pages.dev";
++const stagingDatabase = "https://yerzoxhajfxwxtjmoisy.supabase.co";
+ const headers = {
+-  "Access-Control-Allow-Origin": "https://repformed.com",
++  "Access-Control-Allow-Origin": site,
+   "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",
+   "Access-Control-Allow-Methods": "POST, OPTIONS",
+@@ -17,7 +20,10 @@
+ 
+ Deno.serve(async req => {
++  if (req.headers.get("Origin") !== site) return reply(403,{error:"Private staging only."});
++  if (Deno.env.get("SUPABASE_URL") !== stagingDatabase)
++    return reply(503,{error:"Fictional staging is required."});
+   if (req.method === "OPTIONS") return new Response(null,{headers});
+   if (req.method !== "POST") return reply(405,{error:"Use POST."});
+-  const db = createClient(Deno.env.get("SUPABASE_URL")!,Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
++  const db = createClient(stagingDatabase,Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+   const token = req.headers.get("Authorization")?.replace(/^Bearer /i,"");
+   if (!token) return reply(401,{error:"Sign in first."});
+@@ -34,5 +40,8 @@
+     if (!/^(sk|rk)_test_/.test(key)) return reply(503,{error:"Sandbox checkout is awaiting configuration."});
+     const stripe = new Stripe(key);
+-    const origin = "https://repformed.com/";
++    // Returning to the app never establishes subscription or payment status.
++    const destination = new URL("/", site);
++    destination.searchParams.set("athleteProfile", profile);
++    destination.hash = "profiles";
+     const amount = catalog[plan as keyof typeof catalog][interval === "year" ? 1 : 0];
+     const metadata = {profile, parent:user.id, plan, interval, source:"repformed_family_sandbox"};
+@@ -41,6 +50,6 @@
+       client_reference_id:profile, metadata, subscription_data:{metadata},
+       line_items:[{quantity:1,price_data:{currency:"usd",unit_amount:amount,recurring:{interval},product_data:{name:"Repformed " + plan}}}],
+-      success_url:origin+"?athleteProfile="+profile+"#profiles",
+-      cancel_url:origin+"?athleteProfile="+profile+"#profiles",
++      success_url:destination.href,
++      cancel_url:destination.href,
+     },{idempotencyKey:"rf-family-"+profile+"-"+plan+"-"+interval+"-"+Math.floor(Date.now()/86400000)});
+     if (session.livemode || !session.url) throw new Error("Invalid checkout mode");
