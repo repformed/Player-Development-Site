@@ -1,3 +1,4 @@
+import { FootballPhoto } from "./publicFeatures/FootballPhoto";
 import { lazy, Suspense, useState } from "react";
 import {
   ArrowRight,
@@ -158,8 +159,8 @@ export function Home() {
           </div>
           <div className="path-grid">
             <article className="path-card path-family">
-              <img
-                src={`${media}family-football.jpg`}
+              <FootballPhoto
+                photo="family"
                 alt=""
                 loading="lazy"
                 width={1440}
@@ -183,8 +184,8 @@ export function Home() {
               </div>
             </article>
             <article className="path-card path-solo">
-              <img
-                src={`${media}solo-football.jpg`}
+              <FootballPhoto
+                photo="solo"
                 alt=""
                 loading="lazy"
                 width={1440}
