@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { Tag } from "./components";
 import "./learningExample.css";
 type Step = "closed" | "lesson" | "question" | "week";
@@ -10,24 +10,37 @@ export function LearningExample({ onPractice }: { onPractice: () => void }) {
   const opener = useRef<HTMLButtonElement>(null);
   const title = useRef<HTMLHeadingElement>(null);
   const correct = checked && answer === "movement";
+  // A direct link can leave the old static #demo anchor scrolled into view.
+  // Reset only on initial entry, never when closing the lesson for practice.
+  useLayoutEffect(() => {
+    if (location.hash === "#demo" && window.scrollY > 0) {
+      window.scrollTo({ top: 0, behavior: "instant" });
+    }
+  }, []);
+  const restoreOpener = useRef(false);
+  useLayoutEffect(() => {
+    if (step === "closed" && !restoreOpener.current) return;
+    const target = step === "closed" ? opener.current : title.current;
+    restoreOpener.current = false;
+    target?.focus({ preventScroll: true });
+    target?.scrollIntoView({ block: "start", behavior: "instant" });
+  }, [step]);
   function move(next: Step) {
     setStep(next);
-    requestAnimationFrame(() => title.current?.focus());
   }
   function reset() {
     setAnswer("");
     setChecked(false);
+    restoreOpener.current = true;
     setStep("closed");
-    requestAnimationFrame(() => opener.current?.focus());
   }
   return (
     <section className="learning-example" aria-label="Lesson and quiz example">
       <Tag>LESSON → QUIZ → WEEKLY PLAN</Tag>
-      <h2>See how a learning week could work.</h2>
+      <h2>Read a play diagram’s key.</h2>
       <p>
-        Text-only preview of the proposed learning journey. Membership videos
-        and public enrollment are not available. This example creates no real
-        score, learner progress, account or purchase.
+        No account needed. Your quiz answers stay on this page.
+        Membership videos and public enrollment are not available.
       </p>
       {step === "closed" ? (
         <button ref={opener} className="button" onClick={() => move("lesson")}>
@@ -67,9 +80,8 @@ export function LearningExample({ onPractice }: { onPractice: () => void }) {
                   the result of a play.
                 </p>
                 <p>
-                  This is an illustrative reading example, pending coach
-                  review—not a training instruction. No physical activity is
-                  needed.
+                  This reading example is pending coach review. No physical
+                  activity is needed.
                 </p>
                 <button className="button" onClick={() => move("question")}>
                   Try the sample question
@@ -124,7 +136,7 @@ export function LearningExample({ onPractice }: { onPractice: () => void }) {
                   </button>
                 </div>
                 {checked && (
-                  <p role="status">
+                  <p role="status" className="learning-feedback">
                     {correct
                       ? "That matches this example: the arrow shows planned movement."
                       : "The example’s key says planned movement. Read it again or choose another answer."}
@@ -154,18 +166,20 @@ export function LearningExample({ onPractice }: { onPractice: () => void }) {
                     illustration.
                   </li>
                   <li>
-                    Lesson two → its lesson quiz. This is a planned slot; no
+                    Lesson two → its lesson quiz. This is a preview, so no
                     second lesson is supplied here.
                   </li>
                   <li>
-                    Drill-including plans add practice alongside the IQ
-                    learning. You can explore the separate fictional practice
+                    Higher tiers add practice alongside the lessons. You can explore the separate fictional practice
                     controls below.
                   </li>
                 </ol>
                 <p>
                   New lessons are planned to open Mondays at 12:00 a.m.
-                  Central Time. This example does not schedule or deliver
+                  Central Time. Both lessons open together. The next week
+                  requires at least 80% on each quiz and the next Monday
+                  opening. A lower retake keeps your best score.
+                  This example does not schedule or deliver
                   anything.
                 </p>
                 <div className="actions">
