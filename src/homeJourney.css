@@ -461,7 +461,7 @@
   text-underline-offset: 4px;
 }
 .experience .home-package-journey .hero .training-film-shade {
-  background-color: rgba(10, 10, 10, 0.28);
+  background-color: rgba(10, 10, 10, 0.6);
 }
 @media (max-width: 700px) {
   .experience .home-package-journey .hero {
@@ -516,11 +516,6 @@
 .home-package-journey .training-principles > * {
   min-width: 0;
   overflow-wrap: anywhere;
-}
-@media (max-width: 1024px) {
-  .experience .home-package-journey .hero .training-film-shade {
-    background-color: rgba(10, 10, 10, 0.6);
-  }
 }
 @media (max-width: 700px) {
   .website-layout:not(.is-private):has(.home-package-journey) .header-inner .brand {
