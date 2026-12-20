@@ -32,8 +32,8 @@ export function Home() {
             <span className="electric-text">for every position.</span>
           </h1>
           <p className="hero-description">
-            Learn football IQ and how each position fits the play. Try a free sample,
-            then compare planned packages for guided practice and coach feedback.
+            See how your position fits the play. Parents and adult athletes
+            can try a free Football IQ lesson and quiz. No account needed.
           </p>
           <p className="home-availability">
             Memberships are coming soon. You can compare packages now.
@@ -44,6 +44,7 @@ export function Home() {
             </a>
           </div>
           <div className="hero-how-link">
+            <a className="text-button" href="/learn/">Browse free guides</a>
             <a className="text-button" href="#membership">Compare packages</a>
           </div>
         </div>
@@ -67,10 +68,6 @@ export function Home() {
             )}
           </button>
         )}
-        <div className="hero-edition" aria-hidden="true">
-          <span>REPFORMED</span>
-          <span>THE WORK STARTS HERE / 01</span>
-        </div>
       </section>
 
       <div className="training-principles" aria-label="The training approach">

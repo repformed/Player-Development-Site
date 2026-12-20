@@ -76,7 +76,8 @@ export function Membership({
         aria-label="Current availability"
       >
         <strong>Memberships are coming soon.</strong>
-        <p>Prices are in US dollars per athlete. Select a package to express interest. Signing up for updates is free.</p>
+        <p>Try the <a href="#demo">free lesson and quiz</a> now. Prices are in US dollars per athlete. Expressing interest is free.
+          It does not enroll you or take payment.</p>
         <p><a href="/service-policies/">Read the planned cancellation, refund, review and retention policies</a>.</p>
         <button className="text-button" onClick={focusInterest}>
           Share your interest <ArrowRight size={17} />

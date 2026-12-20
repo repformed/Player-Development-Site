@@ -609,3 +609,9 @@
 .experience .proposed-memberships { overflow-wrap: anywhere; }
 .experience .interest-form fieldset,
 .experience .interest-form label { grid-template-columns: minmax(0, 1fr); }
+
+.proposed-memberships .package-interest .tag {
+  white-space: normal;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}

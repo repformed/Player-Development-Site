@@ -85,3 +85,71 @@
     white-space: normal;
   }
 }
+
+/* Keep the new step and the practice handoff below the sticky navigation. */
+.customer-demo :is(#demo-setup-label, .family-view-tabs button),
+.learning-example :is(h3, button, input) {
+  scroll-margin-block-start: calc(116px + env(safe-area-inset-top, 0px));
+  scroll-margin-block-end: 16px;
+}
+.customer-demo #demo-setup-label:focus {
+  outline: 2px solid #d4b16a;
+  outline-offset: 5px;
+}
+.learning-example > p {
+  margin-block: 0.65rem 1rem;
+}
+.learning-example .learning-feedback {
+  border-inline-start: 3px solid #e0bb6b;
+  padding: 0.75rem 1rem;
+  margin-block: 1rem;
+  background: #303026;
+  color: #fff9ed;
+}
+@media (max-width: 600px) {
+  .learning-example-steps li:not([aria-current]) {
+    display: none;
+  }
+  .learning-example-steps span {
+    display: inline;
+    margin-right: 0.5em;
+  }
+  .learning-example .actions {
+    gap: 0.75rem;
+  }
+  .learning-example .button {
+    width: 100%;
+  }
+}
+@media (max-width: 600px) {
+  .customer-demo.page {
+    padding-top: 1rem;
+  }
+  .customer-demo .member-heading {
+    margin-block: 1rem;
+  }
+  .customer-demo .member-heading > .tag,
+  .customer-demo .learning-example > .tag {
+    display: none;
+  }
+  .customer-demo .member-heading h1 {
+    font-size: 2rem;
+    margin-bottom: 0.5rem;
+  }
+  .customer-demo .member-heading p,
+  .customer-demo .learning-example > p {
+    font-size: 0.9375rem;
+    line-height: 1.5;
+  }
+  .customer-demo .learning-example {
+    margin-block: 1rem;
+  }
+}
+@media (max-width: 360px) {
+  .customer-demo .member-heading > p {
+    display: none;
+  }
+  .customer-demo .member-heading h1 {
+    font-size: 1.75rem;
+  }
+}

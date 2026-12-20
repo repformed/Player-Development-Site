@@ -1,7 +1,7 @@
 /* Scoped public homepage: one shared package story, no private-workspace restyle. */
 .experience .home-package-journey .hero h1 {
-  font-size: clamp(80px, 8.7vw, 124px);
-  max-width: 840px;
+  font-size: clamp(58px, 7vw, 104px);
+  max-width: 100%;
   line-height: 0.9;
 }
 .home-package-journey .hero-how-link {
@@ -453,4 +453,103 @@
 }
 .skip-to-content:focus {
   transform: none;
+}
+
+.experience .home-package-journey .hero-how-link .text-button {
+  font-size: 0.875rem;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.experience .home-package-journey .hero .training-film-shade {
+  background-color: rgba(10, 10, 10, 0.6);
+}
+@media (max-width: 700px) {
+  .experience .home-package-journey .hero {
+    height: auto;
+    min-height: 0;
+  }
+  .experience .home-package-journey .hero-copy {
+    height: auto;
+    min-height: min(720px, calc(100svh - 80px));
+    padding: 42px 22px 60px;
+  }
+  .experience .home-package-journey .hero .sport-tag {
+    margin-bottom: 16px;
+  }
+  .experience .home-package-journey .hero .hero-description {
+    font-size: 0.9375rem;
+    line-height: 1.5;
+  }
+  .experience .home-package-journey .hero-how-link {
+    gap: 0 18px;
+  }
+}
+
+@media (min-width: 701px) {
+  .experience .home-package-journey .hero,
+  .experience .home-package-journey .hero-copy {
+    height: auto;
+    min-height: clamp(600px, 82svh, 860px);
+  }
+  .experience .home-package-journey .hero-copy {
+    padding-block: 42px 64px;
+  }
+  .experience .home-package-journey .hero-description {
+    max-width: min(100%, 32rem);
+    margin-block: 22px 12px;
+    line-height: 1.55;
+  }
+  .experience .home-package-journey .hero .sport-tag {
+    margin-bottom: 20px;
+  }
+}
+
+.home-package-journey .finish-inner > *,
+.home-package-journey .finish-inner :is(h2, a, p),
+.home-package-journey .hero-copy > * {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.home-package-journey .hero .sport-tag {
+  background: #181818e6;
+  padding: 5px 8px;
+}
+.home-package-journey .hero :is(h1, .hero-description, .home-availability) {
+  text-shadow: 0 1px 5px #111;
+}
+
+/* Contain the fallback's margins while the interactive site starts. */
+#root:has(.startup-fallback) {
+  display: flow-root;
+}
+@media (scripting: enabled) {
+  /* Keep initial hash navigation at the top until the public route takes over. */
+  .startup-fallback :is(#membership, #staff, #contact, #demo):target {
+    scroll-margin-block-start: max(300vh, 300rem);
+  }
+}
+.home-package-journey .home-about > div,
+.home-package-journey .home-package-ladder h3,
+.home-package-journey .training-principles > * {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 700px) {
+  .website-layout:not(.is-private):has(.home-package-journey) .header-inner .brand {
+    min-width: 0;
+    max-width: 50%;
+    flex-shrink: 1;
+  }
+  .website-layout:not(.is-private):has(.home-package-journey) .header-inner .brand-name {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+}
+.home-package-journey .section-heading h2,
+.home-package-journey .practice-step > *,
+.home-package-journey .practice-step {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
