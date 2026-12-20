@@ -56,7 +56,25 @@ function LessonVideo({
   }
   return (
     <>
-      <AssetPreview drill={drill} onEnded={() => void saveCompletion()} />
+      <div
+        onKeyDown={(event) => {
+          // Some mobile engines focus native video without binding Space to play.
+          const movie = event.target;
+          if (!(movie instanceof HTMLVideoElement) || event.key !== " " ||
+              event.defaultPrevented || event.altKey || event.ctrlKey ||
+              event.metaKey || event.shiftKey) return;
+          event.preventDefault();
+          if (event.repeat) return;
+          if (movie.paused) {
+            // Completion is still recorded only by the real media ended event.
+            void movie.play().catch(() => movie.focus());
+          } else {
+            movie.pause();
+          }
+        }}
+      >
+        <AssetPreview drill={drill} onEnded={() => void saveCompletion()} />
+      </div>
       {!watched && status === "saving" && <p role="status">Saving video progress…</p>}
       {!watched && status === "failed" && (
         <div>
