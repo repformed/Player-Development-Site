@@ -584,3 +584,10 @@
     object-position: center 60%;
   }
 }
+
+/* Fit the fallback font and the loaded wordmark on the same row. */
+@media (max-width: 360px) {
+  .website-layout:not(.is-private):has(.home-package-journey) .header-inner {
+    padding-inline: 10px;
+  }
+}
