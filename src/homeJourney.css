@@ -553,3 +553,8 @@
   min-width: 0;
   overflow-wrap: anywhere;
 }
+
+.home-package-journey .training-principles > div > span {
+  flex: none;
+  white-space: nowrap;
+}
