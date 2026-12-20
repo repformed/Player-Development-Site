@@ -108,13 +108,19 @@ export function AssignedLessonQuizzes({
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [scores, setScores] = useState<Map<string, ProgressRow>>(new Map());
-  const [finished, setFinished] = useState(false);
+  const [result, setResult] = useState<{
+    id: string;
+    week: number;
+    correct: number;
+  } | null>(null);
+  const weekNotice = useRef<HTMLParagraphElement>(null);
   const [refresh, setRefresh] = useState(0);
   const [attempt, setAttempt] = useState<{
     id: string;
     lesson: string;
     questions: QuizQuestion[];
   } | null>(null);
+  const finished = result !== null && result.id === attempt?.id;
   useEffect(() => {
     let active = true;
     Promise.all([
@@ -165,7 +171,7 @@ export function AssignedLessonQuizzes({
       });
       if (error) throw error;
       setAttempt({ ...data, lesson });
-      setFinished(false);
+      setResult(null);
     } catch {
       setError("This quiz could not be opened for this athlete.");
     } finally {
@@ -178,6 +184,14 @@ export function AssignedLessonQuizzes({
   const passed = currentLessons.filter(
     (d) => (scores.get(d.id)?.best_percent ?? -1) >= 80,
   ).length;
+  // A new pair moves the completed quiz into collapsed history. Keep the
+  // submitted result visible, but only after the server returns the new pair.
+  const advanced = finished && result.week > 0 && week > result.week;
+  useEffect(() => {
+    if (!advanced || !weekNotice.current) return;
+    weekNotice.current.focus({ preventScroll: true });
+    weekNotice.current.scrollIntoView({ block: "center", behavior: "instant" });
+  }, [advanced]);
   function lessonCard(d: Drill) {
     const row = scores.get(d.id);
     const best = row?.best_percent;
@@ -214,7 +228,7 @@ export function AssignedLessonQuizzes({
                 picks,
               });
               if (error) throw error;
-              setFinished(true);
+              setResult({ id: attempt.id, week, correct: data as number });
               setRefresh((value) => value + 1);
               return data as number;
             }}
@@ -259,6 +273,12 @@ export function AssignedLessonQuizzes({
           className="iq-lessons"
           aria-label={progress ? "Football IQ progress" : "Lessons"}
         >
+          {advanced && attempt && (
+            <p role="status" ref={weekNotice} tabIndex={-1}>
+              Quiz saved. {result.correct} of {attempt.questions.length} correct.
+              {" "}Week {week} is now open.
+            </p>
+          )}
           <h2>{week ? "Football IQ · Week " + week : "Football IQ"}</h2>
           {week > 0 && (
             <p className="lesson-week-status">
