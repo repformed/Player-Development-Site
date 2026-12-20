@@ -13,3 +13,6 @@ trap 'kill "$pid" 2>/dev/null || true' EXIT
 sleep 1
 kill -0 "$pid"
 node_modules/.bin/playwright test --workers=1 --reporter=list --trace off --config=isolated.config.ts 'isolated-week|quiz-week-result|private-journey|fictional-grades|lesson-video-recovery|parent-progress-retry'
+if [ "${REVIEW_WEBKIT:-0}" = 1 ]; then
+  node_modules/.bin/playwright test --workers=1 --reporter=list --trace off --config=isolated-webkit.config.ts 'isolated-week|quiz-week-result|private-journey|fictional-grades|lesson-video-recovery|parent-progress-retry'
+fi
