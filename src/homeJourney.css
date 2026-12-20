@@ -508,7 +508,7 @@
 @media (scripting: enabled) {
   /* Keep initial hash navigation at the top until the public route takes over. */
   .startup-fallback :is(#membership, #staff, #contact, #demo):target {
-    scroll-margin-block-start: 200vh;
+    scroll-margin-block-start: max(300vh, 300rem);
   }
 }
 .home-package-journey .home-about > div,
@@ -532,4 +532,10 @@
     min-width: 0;
     overflow-wrap: anywhere;
   }
+}
+.home-package-journey .section-heading h2,
+.home-package-journey .practice-step > *,
+.home-package-journey .practice-step {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
