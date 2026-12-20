@@ -33,6 +33,7 @@ export function QuizPreview({
   const [error, setError] = useState("");
   async function finish() {
     setBusy(true);
+    setError("");
     try {
       const picks = questions.map((_, i) => answers[i]);
       setScore(
@@ -42,7 +43,7 @@ export function QuizPreview({
       );
       setDone(true);
     } catch {
-      setError("Could not save this attempt. Please retry.");
+      setError("Could not save or confirm this attempt. Select Submit quiz again to retry the same answers.");
     } finally {
       setBusy(false);
     }
@@ -64,11 +65,15 @@ export function QuizPreview({
           ))}
       </section>
     );
+  // Once submitted, a missing response can mean the server already scored
+  // this attempt. Reusing the attempt with different picks would be misleading.
+  const locked = busy || (!!submit && !!error);
   const q = questions[page];
   function choice(i: number, text: string) {
     return (
       <button
         type="button"
+        disabled={locked}
         aria-pressed={answers[page] === i}
         className={answers[page] === i ? "button" : "button secondary"}
         onClick={() => setAnswers({ ...answers, [page]: i })}
@@ -143,7 +148,7 @@ export function QuizPreview({
         <button
           type="button"
           className="text-button"
-          disabled={busy || page === 0}
+          disabled={locked || page === 0}
           onClick={() => setPage(page - 1)}
         >
           Back

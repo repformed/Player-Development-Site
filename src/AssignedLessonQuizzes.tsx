@@ -1,5 +1,6 @@
+import { gradePercent, lessonLabel, lessonSlot } from "./lessonIdentity";
 import { LessonHelp } from "./AskRepformed";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import "./lessonLayout.css";
 import { SharedContent } from "./sharedContent";
@@ -11,6 +12,7 @@ import { WeekOnePractice } from "./WeekOnePractice";
 import { AthleteVideoReview } from "./VideoReview";
 
 type ProgressRow = {
+  ordinal?: number;
   resource_id: string;
   watched: boolean;
   best_percent: number | null;
@@ -18,6 +20,89 @@ type ProgressRow = {
 function lessonWeek(title: string) {
   const match = title.match(/\bLesson\s+(\d+)\b/i);
   return match ? Math.ceil(Number(match[1]) / 2) : 0;
+}
+
+// Keep retries attached to the exact athlete and lesson that reached the end.
+function LessonVideo({
+  client,
+  athlete,
+  drill,
+  watched,
+  onSaved,
+}: {
+  client: SupabaseClient;
+  athlete: string;
+  drill: Drill;
+  watched: boolean;
+  onSaved: () => void;
+}) {
+  const saving = useRef(false);
+  const spacePress = useRef<{ video: HTMLVideoElement; paused: boolean } | null>(null);
+  const [status, setStatus] = useState<"idle" | "saving" | "failed">("idle");
+  async function saveCompletion() {
+    if (watched || saving.current) return;
+    saving.current = true;
+    setStatus("saving");
+    try {
+      const { error } = await client.rpc("finish_lesson_video", {
+        athlete,
+        lesson: drill.id,
+      });
+      if (error) throw error;
+      setStatus("idle");
+      onSaved();
+    } catch {
+      setStatus("failed");
+    } finally {
+      saving.current = false;
+    }
+  }
+  return (
+    <>
+      <div
+        onBlur={() => { spacePress.current = null; }}
+        onKeyDown={(event) => {
+          const video = event.target;
+          if (!(video instanceof HTMLVideoElement) || event.key !== " " ||
+              event.defaultPrevented || event.altKey || event.ctrlKey ||
+              event.metaKey || event.shiftKey) return;
+          event.preventDefault();
+          if (!event.repeat) spacePress.current = { video, paused: video.paused };
+        }}
+        onKeyUp={(event) => {
+          if (event.key !== " ") return;
+          const press = spacePress.current;
+          spacePress.current = null;
+          if (!press || press.video !== event.target || event.defaultPrevented ||
+              event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+          // Let native controls handle key release first. Mobile WebKit may
+          // leave the focused video unchanged, so supply only the missing toggle.
+          const { video, paused } = press;
+          window.setTimeout(() => {
+            if (!video.isConnected || document.activeElement !== video ||
+                video.paused !== paused || (!paused && video.ended)) return;
+            if (paused) void video.play().catch(() => video.focus());
+            else video.pause();
+          }, 0);
+        }}
+      >
+        <AssetPreview drill={drill} onEnded={() => void saveCompletion()} />
+      </div>
+      {!watched && status === "saving" && <p role="status">Saving video progress…</p>}
+      {!watched && status === "failed" && (
+        <div>
+          <p role="alert">Video completion could not be saved.</p>
+          <button
+            className="button secondary"
+            type="button"
+            onClick={() => void saveCompletion()}
+          >
+            Retry saving video
+          </button>
+        </div>
+      )}
+    </>
+  );
 }
 
 export function AssignedLessonQuizzes({
@@ -54,24 +139,35 @@ export function AssignedLessonQuizzes({
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [scores, setScores] = useState<Map<string, ProgressRow>>(new Map());
-  const [finished, setFinished] = useState(false);
+  const [result, setResult] = useState<{
+    id: string;
+    week: number;
+    correct: number;
+  } | null>(null);
+  const weekNotice = useRef<HTMLParagraphElement>(null);
   const [refresh, setRefresh] = useState(0);
+  const latestSave = useRef(0);
+  const lastRead = useRef(0);
   const [attempt, setAttempt] = useState<{
     id: string;
     lesson: string;
     questions: QuizQuestion[];
   } | null>(null);
+  const finished = result !== null && result.id === attempt?.id;
   useEffect(() => {
     let active = true;
+    // Ignore a response that started before a just-confirmed save.
+    const revision = latestSave.current;
     Promise.all([
       new SharedContent(client).packageIQ(athlete),
       client.rpc("profile_lesson_quizzes", { athlete }),
       client.rpc("athlete_iq_progress", { athlete }),
     ])
       .then(([included, assigned, results]) => {
-        if (!active) return;
+        if (!active || revision !== latestSave.current) return;
         if (assigned.error) throw assigned.error;
         if (results.error) throw results.error;
+        lastRead.current = revision;
         setScores(
           new Map(
             (results.data || []).map((row: ProgressRow) => [
@@ -95,12 +191,34 @@ export function AssignedLessonQuizzes({
         );
       })
       .catch(() => {
-        if (active) setError("Quizzes could not be loaded.");
+        if (!active || revision !== latestSave.current) return;
+        setError(
+          lastRead.current < revision
+            ? "Progress saved. Retry to refresh your lessons."
+            : "Quizzes could not be loaded.",
+        );
       });
     return () => {
       active = false;
     };
   }, [client, athlete, drills, refresh]);
+  // Keep acknowledged changes visible if the subsequent read fails. Only
+  // a fresh server response can change the set of available weekly lessons.
+  function confirmedSave(lesson: string, percent?: number) {
+    latestSave.current += 1;
+    setScores((before) => {
+      const row = before.get(lesson);
+      return new Map(before).set(lesson, {
+        ...row,
+        resource_id: lesson,
+        watched: percent === undefined || row?.watched === true,
+        best_percent: percent === undefined
+          ? row?.best_percent ?? null
+          : Math.max(row?.best_percent ?? 0, percent),
+      });
+    });
+    setRefresh((value) => value + 1);
+  }
   async function start(lesson: string) {
     setBusy(true);
     setError("");
@@ -111,46 +229,61 @@ export function AssignedLessonQuizzes({
       });
       if (error) throw error;
       setAttempt({ ...data, lesson });
-      setFinished(false);
+      setResult(null);
     } catch {
       setError("This quiz could not be opened for this athlete.");
     } finally {
       setBusy(false);
     }
   }
-  const week = Math.max(0, ...lessons.map((d) => lessonWeek(d.title)));
-  const currentLessons = lessons.filter((d) => lessonWeek(d.title) === week);
-  const earlier = lessons.filter((d) => lessonWeek(d.title) !== week);
+  // Stable curriculum slots win over editable titles. Legacy, unnumbered
+  // endpoints keep their old grouping until the slot-aware response is available.
+  const slotOf = (d: Drill) => lessonSlot(scores.get(d.id)?.ordinal);
+  const weekOf = (d: Drill) => {
+    const slot = slotOf(d);
+    return slot ? Math.ceil(slot / 2) : lessonWeek(d.title);
+  };
+  const ordered = [...lessons].sort(
+    (a, b) => (slotOf(a) ?? Infinity) - (slotOf(b) ?? Infinity),
+  );
+  const week = Math.max(0, ...ordered.map(weekOf));
+  const currentLessons = ordered.filter((d) => weekOf(d) === week);
+  const earlier = ordered.filter((d) => weekOf(d) !== week);
   const passed = currentLessons.filter(
     (d) => (scores.get(d.id)?.best_percent ?? -1) >= 80,
   ).length;
+  // A new pair moves the completed quiz into collapsed history. Keep the
+  // submitted result visible, but only after the server returns the new pair.
+  const advanced = finished && result.week > 0 && week > result.week;
+  useEffect(() => {
+    if (!advanced || !weekNotice.current) return;
+    weekNotice.current.focus({ preventScroll: true });
+    weekNotice.current.scrollIntoView({ block: "center", behavior: "instant" });
+  }, [advanced]);
   function lessonCard(d: Drill) {
     const row = scores.get(d.id);
     const best = row?.best_percent;
     return (
       <details key={d.id} open={lessons.length === 1}>
         <summary>
-          {d.title.replace(/^Repformed Football IQ\s*\|\s*/i, "")}
+          {lessonLabel(d.title,slotOf(d))}
           <small className="lesson-status" data-passed={best != null && best >= 80}>
             {row?.watched ? "Video watched" : "Video to watch"} ·{" "}
             {best == null
               ? "Quiz to do"
               : (best >= 80 ? "Passed" : "Retry needed") +
                 " · Best " +
-                Math.round(best) +
+                gradePercent(best) +
                 "%"}
           </small>
         </summary>
-        <AssetPreview
+        <LessonVideo
+          key={JSON.stringify([athlete, d.id])}
+          client={client}
+          athlete={athlete}
           drill={d}
-          onEnded={() => {
-            void client
-              .rpc("finish_lesson_video", { athlete, lesson: d.id })
-              .then(({ error }) => {
-                if (error) setError("Video completion could not be saved.");
-                else setRefresh((value) => value + 1);
-              });
-          }}
+          watched={row?.watched === true}
+          onSaved={() => confirmedSave(d.id)}
         />
         <LessonHelp client={client} athlete={athlete} lesson={d.id} quiz={attempt?.lesson===d.id && !finished} track />
         {attempt?.lesson === d.id && (
@@ -158,14 +291,22 @@ export function AssignedLessonQuizzes({
             key={attempt.id}
             questions={attempt.questions}
             submit={async (picks) => {
-              const { data, error } = await client.rpc("submit_lesson_quiz", {
-                attempt: attempt.id,
-                picks,
-              });
-              if (error) throw error;
-              setFinished(true);
-              setRefresh((value) => value + 1);
-              return data as number;
+              setBusy(true);
+              try {
+                const { data, error } = await client.rpc("submit_lesson_quiz", {
+                  attempt: attempt.id,
+                  picks,
+                });
+                if (error) throw error;
+                const total = attempt.questions.length;
+                if (!Number.isInteger(data) || data < 0 || data > total || !total)
+                  throw Error("The quiz score was not confirmed.");
+                setResult({ id: attempt.id, week, correct: data });
+                confirmedSave(d.id, (100 * data) / total);
+                return data as number;
+              } finally {
+                setBusy(false);
+              }
             }}
           />
         )}
@@ -208,6 +349,12 @@ export function AssignedLessonQuizzes({
           className="iq-lessons"
           aria-label={progress ? "Football IQ progress" : "Lessons"}
         >
+          {advanced && attempt && (
+            <p role="status" ref={weekNotice} tabIndex={-1}>
+              Quiz saved. {result.correct} of {attempt.questions.length} correct.
+              {" "}Week {week} is now open.
+            </p>
+          )}
           <h2>{week ? "Football IQ · Week " + week : "Football IQ"}</h2>
           {week > 0 && (
             <p className="lesson-week-status">

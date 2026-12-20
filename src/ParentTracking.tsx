@@ -1,3 +1,4 @@
+import { gradePercent, lessonLabel } from "./lessonIdentity";
 import {LessonHelp,ProgressHelp} from "./AskRepformed";
 import { FamilyPracticeClip } from "./FamilyPracticeClip";
 import { WeekOnePractice, type WeekOneItem } from "./WeekOnePractice";
@@ -20,6 +21,15 @@ type Entry = {
   attempts: { date: string; grade: number }[] | null;
 };
 type Calendar = { monday: string; week: number; lessons: Entry[] };
+function calendarTitle(row: Entry, calendar: Calendar) {
+  const plain = lessonLabel(row.title);
+  // Keep unique custom titles. Use the calendar slot for a duplicated or
+  // numbered title, so an edit cannot move a lesson to another week.
+  const needsNumber = /^Lesson\s+\d+\b/i.test(plain) ||
+    calendar.lessons.some(other => other.id !== row.id &&
+      lessonLabel(other.title,1) === lessonLabel(row.title,1));
+  return needsNumber ? lessonLabel(row.title,row.n) : plain;
+}
 const shortDate = new Intl.DateTimeFormat("en-US", {
   month: "short",
   day: "numeric",
@@ -96,17 +106,17 @@ function WeeklyChecklist({
         <progress aria-label="Weekly activities completed" value={finished} max={total} />
       </div>}
       <ProgressHelp week={calendar.week} passed={lessons.filter(l=>l.best!==null && l.best>=80).length} remaining={[
-        ...lessons.flatMap(l=>{const title=l.title.split("|").pop()?.trim();return [...(!l.watched?["watch "+title]:[]),...(l.best===null||l.best<80?["pass the "+title+" quiz"]:[])]}),
+        ...lessons.flatMap(l=>{const title=calendarTitle(l,calendar);return [...(!l.watched?["watch "+title]:[]),...(l.best===null||l.best<80?["pass the "+title+" quiz"]:[])]}),
         ...samples.filter(i=>!i.finished_at).map(i=>i.title),...practice.filter(d=>!completed.has(d.id)).map(d=>d.title)
       ]}/>
       <ul>
         {lessons.map(l => (
           <li key={l.id}>
-            <strong>{l.title.split("|").pop()?.trim() || l.title}</strong>
+            <strong>{calendarTitle(l,calendar)}</strong>
             <div className="rf-step-line">
               <span data-done={l.watched}>Video {l.watched ? "watched" : "pending"}</span>
               <span data-done={l.best !== null && l.best >= 80}>{l.best === null ? "Quiz pending" :
-                (l.best >= 80 ? "Quiz passed" : "Retry quiz") + " · Best " + Number(l.best.toFixed(1)) + "%"}</span>
+                (l.best >= 80 ? "Quiz passed" : "Retry quiz") + " · Best " + gradePercent(l.best) + "%"}</span>
             </div>
           </li>
         ))}
@@ -153,7 +163,7 @@ function ProgressCalendar({
     (l.attempts || []).map((a) => ({
       ...a,
       kind: "Quiz",
-      title: l.title.split("|").pop()?.trim(),
+      title: calendarTitle(l,calendar),
       day: chicagoDay.format(new Date(a.date)),
     })),
   );
@@ -231,7 +241,7 @@ function ProgressCalendar({
           {daily.map((e, i) => (
             <li key={i}>
               {e.kind} · {e.title}{" "}
-              {e.grade !== null && <strong>{e.grade}%</strong>}
+              {e.grade !== null && <strong>{gradePercent(e.grade)}%</strong>}
             </li>
           ))}
         </ul>
@@ -397,6 +407,101 @@ export function ParentTracking({
       calendar.week,
     ]),
   ).sort((a, b) => b - a);
+  const history = weeks.filter((week) => week !== calendar.week);
+  const weekSection = (w: number) => (
+    <section key={w} aria-label={"Week " + w}>
+      <h3>Football IQ · Week {w}</h3>
+      {!calendar.lessons.some((row) => Math.ceil(row.n / 2) === w) && (
+        <p>Lessons pending publication.</p>
+      )}
+      {calendar.lessons
+        .filter((row) => Math.ceil(row.n / 2) === w)
+        .map((row) => {
+          const drill = drills.find((d) => d.id === row.id);
+          const title = calendarTitle(row, calendar);
+          return (
+            <article key={row.id} className="rf-lesson">
+              {drill ? (
+                <button
+                  className="button secondary"
+                  aria-expanded={opened === row.id}
+                  onClick={() =>
+                    setOpened(opened === row.id ? "" : row.id)
+                  }
+                >
+                  {title}
+                </button>
+              ) : (
+                <strong>{title}</strong>
+              )}
+              <p>
+                {row.watched ? "Video completed" : "Video incomplete"} ·{" "}
+                {row.best === null
+                  ? "Quiz pending"
+                  : "Best grade " +
+                    gradePercent(row.best) +
+                    "% · " +
+                    (row.best >= 80 ? "Passed" : "Retry needed")}
+              </p>
+              {!!row.attempts?.length && (
+                <details>
+                  <summary>Quiz grades ({row.attempts.length})</summary>
+                  <ul>
+                    {row.attempts.map((a, i) => (
+                      <li key={i}>
+                        {new Date(a.date).toLocaleDateString("en-US", {
+                          timeZone: "America/Chicago",
+                          month: "short",
+                          day: "numeric",
+                          year: "numeric",
+                        })}{" "}
+                        · {gradePercent(a.grade)}%
+                      </li>
+                    ))}
+                  </ul>
+                </details>
+              )}
+              {drill && opened === row.id && (
+                <div>
+                  <AssetPreview drill={drill} />
+                  <LessonHelp client={client} athlete={player.id} lesson={row.id} />
+                  {elite && (
+                    <details>
+                      <summary>Record video</summary>
+                      <details><summary>Try a sample upload</summary><WeekOnePractice client={client} athlete={player.id} recordingOnly onSaved={()=>refreshActivity(v=>v+1)} /></details>
+                      {canSubmit ? (
+                        <AthleteVideoReview
+                          client={client}
+                          player={player}
+                          drills={[drill]}
+                        />
+                      ) : weekOne.some(item => item.item === "recording") ? (
+                        <FamilyPracticeClip key={row.id} client={client} athlete={player.id} lesson={row.id} onSaved={()=>refreshActivity(v=>v+1)} />
+                      ) : (
+                        <LocalRecording
+                          save={async (id) => {
+                            const { error } = await client.rpc(
+                              "note_device_recording",
+                              {
+                                athlete: player.id,
+                                lesson: row.id,
+                                recording: id,
+                              },
+                            );
+                            if (error) throw error;
+                            refreshActivity((v) => v + 1);
+                          }}
+                        />
+                      )}
+                    </details>
+                  )}
+                </div>
+              )}
+            </article>
+          );
+        })}
+    </section>
+  );
   return (
     <section className="rf-progress">
       <div className="rf-main">
@@ -416,103 +521,13 @@ export function ParentTracking({
             of 2 quizzes passed
           </strong>
         </header>
-        {weeks.map((w) => (
-          <section key={w} aria-label={"Week " + w}>
-            <h3>Football IQ · Week {w}</h3>
-            {!calendar.lessons.some((row) => Math.ceil(row.n / 2) === w) && (
-              <p>Lessons pending publication.</p>
-            )}
-            {calendar.lessons
-              .filter((row) => Math.ceil(row.n / 2) === w)
-              .map((row) => {
-                const drill = drills.find((d) => d.id === row.id);
-                const title = row.title.replace(
-                  /^Repformed Football IQ\s*\|\s*/i,
-                  "",
-                );
-                return (
-                  <article key={row.id} className="rf-lesson">
-                    {drill ? (
-                      <button
-                        className="button secondary"
-                        aria-expanded={opened === row.id}
-                        onClick={() =>
-                          setOpened(opened === row.id ? "" : row.id)
-                        }
-                      >
-                        {title}
-                      </button>
-                    ) : (
-                      <strong>{title}</strong>
-                    )}
-                    <p>
-                      {row.watched ? "Video completed" : "Video incomplete"} ·{" "}
-                      {row.best === null
-                        ? "Quiz pending"
-                        : "Best grade " +
-                          Math.round(row.best) +
-                          "% · " +
-                          (row.best >= 80 ? "Passed" : "Retry needed")}
-                    </p>
-                    {!!row.attempts?.length && (
-                      <details>
-                        <summary>Quiz grades ({row.attempts.length})</summary>
-                        <ul>
-                          {row.attempts.map((a, i) => (
-                            <li key={i}>
-                              {new Date(a.date).toLocaleDateString("en-US", {
-                                timeZone: "America/Chicago",
-                                month: "short",
-                                day: "numeric",
-                                year: "numeric",
-                              })}{" "}
-                              · {a.grade}%
-                            </li>
-                          ))}
-                        </ul>
-                      </details>
-                    )}
-                    {drill && opened === row.id && (
-                      <div>
-                        <AssetPreview drill={drill} />
-                        <LessonHelp client={client} athlete={player.id} lesson={row.id} />
-                        {elite && (
-                          <details>
-                            <summary>Record video</summary>
-                            <details><summary>Try a sample upload</summary><WeekOnePractice client={client} athlete={player.id} recordingOnly onSaved={()=>refreshActivity(v=>v+1)} /></details>
-                            {canSubmit ? (
-                              <AthleteVideoReview
-                                client={client}
-                                player={player}
-                                drills={[drill]}
-                              />
-                            ) : weekOne.some(item => item.item === "recording") ? (
-                              <FamilyPracticeClip key={row.id} client={client} athlete={player.id} lesson={row.id} onSaved={()=>refreshActivity(v=>v+1)} />
-                            ) : (
-                              <LocalRecording
-                                save={async (id) => {
-                                  const { error } = await client.rpc(
-                                    "note_device_recording",
-                                    {
-                                      athlete: player.id,
-                                      lesson: row.id,
-                                      recording: id,
-                                    },
-                                  );
-                                  if (error) throw error;
-                                  refreshActivity((v) => v + 1);
-                                }}
-                              />
-                            )}
-                          </details>
-                        )}
-                      </div>
-                    )}
-                  </article>
-                );
-              })}
-          </section>
-        ))}
+        {weekSection(calendar.week)}
+        {history.length > 0 && (
+          <details className="rf-history" key={player.id}>
+            <summary>Earlier weeks ({history.length})</summary>
+            {history.map(weekSection)}
+          </details>
+        )}
         <WeekOnePractice key={player.id} client={client} athlete={player.id} onSaved={()=>refreshActivity(v=>v+1)} />
         {plan && plan !== "Foundation" && extra.length > 0 && (
           <section>

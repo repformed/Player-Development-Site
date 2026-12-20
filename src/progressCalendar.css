@@ -1,7 +1,8 @@
 .rf-progress {
   --gold: #e7c980;
   display: grid;
-  grid-template-columns: minmax(0, 1.4fr) minmax(280px, 0.85fr);
+  grid-template-columns: minmax(0, 1.4fr) minmax(max(280px, 12rem), 0.85fr);
+  overflow-wrap: anywhere;
   gap: 1.15rem;
   align-items: start;
   color: #f6f0e5;
@@ -9,8 +10,10 @@
 .rf-main,
 .rf-calendar {
   min-width: 0;
+  container-type: inline-size;
 }
 .rf-main > section,
+.rf-history,
 .rf-calendar,
 .rf-overview {
   background: #212220;
@@ -18,6 +21,26 @@
   border-radius: 16px;
   padding: clamp(16px, 2.5vw, 30px);
   margin-bottom: 12px;
+}
+.rf-history {
+  padding: 0;
+}
+.rf-history > summary {
+  box-sizing: border-box;
+  min-height: 48px;
+  padding: 0.75rem clamp(16px, 2.5vw, 30px);
+  cursor: pointer;
+  color: var(--gold);
+  font-weight: 700;
+  border-radius: inherit;
+}
+.rf-history > summary:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+.rf-history > section {
+  border-top: 1px solid #464741;
+  padding: clamp(16px, 2.5vw, 30px);
 }
 .rf-overview {
   background: linear-gradient(115deg, #333129, #1e201d 68%);
@@ -60,12 +83,19 @@
   color: #cac8bf;
 }
 .rf-month {
+  gap: 4px;
+  text-align: center;
   display: flex;
   align-items: center;
   justify-content: space-between;
   margin: 1rem 0;
 }
 .rf-month button {
+  display: grid;
+  place-content: center;
+  flex-shrink: 0;
+  padding: 0;
+  line-height: 1;
   border: 1px solid #52534b;
   background: #292b27;
   color: white;
@@ -75,6 +105,8 @@
   font-size: 1.4rem;
 }
 .rf-dates {
+  /* Fit seven two-digit dates when text size increases. */
+  font-size: min(1rem, 9cqi);
   display: grid;
   grid-template-columns: repeat(7, 1fr);
   gap: 3px;
@@ -112,17 +144,93 @@
   margin-bottom: 0;
 }
 @media (max-width: 760px) {
+  /* Follow the same order for touch, keyboard navigation and screen readers. */
   .rf-progress {
     display: flex;
     flex-direction: column;
+    gap: 0.75rem;
   }
   .rf-main,
   .rf-calendar {
     width: 100%;
     box-sizing: border-box;
   }
-  .rf-calendar {
-    order: -1;
+  html:has(.rf-progress) {
+    scroll-padding-block: 5rem 6rem;
+  }
+  .rf-main > :last-child {
+    margin-bottom: 0;
+  }
+  .rf-overview {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 0.2rem 0.9rem;
+    padding-block: 0.75rem;
+  }
+  .rf-overview span,
+  .rf-overview p {
+    grid-column: 2;
+    margin: 0;
+    font-size: 0.875rem;
+  }
+  .rf-overview h2 {
+    grid-column: 1;
+    grid-row: 1 / 3;
+    margin: 0;
+    font-size: 1.75rem;
+  }
+  .rf-overview strong {
+    grid-column: 1 / -1;
+  }
+  .rf-main > section > .rf-lesson {
+    padding-block: 0.5rem;
+  }
+  .rf-main .rf-lesson .button.secondary {
+    margin: 0 0 0.25rem;
+    min-height: 44px;
+  }
+  .rf-main .rf-lesson p {
+    margin: 0 0 0.25rem;
+  }
+}
+@media (max-width: 760px) and (max-height: 740px) {
+  .rf-main > .rf-overview,
+  .rf-main > section:first-of-type {
+    padding-block: 0.5rem;
+  }
+  .rf-main .rf-lesson > p {
+    font-size: 0.875rem;
+    line-height: 1.45;
+  }
+  .rf-main .rf-lesson:last-child {
+    padding-bottom: 0;
+  }
+  .mobile-layout > .page-transition > .app-training:has(.rf-progress, #app-training-athlete) {
+    padding-top: 0.6rem;
+  }
+  .app-training:has(.rf-progress, #app-training-athlete) .app-training-intro {
+    margin-bottom: 0.5rem;
+  }
+  .app-training:has(.rf-progress, #app-training-athlete) .app-training-intro h1 {
+    font-size: 1.5rem;
+    margin: 0.25rem 0;
+  }
+  .app-training:has(.rf-progress, #app-training-athlete) .panel.app-athlete-picker {
+    padding-block: 0.25rem;
+    margin-bottom: 0.5rem;
+  }
+}
+
+@container (max-width: 15rem) {
+  .rf-overview {
+    display: block;
+  }
+  .rf-overview h2 {
+    font-size: 1.5rem;
+  }
+  .rf-overview p {
+    margin-bottom: 0.25rem;
   }
 }
 

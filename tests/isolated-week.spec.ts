@@ -1,0 +1,543 @@
+import { test, expect, type Page } from "@playwright/test";
+import { PGlite } from "@electric-sql/pglite";
+import { readFileSync } from "node:fs";
+import { fixture, state, uid, profileId } from "./workoutFixture";
+const sql = (name: string) => readFileSync("backend/" + name, "utf8");
+test("lost response, persisted best, sibling isolation and weekly pair across three roles", async ({
+  browser,
+  baseURL,
+}, info) => {
+  test.setTimeout(150000);
+  if (new URL(baseURL!).hostname !== "127.0.0.1") throw Error("Loopback only");
+  const db = new PGlite();
+  const data = state();
+  const other = uid(4),
+    outside = uid(5),
+    fourth = uid(6);
+  const people = [
+    data.profiles[0],
+    { ...data.profiles[0], id: other, nickname: "Sibling" },
+    {
+      ...data.profiles[0],
+      id: outside,
+      owner_id: uid(9),
+      nickname: "Other Family",
+    },
+    {
+      ...data.profiles[0],
+      id: fourth,
+      owner_id: uid(9),
+      nickname: "Other Sibling",
+    },
+  ];
+  data.profiles = people;
+  data.resources = data.resources.slice(0, 4);
+  for (const [i, r] of data.resources.entries()) {
+    r.content.title =
+      "Repformed Football IQ | Lesson " + (i + 1) + ": Fictional";
+    r.asset_type = "video/webm";
+    r.asset_name = "fictional-video.webm";
+  }
+  const tabs: Page[] = [];
+  try {
+    await db.exec(`
+ CREATE ROLE authenticated; CREATE ROLE anon; CREATE ROLE service_role;
+ CREATE SCHEMA auth;
+ CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$ SELECT current_setting('fixture.actor')::uuid $$;
+ CREATE TABLE auth.users(id uuid PRIMARY KEY,email_confirmed_at timestamptz);
+ CREATE TABLE player_profiles(id uuid PRIMARY KEY, owner_id uuid, nickname text, age_group text, created_at timestamptz DEFAULT now()-interval '9 days');
+ CREATE TABLE showcase_profiles(id uuid PRIMARY KEY,owner_id uuid);
+ CREATE TABLE delivery_client_settings(client_id uuid,state text);
+ CREATE TABLE delivery_athlete_settings(profile_id uuid,state text,package_id int);
+ CREATE TABLE delivery_packages(id int,title text);
+ CREATE TABLE training_resources(id uuid PRIMARY KEY,status text,review_stage text,visibility text,content jsonb,asset_path text);
+ CREATE TABLE lesson_quiz_drafts(resource_id uuid PRIMARY KEY,football_iq boolean);
+ CREATE TABLE family_minor_profiles(profile_id uuid);
+ CREATE TABLE profile_settings(under18_enabled boolean,child_self_access_enabled boolean);
+ INSERT INTO profile_settings VALUES(false,false);
+ CREATE TABLE guardian_access_reviews(profile_id uuid);
+ CREATE TABLE family_athlete_links(profile_id uuid,athlete_user_id uuid,revoked_at timestamptz);
+ INSERT INTO family_athlete_links VALUES ('${profileId}','${uid(88)}',null);
+ CREATE TABLE account_closures(user_id uuid,state text);
+ CREATE TABLE account_roles(user_id uuid, role text);
+ INSERT INTO account_roles VALUES ('${uid(1)}','owner');
+ CREATE FUNCTION public.operational_staff_eligible(a uuid,p uuid) RETURNS boolean LANGUAGE sql STABLE AS $$ SELECT false $$;
+ INSERT INTO auth.users VALUES ('${uid(1)}',now());
+ INSERT INTO delivery_packages VALUES(1,'Foundation');
+ INSERT INTO delivery_client_settings VALUES ('${uid(2)}','active'),('${uid(9)}','active');
+ `);
+    // Exercise the project's actual family viewer and account closure rules.
+    for (const [file, marker] of [
+      [
+        "003-account-levels.sql",
+        "create function public.current_account_role(",
+      ],
+      ["004-family-athletes.sql", "create function public.child_access_ready("],
+      [
+        "010-account-invitations-and-closure.sql",
+        "create function public.account_is_closing(",
+      ],
+      [
+        "010-account-invitations-and-closure.sql",
+        "create or replace function public.can_view_athlete(",
+      ],
+    ]) {
+      const source = sql(file);
+      const from = source.indexOf(marker);
+      const until = source.indexOf("$$;", from);
+      expect(from).toBeGreaterThan(-1);
+      expect(until).toBeGreaterThan(from);
+      await db.exec(source.slice(from, until + 3));
+    }
+    // Parent control and media signing remain simulated.
+    await db.exec(`CREATE FUNCTION public.family_profile_state(a uuid) RETURNS jsonb LANGUAGE sql STABLE AS $$
+      SELECT jsonb_build_object('can_record',public.can_view_athlete(a) AND auth.uid()='${uid(88)}') $$;`);
+    const q = sql("020-lesson-quiz-attempts.sql"),
+      v = sql("021-lesson-quiz-progress.sql");
+    await db.exec(
+      q.slice(0, q.indexOf("create function public.release_lesson_quiz")),
+    );
+    await db.exec(sql("review/030-paid-iq-progression-staging.sql"));
+    await db.exec(sql("review/paid-iq-access.sql"));
+    await db.exec(`CREATE FUNCTION public.profile_lesson_quizzes(athlete uuid) RETURNS TABLE(resource_id uuid) LANGUAGE sql STABLE AS $$ SELECT * FROM paid_iq_staging.available(athlete) $$;
+ CREATE FUNCTION public.package_iq_lessons(athlete uuid) RETURNS SETOF public.training_resources LANGUAGE sql STABLE AS $$ SELECT r.* FROM paid_iq_staging.available(athlete) s JOIN public.training_resources r ON r.id=s.resource_id $$;`);
+    await db.exec(
+      q.slice(
+        q.indexOf("create function public.start_lesson_quiz"),
+        q.indexOf("create function public.lesson_quiz_grades"),
+      ),
+    );
+    await db.exec(
+      v.slice(0, v.indexOf("create function public.lesson_quiz_roster")),
+    );
+    await db.exec(sql("024-owner-showcase-grades.sql"));
+    await db.exec(sql("review/paid-iq-calendar.sql"));
+    await db.exec(sql("review/paid-iq-grade-identity.sql"));
+    await db.exec(`CREATE FUNCTION public.parent_iq_calendar(athlete uuid) RETURNS jsonb LANGUAGE sql STABLE AS $$ SELECT paid_iq_staging.parent_calendar(athlete) $$;
+    CREATE FUNCTION public.athlete_iq_progress(athlete uuid) RETURNS TABLE(resource_id uuid,watched boolean,best_percent numeric,ordinal integer)
+    LANGUAGE sql STABLE AS $$ SELECT p.resource_id,p.watched,p.best_percent,p.n FROM paid_iq_staging.progress(athlete) p $$;`);
+    for (const a of people) {
+      await db.query(
+        "insert into player_profiles(id,owner_id,nickname,age_group) values($1,$2,$3,'18+')",
+        [a.id, a.owner_id, a.nickname],
+      );
+      await db.query("insert into showcase_profiles values($1,$2)", [
+        a.id,
+        a.owner_id,
+      ]);
+      await db.query(
+        "insert into delivery_athlete_settings values($1,'active',1)",
+        [a.id],
+      );
+      await db.query(
+        "insert into paid_iq_staging.enrollments values($1,'foundation','active',now()-interval '9 days',now()-interval '9 days')",
+        [a.id],
+      );
+    }
+    const questions = JSON.stringify(
+      Array.from({ length: 5 }, (_, i) => ({
+        prompt: "Fictional " + i,
+        diagram: "choices",
+        choices: ["Alpha", "Beta"],
+        answer: 0,
+      })),
+    );
+    for (const [i, row] of data.resources.entries()) {
+      await db.query(
+        "insert into training_resources values($1,'published','approved','member_only',$2::jsonb,$3)",
+        [row.id, JSON.stringify(row.content), row.asset_path],
+      );
+      await db.query("insert into lesson_quiz_drafts values($1,true)", [
+        row.id,
+      ]);
+      await db.query(
+        "insert into lesson_quiz_releases values($1,1,$2::jsonb)",
+        [row.id, questions],
+      );
+      await db.query("insert into paid_iq_staging.curriculum values($1,$2)", [
+        i + 1,
+        row.id,
+      ]);
+      if (i < 2)
+        for (const [j, a] of people.slice(1).entries())
+          await db.query(
+            "insert into lesson_quiz_attempts(profile_id,resource_id,questions,correct,submitted_at) values($1,$2,$3::jsonb,$4,now())",
+            [a.id, row.id, questions, j + 1 + i],
+          );
+    }
+    await db.transaction(async (tx) => {
+      await tx.query("select set_config('fixture.actor',$1,true)", [uid(2)]);
+      expect(
+        (await tx.query("select public.parent_iq_calendar($1) v", [outside]))
+          .rows,
+      ).toEqual([{ v: null }]);
+      expect(
+        (
+          await tx.query("select * from public.athlete_iq_progress($1)", [
+            outside,
+          ])
+        ).rows,
+      ).toEqual([]);
+      await tx.query("select set_config('fixture.actor',$1,true)", [uid(88)]);
+      expect(
+        (await tx.query("select public.parent_iq_calendar($1) v", [profileId]))
+          .rows,
+      ).toEqual([{ v: null }]);
+      expect(
+        (
+          await tx.query("select * from public.athlete_iq_progress($1)", [
+            other,
+          ])
+        ).rows,
+      ).toEqual([]);
+    });
+    await db.transaction(async (tx) => {
+      await tx.query("select set_config('fixture.actor',$1,true)", [uid(88)]);
+      const count = async () =>
+        (
+          await tx.query("select * from public.package_iq_lessons($1)", [
+            profileId,
+          ])
+        ).rows.length;
+      expect(await count()).toBe(2);
+      await tx.query("update family_athlete_links set revoked_at=now()");
+      expect(await count()).toBe(0);
+      await tx.query("update family_athlete_links set revoked_at=null");
+      for (const who of [uid(88), uid(2)]) {
+        await tx.query("insert into account_closures values($1,'cleaning')", [
+          who,
+        ]);
+        expect(await count()).toBe(0);
+        await tx.query("delete from account_closures where user_id=$1", [who]);
+      }
+      expect(await count()).toBe(2);
+      await tx.query("select set_config('fixture.actor',$1,true)", [uid(9)]);
+      expect(await count()).toBe(0);
+      expect(
+        (
+          await tx.query("select * from public.lesson_quiz_grades($1,null)", [
+            other,
+          ])
+        ).rows,
+      ).toEqual([]);
+    });
+    const ledger = { saves: 0, videos: 0 };
+    async function open(role: string, id: string) {
+      const context = await browser.newContext({
+        baseURL,
+        viewport: info.project.use.viewport,
+        isMobile: info.project.name !== "desktop",
+        hasTouch: info.project.name !== "desktop",
+        serviceWorkers: "block",
+        reducedMotion: "reduce",
+      });
+      await context.route("**/*", (r) =>
+        new URL(r.request().url()).origin === new URL(baseURL!).origin
+          ? r.continue()
+          : r.abort(),
+      );
+      await fixture(
+        context,
+        data,
+        role,
+        id,
+        true,
+        role === "athlete" ? profileId : role === "parent",
+      );
+      await context.route("**/storage/v1/object/sign/**", async (r) => {
+        if (r.request().method() === "POST")
+          return r.fulfill({
+            json: {
+              signedURL:
+                "/object/sign/training-media/fictional-video.webm?token=fictional",
+            },
+          });
+        return r.fulfill({
+          path: "tests/fixtures/fictional-video.webm",
+          contentType: "video/webm",
+        });
+      });
+      await context.route("**/rest/v1/rpc/*", async (r) => {
+        const req = r.request();
+        const name = req.url().split("/").pop()!;
+        const body = req.postData() ? req.postDataJSON() : {};
+        const actor = body?.athlete,
+          lesson = body?.lesson;
+        const names = [
+          "package_iq_lessons",
+          "profile_lesson_quizzes",
+          "athlete_iq_progress",
+          "lesson_quiz_grades",
+          "parent_iq_calendar",
+          "finish_lesson_video",
+          "start_lesson_quiz",
+          "submit_lesson_quiz",
+        ];
+        if (name === "showcase_week_one") return r.fulfill({ json: [] });
+        if (name === "athlete_has_recording") return r.fulfill({ json: false });
+        if (!names.includes(name)) return r.fallback();
+        const response = await db.transaction(async (tx) => {
+          await tx.query("select set_config('fixture.actor',$1,true)", [id]);
+          const get = async (q: string, args: unknown[]) =>
+            (await tx.query<Record<string, unknown>>(q, args)).rows;
+          if (name === "package_iq_lessons") {
+            const rows = await get(
+              "select * from public.package_iq_lessons($1)",
+              [actor],
+            );
+            return data.resources.filter((d) =>
+              rows.some((x) => x.id === d.id),
+            );
+          }
+          if (name === "lesson_quiz_grades")
+            return get("select * from paid_iq_staging.grades($1,$2)", [
+              actor,
+              lesson,
+            ]);
+          if (name === "parent_iq_calendar")
+            return (
+              await get("select public.parent_iq_calendar($1) v", [actor])
+            )[0].v;
+          if (name === "finish_lesson_video")
+            return get("select public.finish_lesson_video($1,$2)", [
+              actor,
+              lesson,
+            ]);
+          if (name === "start_lesson_quiz")
+            return (
+              await get("select public.start_lesson_quiz($1,$2) v", [
+                actor,
+                lesson,
+              ])
+            )[0].v;
+          if (name === "submit_lesson_quiz")
+            return (
+              await get("select public.submit_lesson_quiz($1,$2::jsonb) v", [
+                body.attempt,
+                JSON.stringify(body.picks),
+              ])
+            )[0].v;
+          return get("select * from public." + name + "($1)", [actor]);
+        });
+        if (
+          (name === "submit_lesson_quiz" && ++ledger.saves === 1) ||
+          (name === "finish_lesson_video" && ++ledger.videos === 1)
+        )
+          return r.fulfill({
+            status: 503,
+            json: { message: "Fictional lost response after commit" },
+          });
+        if (name === "finish_lesson_video") return r.fulfill({ status: 204 });
+        return r.fulfill({ json: response });
+      });
+      const page = await context.newPage();
+      page.setDefaultTimeout(12000);
+      tabs.push(page);
+      await page.goto("./?source=app#workspace");
+      return page;
+    }
+    const page = await open("athlete", uid(88));
+    const lessons = page.getByRole("region", { name: "Lessons", exact: true });
+    const a = lessons
+      .locator("details")
+      .filter({ hasText: "Lesson 1:" })
+      .first();
+    const b = lessons
+      .locator("details")
+      .filter({ hasText: "Lesson 2:" })
+      .first();
+    await expect(lessons.getByText("Football IQ · Week 1")).toBeVisible();
+    await a.locator("summary").first().click();
+    await a.locator("video").press("Space");
+    await a.getByRole("button", { name: "Retry saving video" }).click();
+    await expect(a).toContainText("Video watched");
+    async function attempt(
+      card: typeof a,
+      correct: number,
+      retake = false,
+      lost = false,
+    ) {
+      await card
+        .getByRole("button", {
+          name: retake ? "Retake quiz" : "Take quiz",
+          exact: true,
+        })
+        .click();
+      for (let i = 0; i < 5; i++) {
+        await card
+          .getByRole("button", {
+            name: i < correct ? "Alpha" : "Beta",
+            exact: true,
+          })
+          .click();
+        await card
+          .getByRole("button", {
+            name: i < 4 ? "Next" : "Submit quiz",
+            exact: true,
+          })
+          .click();
+      }
+      if (lost) {
+        await expect(card.getByRole("alert")).toContainText("Could not save");
+        await card.getByRole("button", { name: "Submit quiz" }).click();
+      }
+    }
+    await attempt(a, 4, false, true);
+    await expect(a).toContainText("Best 80%");
+    await attempt(a, 1, true);
+    await expect(a.getByText("1 of 5 correct")).toBeVisible();
+    await expect(a).toContainText("Best 80%");
+    await b.locator("summary").first().click();
+    await attempt(b, 3);
+    await expect(b).toContainText("Best 60%");
+    await expect(lessons).toContainText("Week 1");
+    const parent = await open("parent", uid(2));
+    const picker = parent.getByLabel("Switch athlete");
+    await expect(picker.locator("option")).toHaveCount(2);
+    await expect(
+      parent.getByText(/Video completed.*Best grade 80%/),
+    ).toBeVisible();
+    await picker.selectOption(other);
+    await expect(parent.getByText(/Best grade 20%/)).toBeVisible();
+    await parent.reload();
+    await expect(picker).toHaveValue(other);
+    await expect(parent.getByText(/Best grade 80%|Other Family/)).toHaveCount(
+      0,
+    );
+    await attempt(b, 5, true);
+    await expect(lessons).toContainText("Week 2");
+    await expect(
+      lessons.locator("summary").filter({ hasText: "Lesson 3:" }),
+    ).toBeVisible();
+    await expect(
+      lessons.locator("summary").filter({ hasText: "Lesson 4:" }),
+    ).toBeVisible();
+    const confirmation = lessons.getByText(
+      "Quiz saved. 5 of 5 correct. Week 2 is now open.",
+    );
+    await expect(confirmation).toBeVisible();
+    await expect(confirmation).toBeFocused();
+    await expect(confirmation).toBeInViewport();
+    await expect(lessons).toContainText("0 of 2 quizzes passed");
+    await page.reload();
+    await expect(lessons).toContainText("Week 2");
+    await expect(confirmation).toHaveCount(0);
+    await picker.selectOption(profileId);
+    await expect(
+      parent.getByRole("region", { name: "Week 2", exact: true }),
+    ).toBeVisible();
+    const history = parent.getByText("Earlier weeks (1)", { exact: true });
+    await expect(history).toBeVisible();
+    await expect(parent.getByText(/Best grade 100%/)).toBeHidden();
+    await history.focus();
+    await parent.keyboard.press("Enter");
+    await expect(parent.getByText(/Best grade 100%/)).toBeVisible();
+    // Household B is a separate session against the same live in-memory state.
+    const familyB = await open("parent", uid(9));
+    const switchB = familyB.getByLabel("Switch athlete");
+    await expect(switchB.locator("option")).toHaveCount(2);
+    expect(
+      await switchB
+        .locator("option")
+        .evaluateAll((rows) =>
+          rows.map((r) => (r as HTMLOptionElement).value).sort(),
+        ),
+    ).toEqual([outside, fourth]);
+    await switchB.selectOption(fourth);
+    await expect(familyB.getByText(/Best grade 80%/)).toBeVisible();
+    await familyB.reload();
+    await expect(switchB).toHaveValue(fourth);
+    await expect(familyB.getByText(/Best grade 80%/)).toBeVisible();
+    await switchB.selectOption(outside);
+    await expect(familyB.getByText(/Best grade 40%/)).toBeVisible();
+    await expect(
+      familyB.getByText(/Best grade 80%|Best grade 100%|Fictional Pilot/),
+    ).toHaveCount(0);
+    await expect(parent.getByText(/Best grade 100%/)).toBeVisible();
+    // The two titles become identical. A stale perfect attempt belongs to
+    // a previous enrollment and must not replace the current 80 percent.
+    await db.exec(
+      `update training_resources set content=jsonb_set(content,'{title}','"Reading space"')`,
+    );
+    await db.query(
+      "insert into lesson_quiz_attempts(profile_id,resource_id,questions,correct,submitted_at) values($1,$2,$3::jsonb,5,now()-interval '1 year')",
+      [profileId, data.resources[0].id, questions],
+    );
+    await db.transaction(async (tx) => {
+      for (const [caller, expected] of [
+        [uid(2), [profileId, other]],
+        [uid(9), [outside, fourth]],
+        [uid(88), [profileId]],
+        [uid(1), [profileId, other, outside, fourth]],
+        [uid(55), []],
+      ] as const) {
+        await tx.query("select set_config('fixture.actor',$1,true)", [caller]);
+        const rows = (
+          await tx.query<{
+            profile_id: string;
+            resource_id: string;
+            ordinal: number;
+            review: unknown;
+          }>("select * from paid_iq_staging.grades(null,null)")
+        ).rows;
+        expect([...new Set(rows.map((x) => x.profile_id))].sort()).toEqual(
+          [...expected].sort(),
+        );
+        for (const row of rows) {
+          expect(row.review).toEqual([]);
+          expect(row.resource_id).toBe(data.resources[row.ordinal - 1].id);
+        }
+      }
+    });
+    const owner = await open("owner", uid(1));
+    const rows = owner.locator(".owner-report-list .quiz-grade-list li");
+    await expect(rows).toHaveCount(8);
+    for (const person of people)
+      await expect(
+        rows.filter({ hasText: person.nickname }).first(),
+      ).toBeVisible();
+    await expect(rows.filter({ hasText: "Fictional Pilot" })).toHaveCount(2);
+    await expect(
+      rows.filter({ hasText: "Fictional Pilot" }).first(),
+    ).toContainText("80%");
+    await expect(
+      rows.filter({ hasText: "Fictional Pilot" }).last(),
+    ).toContainText("100%");
+    for (const ordinal of [1, 2]) {
+      await expect(
+        rows.filter({ hasText: "Lesson " + ordinal + ": Reading space" }),
+      ).toHaveCount(4);
+    }
+    await owner.reload();
+    await expect(rows).toHaveCount(8);
+    await expect(
+      rows.filter({ hasText: "Fictional Pilot" }).first(),
+    ).toContainText("80%");
+    // The old perfect attempt remains recorded but outside this enrollment.
+    expect(
+      (
+        await db.query(
+          "select count(*)::int n from lesson_quiz_attempts a join paid_iq_staging.enrollments e on e.profile_id=a.profile_id where a.submitted_at<e.access_started_at",
+        )
+      ).rows,
+    ).toEqual([{ n: 1 }]);
+    expect(ledger).toEqual({ saves: 5, videos: 2 });
+    expect(
+      (
+        await db.query<{ n: number }>(
+          "select count(*)::int n from lesson_video_completions",
+        )
+      ).rows[0].n,
+    ).toBe(1);
+    expect(
+      (
+        await db.query<{ n: number }>(
+          "select count(*)::int n from lesson_quiz_attempts a join paid_iq_staging.enrollments e on e.profile_id=a.profile_id where a.submitted_at>=e.access_started_at",
+        )
+      ).rows[0].n,
+    ).toBe(10);
+  } finally {
+    for (const p of tabs) await p.context().close();
+    await db.close();
+  }
+});
