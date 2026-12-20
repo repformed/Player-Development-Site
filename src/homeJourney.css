@@ -553,3 +553,34 @@
   min-width: 0;
   overflow-wrap: anywhere;
 }
+
+.home-package-journey .training-principles > div > span {
+  flex: none;
+  white-space: nowrap;
+}
+
+/* Keep the ball carrier clear of the headline in the static hero. */
+.home-package-journey .training-poster {
+  object-position: center 55%;
+  mask-image: linear-gradient(to right, transparent, black 33%);
+}
+@media (max-width: 700px) {
+  .home-package-journey .training-poster {
+    width: 165%;
+    max-width: none;
+    object-position: center 88%;
+    right: -58%;
+  }
+}
+@media (max-width: 375px) and (max-height: 650px) {
+  .experience .home-package-journey .hero-copy {
+    padding-block-start: 20px;
+  }
+}
+@media (min-width: 701px) and (max-width: 1080px) {
+  .home-package-journey .training-poster {
+    width: 92%;
+    right: -24%;
+    object-position: center 60%;
+  }
+}
