@@ -65,6 +65,19 @@ it("checks the same paid boundary on list, media, quiz, video, resubmission and 
         video.indexOf("create function public.lesson_quiz_roster"),
       ),
     );
+    await db.exec(`create schema auth;
+      create function auth.uid() returns uuid language sql stable as $$
+      select current_setting('test.caller')::uuid $$;`);
+    await db.exec(sql("review/paid-iq-calendar.sql"));
+    const caller = (id: string) =>
+      db.query("select set_config('test.caller',$1,false)", [id]);
+    const calendar = async (id = athlete) =>
+      (await get("select paid_iq_staging.parent_calendar($1) v", [id])) as {
+        week: number;
+        monday: string;
+        lessons: { n: number; best: number | null; watched: boolean; attempts: { grade: number }[] | null }[];
+      } | null;
+    await caller(key(3));
     await db.query("select set_config('test.selected',$1,false)", [athlete]);
     await db.query("insert into delivery_client_settings values($1,'active')", [
       key(3),
@@ -127,6 +140,17 @@ it("checks the same paid boundary on list, media, quiz, video, resubmission and 
     expect(
       await get("select count(*)::int v from lesson_video_completions"),
     ).toBe(1);
+    const first = await calendar();
+    expect(first?.week).toBe(1);
+    expect(first?.lessons.map((l) => l.n)).toEqual([1, 2]);
+    expect(first?.lessons[0].watched).toBe(true);
+    expect(first?.lessons[1].watched).toBe(false);
+    expect(await calendar(sibling)).toBeNull();
+    await caller(key(4)); // a different family with no ownership
+    expect(await calendar()).toBeNull();
+    await caller(athlete); // even a linked athlete cannot see the guardian calendar
+    expect(await calendar()).toBeNull();
+    await caller(key(3));
     const a = await begin(1);
     expect(a.questions[0]).not.toHaveProperty("answer");
     expect((await begin(1)).id).toBe(a.id);
@@ -134,10 +158,21 @@ it("checks the same paid boundary on list, media, quiz, video, resubmission and 
     expect(await answer(a.id, 0)).toBe(4);
     expect(await answer((await begin(2)).id, 3)).toBe(3);
     expect(await count()).toBe(2);
+    expect((await calendar())?.lessons.map((l) => l.best)).toEqual([80, 60]);
     expect(await answer((await begin(2)).id, 4)).toBe(4);
     expect(await answer((await begin(1)).id, 1)).toBe(1);
     expect(await count()).toBe(4);
     expect(await media(3)).toBe(true);
+    const second = await calendar();
+    expect(second?.week).toBe(2);
+    expect(second?.lessons.map((l) => l.best)).toEqual([80, 80, null, null]);
+    expect(second?.lessons[0].attempts?.length).toBe(2);
+    // A previously passed pair must not carry over to a new activation window.
+    await db.exec("begin; update lesson_quiz_attempts set submitted_at=now()-interval '10 days'; update lesson_video_completions set finished_at=now()-interval '10 days'");
+    const reactivated = await calendar();
+    expect(reactivated?.week).toBe(1);
+    expect(reactivated?.lessons[0]).toMatchObject({ best: null, watched: false, attempts: null });
+    await db.exec("rollback");
     // Fall-back in Chicago ends on Sunday 7 November 2027.
     // Both grades are effective before Sunday ends, yet neither Week 2
     // resource can open until 06:00 UTC (Monday midnight CST).
@@ -165,6 +200,8 @@ it("checks the same paid boundary on list, media, quiz, video, resubmission and 
     await db.query("select set_config('test.selected',$1,false)", [sibling]);
     expect(await count()).toBe(0);
     expect(await count(sibling)).toBe(2);
+    expect(await calendar()).toBeNull();
+    expect((await calendar(sibling))?.lessons.map((l) => l.best)).toEqual([null, null]);
     await expect(answer(pending.id, 5)).rejects.toThrow(/unavailable/);
     await db.query("select set_config('test.selected',$1,false)", [athlete]);
     await db.exec("update delivery_athlete_settings set package_id=2");
@@ -174,6 +211,7 @@ it("checks the same paid boundary on list, media, quiz, video, resubmission and 
     );
     expect(await count()).toBe(0);
     expect(await media(1)).toBe(false);
+    expect(await calendar()).toBeNull();
     await expect(answer(pending.id, 5)).rejects.toThrow(/unavailable/);
     await db.exec(
       "update paid_iq_staging.enrollments set state='active'; delete from delivery_athlete_settings",
