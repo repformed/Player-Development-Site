@@ -49,8 +49,8 @@ export function AthleteScene({ paused = false }: { paused?: boolean }) {
       <div className="training-film">
         <img
           className="training-poster"
-          src={`${media}training-poster.jpg`}
-          alt="Licensed stock image of an adult athlete preparing for practice on an outdoor track."
+          src={`${media}solo-football.jpg`}
+          alt="Licensed stock image of an adult football player running with the ball."
           fetchPriority="high"
         />
         {enabled && !failed && (
@@ -71,8 +71,9 @@ export function AthleteScene({ paused = false }: { paused?: boolean }) {
               if (event.currentTarget.error) setFailed(true);
             }}
           >
+            {/* Both cuts are 1080×1350 at 24 fps. Prefer the smaller VP9 file. */}
+            <source src={`${media}training-loop.webm`} type='video/webm; codecs="vp9"' />
             <source src={`${media}training-loop.mp4`} type="video/mp4" />
-            <source src={`${media}training-loop.webm`} type="video/webm" />
           </video>
         )}
         <div className="training-film-shade" aria-hidden="true" />

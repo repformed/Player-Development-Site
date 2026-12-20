@@ -23,3 +23,20 @@ test("Each training step number stays on one line as the cards shrink", async ({
     expect.soft(lines, "Step number lines at " + width).toEqual([1, 1, 1]);
   }
 });
+
+test("Small phones show the complete demo button and a football still when motion is reduced", async ({
+  page,
+  context,
+}) => {
+  await disableBackend(context);
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("./");
+  const still = page.locator(".hero .training-poster");
+  await expect(still).toHaveAttribute("src", /solo-football\.jpg$/);
+  await expect.poll(() => still.evaluate((el: HTMLImageElement) => el.naturalWidth)).toBeGreaterThan(0);
+  await page.evaluate(() => document.fonts.ready);
+  await expect(page.locator('.hero a[href="#demo"]')).toBeInViewport({ ratio: 1 });
+  await expect(page.locator(".hero video")).toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+});
