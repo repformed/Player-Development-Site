@@ -74,7 +74,7 @@ test("four future proposals distinguish cadence, price and review terms without 
   await expect(
     page.getByRole("region", { name: "Proposed delivery rhythm" }),
   ).toContainText(
-    "planned packages would deliver the upcoming week’s content on Sundays",
+    "Both Football IQ lessons are planned to open together on Mondays at 12:00 a.m. Central Time.",
   );
   await expect(
     page.getByRole("button", { name: /checkout|pay|purchase|subscribe/i }),
