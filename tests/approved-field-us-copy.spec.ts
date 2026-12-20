@@ -23,6 +23,14 @@ test("approved field retains exact source pixels and both endzones across layout
       exact: true,
     });
     await image.scrollIntoViewIfNeeded();
+    // Scrolling can finish one frame before Chromium starts a lazy image request.
+    await expect
+      .poll(() =>
+        image.evaluate(
+          (node: HTMLImageElement) => node.complete && node.naturalWidth > 0,
+        ),
+      )
+      .toBe(true);
     await image.evaluate((node: HTMLImageElement) => node.decode());
     expect(
       await image.evaluate((node: HTMLImageElement) => [
