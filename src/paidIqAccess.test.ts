@@ -75,7 +75,12 @@ it("checks the same paid boundary on list, media, quiz, video, resubmission and 
       (await get("select paid_iq_staging.parent_calendar($1) v", [id])) as {
         week: number;
         monday: string;
-        lessons: { n: number; best: number | null; watched: boolean; attempts: { grade: number }[] | null }[];
+        lessons: {
+          n: number;
+          best: number | null;
+          watched: boolean;
+          attempts: { grade: number }[] | null;
+        }[];
       } | null;
     await caller(key(3));
     await db.query("select set_config('test.selected',$1,false)", [athlete]);
@@ -163,15 +168,55 @@ it("checks the same paid boundary on list, media, quiz, video, resubmission and 
     expect(await answer((await begin(1)).id, 1)).toBe(1);
     expect(await count()).toBe(4);
     expect(await media(3)).toBe(true);
+    // A paid week is one release unit. Removing either half, or its approval,
+    // must close that pair and every later pair even after two passing grades.
+    for (const slot of [1, 2, 3, 4]) {
+      const target = key(slot + 10);
+      const firstPair = slot <= 2;
+      for (const change of [
+        "update training_resources set status='draft' where id=$1",
+        "update training_resources set review_stage='pending' where id=$1",
+        "update training_resources set visibility='staff' where id=$1",
+        "update training_resources set content=jsonb_set(content,'{ages}','[]'::jsonb) where id=$1",
+        "delete from lesson_quiz_releases where resource_id=$1",
+        "update lesson_quiz_drafts set football_iq=false where resource_id=$1",
+        "delete from paid_iq_staging.curriculum where resource_id=$1",
+      ]) {
+        await db.exec("begin");
+        try {
+          await db.query(change, [target]);
+          expect(await count(), change + " at slot " + slot).toBe(
+            firstPair ? 0 : 2,
+          );
+          expect(await media(1)).toBe(!firstPair);
+          expect(await media(2)).toBe(!firstPair);
+          expect(await media(3)).toBe(false);
+          expect(await media(4)).toBe(false);
+          const shown = await calendar();
+          if (firstPair) expect(shown).toBeNull();
+          else expect(shown?.lessons.map((l) => l.n)).toEqual([1, 2]);
+        } finally {
+          await db.exec("rollback");
+        }
+      }
+    }
+    expect(await count()).toBe(4);
+    expect(await media(4)).toBe(true);
     const second = await calendar();
     expect(second?.week).toBe(2);
     expect(second?.lessons.map((l) => l.best)).toEqual([80, 80, null, null]);
     expect(second?.lessons[0].attempts?.length).toBe(2);
     // A previously passed pair must not carry over to a new activation window.
-    await db.exec("begin; update lesson_quiz_attempts set submitted_at=now()-interval '10 days'; update lesson_video_completions set finished_at=now()-interval '10 days'");
+    await db.exec(
+      "begin; update lesson_quiz_attempts set submitted_at=now()-interval '10 days'; update lesson_video_completions set finished_at=now()-interval '10 days'",
+    );
     const reactivated = await calendar();
     expect(reactivated?.week).toBe(1);
-    expect(reactivated?.lessons[0]).toMatchObject({ best: null, watched: false, attempts: null });
+    expect(reactivated?.lessons[0]).toMatchObject({
+      best: null,
+      watched: false,
+      attempts: null,
+    });
     await db.exec("rollback");
     // Fall-back in Chicago ends on Sunday 7 November 2027.
     // Both grades are effective before Sunday ends, yet neither Week 2
@@ -201,7 +246,10 @@ it("checks the same paid boundary on list, media, quiz, video, resubmission and 
     expect(await count()).toBe(0);
     expect(await count(sibling)).toBe(2);
     expect(await calendar()).toBeNull();
-    expect((await calendar(sibling))?.lessons.map((l) => l.best)).toEqual([null, null]);
+    expect((await calendar(sibling))?.lessons.map((l) => l.best)).toEqual([
+      null,
+      null,
+    ]);
     await expect(answer(pending.id, 5)).rejects.toThrow(/unavailable/);
     await db.query("select set_config('test.selected',$1,false)", [athlete]);
     await db.exec("update delivery_athlete_settings set package_id=2");

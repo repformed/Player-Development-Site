@@ -12,12 +12,27 @@ returns boolean language sql stable set search_path='' as $$
    join public.delivery_packages d on d.id=a.package_id
    join paid_iq_staging.enrollments e on e.profile_id=p.id
    join public.training_resources r on r.id=lesson
+   join paid_iq_staging.curriculum target on target.resource_id=r.id
    where p.id=athlete and p.age_group='18+' and (r.content->'ages') ? p.age_group
      and d.title=case e.tier
        when 'foundation' then 'Foundation' when 'fundamentals' then 'Fundamentals'
        when 'position-development' then 'Position Development'
        when 'elite-coaching' then 'Elite' end
      and paid_iq_staging.lesson_open(p.id, r.id, now())
+     -- Both lessons must be ready together. Do not skip a missing, withdrawn
+     -- or age-ineligible earlier slot just because its quiz was once passed.
+     and not exists (
+       select 1 from generate_series(1,target.ordinal + target.ordinal % 2) required(n)
+       where not exists (
+         select 1 from paid_iq_staging.curriculum cslot
+         join public.training_resources item on item.id=cslot.resource_id
+         join public.lesson_quiz_drafts dft on dft.resource_id=item.id and dft.football_iq
+         join public.lesson_quiz_releases rel on rel.resource_id=item.id
+         where cslot.ordinal=required.n and item.status='published'
+           and item.review_stage='approved' and item.visibility='member_only'
+           and (item.content->'ages') ? p.age_group
+       )
+     )
  );
 $$;
 create function paid_iq_staging.available(athlete uuid)
