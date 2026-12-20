@@ -26,7 +26,7 @@ export function LessonQuizGrades({
     setScope({ client, athlete, lesson, refresh, version: scope.version + 1 });
   }
   return (
-    <details>
+    <details open={!athlete && !lesson}>
       <ScopedQuizGrades
         key={scope.version}
         client={client}
@@ -52,31 +52,35 @@ function ScopedQuizGrades({ client, athlete, lesson, query, setQuery }: {
   >([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [retry, setRetry] = useState(0);
   useEffect(() => {
     let active = true;
-    if (lesson)
-      client.rpc("lesson_quiz_roster", { lesson }).then(({ data, error }) => {
-        if (active) {
-          setRoster(data || []);
-          if (error) setError("Roster could not be loaded.");
-        }
-      });
-    client
-      .rpc("lesson_quiz_grades", {
+    // A late grades response must never clear an earlier roster failure.
+    void Promise.all([
+      client.rpc("lesson_quiz_grades", {
         athlete: athlete || null,
         lesson: lesson || null,
-      })
-      .then(({ data, error }) => {
-        if (active) {
-          setLoading(false);
-          setRows(data || []);
-          setError(error ? "Results could not be loaded." : "");
-        }
-      });
+      }),
+      lesson ? client.rpc("lesson_quiz_roster", { lesson }) : null,
+    ]).then(([results, members]) => {
+      if (!active) return;
+      if (results.error || members?.error) {
+        setError(results.error ? "Results could not be loaded." : "Roster could not be loaded.");
+      } else {
+        setRows(results.data || []);
+        setRoster(members?.data || []);
+      }
+      setLoading(false);
+    }).catch(() => {
+      if (active) {
+        setError("Results could not be loaded.");
+        setLoading(false);
+      }
+    });
     return () => {
       active = false;
     };
-  }, [client, athlete, lesson]);
+  }, [client, athlete, lesson, retry]);
   const best = new Map<string, Grade>();
   for (const row of rows) {
     const key = JSON.stringify([row.profile_id, row.title]);
@@ -105,8 +109,17 @@ function ScopedQuizGrades({ client, athlete, lesson, query, setQuery }: {
       <summary>
         {lesson ? "Quiz results" : "Quiz grades"}{loading ? " (loading…)" : error ? "" : " (" + grades.length + ")"}
       </summary>
-      {error && <p role="alert">{error}</p>}
-      {lesson && (
+      {error && (
+        <div>
+          <p role="alert">{error}</p>
+          <button className="button secondary" onClick={() => {
+            setError("");
+            setLoading(true);
+            setRetry(n => n + 1);
+          }}>Retry grades</button>
+        </div>
+      )}
+      {lesson && !loading && !error && (
         <>
           <p>
             {grades.length} {grades.length === 1 ? "athlete" : "athletes"}{" "}

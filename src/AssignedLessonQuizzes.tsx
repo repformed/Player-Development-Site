@@ -1,5 +1,5 @@
 import { LessonHelp } from "./AskRepformed";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import "./lessonLayout.css";
 import { SharedContent } from "./sharedContent";
@@ -18,6 +18,60 @@ type ProgressRow = {
 function lessonWeek(title: string) {
   const match = title.match(/\bLesson\s+(\d+)\b/i);
   return match ? Math.ceil(Number(match[1]) / 2) : 0;
+}
+
+// Keep retries attached to the exact athlete and lesson that reached the end.
+function LessonVideo({
+  client,
+  athlete,
+  drill,
+  watched,
+  onSaved,
+}: {
+  client: SupabaseClient;
+  athlete: string;
+  drill: Drill;
+  watched: boolean;
+  onSaved: () => void;
+}) {
+  const saving = useRef(false);
+  const [status, setStatus] = useState<"idle" | "saving" | "failed">("idle");
+  async function saveCompletion() {
+    if (watched || saving.current) return;
+    saving.current = true;
+    setStatus("saving");
+    try {
+      const { error } = await client.rpc("finish_lesson_video", {
+        athlete,
+        lesson: drill.id,
+      });
+      if (error) throw error;
+      setStatus("idle");
+      onSaved();
+    } catch {
+      setStatus("failed");
+    } finally {
+      saving.current = false;
+    }
+  }
+  return (
+    <>
+      <AssetPreview drill={drill} onEnded={() => void saveCompletion()} />
+      {!watched && status === "saving" && <p role="status">Saving video progress…</p>}
+      {!watched && status === "failed" && (
+        <div>
+          <p role="alert">Video completion could not be saved.</p>
+          <button
+            className="button secondary"
+            type="button"
+            onClick={() => void saveCompletion()}
+          >
+            Retry saving video
+          </button>
+        </div>
+      )}
+    </>
+  );
 }
 
 export function AssignedLessonQuizzes({
@@ -141,16 +195,13 @@ export function AssignedLessonQuizzes({
                 "%"}
           </small>
         </summary>
-        <AssetPreview
+        <LessonVideo
+          key={JSON.stringify([athlete, d.id])}
+          client={client}
+          athlete={athlete}
           drill={d}
-          onEnded={() => {
-            void client
-              .rpc("finish_lesson_video", { athlete, lesson: d.id })
-              .then(({ error }) => {
-                if (error) setError("Video completion could not be saved.");
-                else setRefresh((value) => value + 1);
-              });
-          }}
+          watched={row?.watched === true}
+          onSaved={() => setRefresh((value) => value + 1)}
         />
         <LessonHelp client={client} athlete={athlete} lesson={d.id} quiz={attempt?.lesson===d.id && !finished} track />
         {attempt?.lesson === d.id && (
