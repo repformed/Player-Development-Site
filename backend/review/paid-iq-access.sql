@@ -1,0 +1,37 @@
+-- Disposable staging proposal, following 030. Never apply as an automatic migration.
+-- For paid routes only. Keep the invited program and complimentary users separate.
+-- The actor comes from the existing database policy, never from a browser parameter.
+begin;
+create function paid_iq_staging.permitted(athlete uuid, lesson uuid)
+returns boolean language sql stable set search_path='' as $$
+ select public.can_view_athlete(athlete) is true
+ and exists (
+   select 1 from public.player_profiles p
+   join public.delivery_client_settings c on c.client_id=p.owner_id and c.state='active'
+   join public.delivery_athlete_settings a on a.profile_id=p.id and a.state='active'
+   join public.delivery_packages d on d.id=a.package_id
+   join paid_iq_staging.enrollments e on e.profile_id=p.id
+   join public.training_resources r on r.id=lesson
+   where p.id=athlete and p.age_group='18+' and (r.content->'ages') ? p.age_group
+     and d.title=case e.tier
+       when 'foundation' then 'Foundation' when 'fundamentals' then 'Fundamentals'
+       when 'position-development' then 'Position Development'
+       when 'elite-coaching' then 'Elite' end
+     and paid_iq_staging.lesson_open(p.id, r.id, now())
+ );
+$$;
+create function paid_iq_staging.available(athlete uuid)
+returns table(resource_id uuid) language sql stable set search_path='' as $$
+ select slot.resource_id from paid_iq_staging.curriculum slot
+ where paid_iq_staging.permitted(athlete,slot.resource_id)
+ order by slot.ordinal;
+$$;
+create function paid_iq_staging.media_allowed(athlete uuid, object_name text)
+returns boolean language sql stable set search_path='' as $$
+ select exists(select 1 from public.training_resources r
+   where r.asset_path=object_name and paid_iq_staging.permitted(athlete,r.id));
+$$;
+revoke all on function paid_iq_staging.permitted(uuid,uuid),
+  paid_iq_staging.available(uuid),paid_iq_staging.media_allowed(uuid,text)
+  from public,anon,authenticated,service_role;
+commit;
