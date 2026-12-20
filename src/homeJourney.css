@@ -1,7 +1,7 @@
 /* Scoped public homepage: one shared package story, no private-workspace restyle. */
 .experience .home-package-journey .hero h1 {
-  font-size: clamp(80px, 8.7vw, 124px);
-  max-width: 840px;
+  font-size: clamp(58px, 7vw, 104px);
+  max-width: 100%;
   line-height: 0.9;
 }
 .home-package-journey .hero-how-link {
@@ -482,6 +482,25 @@
   }
   .experience .home-package-journey .hero-how-link {
     gap: 0 18px;
+  }
+}
+
+@media (min-width: 701px) {
+  .experience .home-package-journey .hero,
+  .experience .home-package-journey .hero-copy {
+    height: auto;
+    min-height: clamp(600px, 82svh, 860px);
+  }
+  .experience .home-package-journey .hero-copy {
+    padding-block: 42px 64px;
+  }
+  .experience .home-package-journey .hero-description {
+    max-width: min(100%, 32rem);
+    margin-block: 22px 12px;
+    line-height: 1.55;
+  }
+  .experience .home-package-journey .hero .sport-tag {
+    margin-bottom: 20px;
   }
 }
 

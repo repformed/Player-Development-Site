@@ -68,10 +68,6 @@ export function Home() {
             )}
           </button>
         )}
-        <div className="hero-edition" aria-hidden="true">
-          <span>REPFORMED</span>
-          <span>THE WORK STARTS HERE / 01</span>
-        </div>
       </section>
 
       <div className="training-principles" aria-label="The training approach">
