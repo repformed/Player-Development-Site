@@ -52,18 +52,46 @@ test("lost response, persisted best, sibling isolation and weekly pair across th
  CREATE TABLE delivery_packages(id int,title text);
  CREATE TABLE training_resources(id uuid PRIMARY KEY,status text,review_stage text,visibility text,content jsonb,asset_path text);
  CREATE TABLE lesson_quiz_drafts(resource_id uuid PRIMARY KEY,football_iq boolean);
- -- Deterministic fictional role boundary, never intended for an external service.
- CREATE FUNCTION public.can_view_athlete(a uuid) RETURNS boolean LANGUAGE sql STABLE AS $$
- SELECT EXISTS(SELECT 1 FROM public.player_profiles p WHERE p.id=a AND (p.owner_id=auth.uid() OR (auth.uid()='${uid(88)}' AND p.id='${profileId}'))) $$;
- CREATE FUNCTION public.family_profile_state(a uuid) RETURNS jsonb LANGUAGE sql STABLE AS $$
- SELECT jsonb_build_object('can_record',public.can_view_athlete(a) AND auth.uid()='${uid(88)}') $$;
- CREATE FUNCTION public.current_account_role() RETURNS text LANGUAGE sql STABLE AS $$ SELECT CASE WHEN auth.uid()='${uid(1)}' THEN 'owner' ELSE 'member' END $$;
- CREATE FUNCTION public.account_is_closing(a uuid) RETURNS boolean LANGUAGE sql STABLE AS $$ SELECT false $$;
+ CREATE TABLE family_minor_profiles(profile_id uuid);
+ CREATE TABLE profile_settings(under18_enabled boolean,child_self_access_enabled boolean);
+ INSERT INTO profile_settings VALUES(false,false);
+ CREATE TABLE guardian_access_reviews(profile_id uuid);
+ CREATE TABLE family_athlete_links(profile_id uuid,athlete_user_id uuid,revoked_at timestamptz);
+ INSERT INTO family_athlete_links VALUES ('${profileId}','${uid(88)}',null);
+ CREATE TABLE account_closures(user_id uuid,state text);
+ CREATE TABLE account_roles(user_id uuid, role text);
+ INSERT INTO account_roles VALUES ('${uid(1)}','owner');
  CREATE FUNCTION public.operational_staff_eligible(a uuid,p uuid) RETURNS boolean LANGUAGE sql STABLE AS $$ SELECT false $$;
  INSERT INTO auth.users VALUES ('${uid(1)}',now());
  INSERT INTO delivery_packages VALUES(1,'Foundation');
  INSERT INTO delivery_client_settings VALUES ('${uid(2)}','active'),('${uid(9)}','active');
  `);
+    // Exercise the project's actual family viewer and account closure rules.
+    for (const [file, marker] of [
+      [
+        "003-account-levels.sql",
+        "create function public.current_account_role(",
+      ],
+      ["004-family-athletes.sql", "create function public.child_access_ready("],
+      [
+        "010-account-invitations-and-closure.sql",
+        "create function public.account_is_closing(",
+      ],
+      [
+        "010-account-invitations-and-closure.sql",
+        "create or replace function public.can_view_athlete(",
+      ],
+    ]) {
+      const source = sql(file);
+      const from = source.indexOf(marker);
+      const until = source.indexOf("$$;", from);
+      expect(from).toBeGreaterThan(-1);
+      expect(until).toBeGreaterThan(from);
+      await db.exec(source.slice(from, until + 3));
+    }
+    // Parent control and media signing remain simulated.
+    await db.exec(`CREATE FUNCTION public.family_profile_state(a uuid) RETURNS jsonb LANGUAGE sql STABLE AS $$
+      SELECT jsonb_build_object('can_record',public.can_view_athlete(a) AND auth.uid()='${uid(88)}') $$;`);
     const q = sql("020-lesson-quiz-attempts.sql"),
       v = sql("021-lesson-quiz-progress.sql");
     await db.exec(
@@ -157,6 +185,36 @@ test("lost response, persisted best, sibling isolation and weekly pair across th
       expect(
         (
           await tx.query("select * from public.athlete_iq_progress($1)", [
+            other,
+          ])
+        ).rows,
+      ).toEqual([]);
+    });
+    await db.transaction(async (tx) => {
+      await tx.query("select set_config('fixture.actor',$1,true)", [uid(88)]);
+      const count = async () =>
+        (
+          await tx.query("select * from public.package_iq_lessons($1)", [
+            profileId,
+          ])
+        ).rows.length;
+      expect(await count()).toBe(2);
+      await tx.query("update family_athlete_links set revoked_at=now()");
+      expect(await count()).toBe(0);
+      await tx.query("update family_athlete_links set revoked_at=null");
+      for (const who of [uid(88), uid(2)]) {
+        await tx.query("insert into account_closures values($1,'cleaning')", [
+          who,
+        ]);
+        expect(await count()).toBe(0);
+        await tx.query("delete from account_closures where user_id=$1", [who]);
+      }
+      expect(await count()).toBe(2);
+      await tx.query("select set_config('fixture.actor',$1,true)", [uid(9)]);
+      expect(await count()).toBe(0);
+      expect(
+        (
+          await tx.query("select * from public.lesson_quiz_grades($1,null)", [
             other,
           ])
         ).rows,
@@ -364,6 +422,28 @@ test("lost response, persisted best, sibling isolation and weekly pair across th
     await expect(lessons).toContainText("Week 2");
     await expect(confirmation).toHaveCount(0);
     await picker.selectOption(profileId);
+    await expect(parent.getByText(/Best grade 100%/)).toBeVisible();
+    // Household B is a separate session against the same live in-memory state.
+    const familyB = await open("parent", uid(9));
+    const switchB = familyB.getByLabel("Switch athlete");
+    await expect(switchB.locator("option")).toHaveCount(2);
+    expect(
+      await switchB
+        .locator("option")
+        .evaluateAll((rows) =>
+          rows.map((r) => (r as HTMLOptionElement).value).sort(),
+        ),
+    ).toEqual([outside, fourth]);
+    await switchB.selectOption(fourth);
+    await expect(familyB.getByText(/Best grade 80%/)).toBeVisible();
+    await familyB.reload();
+    await expect(switchB).toHaveValue(fourth);
+    await expect(familyB.getByText(/Best grade 80%/)).toBeVisible();
+    await switchB.selectOption(outside);
+    await expect(familyB.getByText(/Best grade 40%/)).toBeVisible();
+    await expect(
+      familyB.getByText(/Best grade 80%|Best grade 100%|Fictional Pilot/),
+    ).toHaveCount(0);
     await expect(parent.getByText(/Best grade 100%/)).toBeVisible();
     const owner = await open("owner", uid(1));
     const rows = owner.locator(".owner-report-list .quiz-grade-list li");

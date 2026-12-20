@@ -35,6 +35,7 @@ function LessonVideo({
   onSaved: () => void;
 }) {
   const saving = useRef(false);
+  const spacePress = useRef<{ video: HTMLVideoElement; paused: boolean } | null>(null);
   const [status, setStatus] = useState<"idle" | "saving" | "failed">("idle");
   async function saveCompletion() {
     if (watched || saving.current) return;
@@ -57,20 +58,30 @@ function LessonVideo({
   return (
     <>
       <div
+        onBlur={() => { spacePress.current = null; }}
         onKeyDown={(event) => {
-          // Some mobile engines focus native video without binding Space to play.
-          const movie = event.target;
-          if (!(movie instanceof HTMLVideoElement) || event.key !== " " ||
+          const video = event.target;
+          if (!(video instanceof HTMLVideoElement) || event.key !== " " ||
               event.defaultPrevented || event.altKey || event.ctrlKey ||
               event.metaKey || event.shiftKey) return;
           event.preventDefault();
-          if (event.repeat) return;
-          if (movie.paused) {
-            // Completion is still recorded only by the real media ended event.
-            void movie.play().catch(() => movie.focus());
-          } else {
-            movie.pause();
-          }
+          if (!event.repeat) spacePress.current = { video, paused: video.paused };
+        }}
+        onKeyUp={(event) => {
+          if (event.key !== " ") return;
+          const press = spacePress.current;
+          spacePress.current = null;
+          if (!press || press.video !== event.target || event.defaultPrevented ||
+              event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+          // Let native controls handle key release first. Mobile WebKit may
+          // leave the focused video unchanged, so supply only the missing toggle.
+          const { video, paused } = press;
+          window.setTimeout(() => {
+            if (!video.isConnected || document.activeElement !== video ||
+                video.paused !== paused || (!paused && video.ended)) return;
+            if (paused) void video.play().catch(() => video.focus());
+            else video.pause();
+          }, 0);
         }}
       >
         <AssetPreview drill={drill} onEnded={() => void saveCompletion()} />
