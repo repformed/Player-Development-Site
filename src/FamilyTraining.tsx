@@ -76,25 +76,33 @@ export function AthleteTraining({
   const savedPracticeRef = useRef<PracticeResume | null>(null);
   const activeResumeVersion = useRef(0);
 
+  const [resumeBlocked, setResumeBlocked] = useState(false);
+  const loadTraining = useMemo(() => async () => {
+    // The permission screen does not consume a plan or a saved workout.
+    // A resume outage must block a new practice, but never erase IQ lessons.
+    return Promise.all([
+      service.load(player),
+      controlsOnly ? [] : demo ? DRILLS : service.plan?.(player) ?? [],
+      resumes && !controlsOnly
+        ? resumes.load(player.id).catch(() => undefined)
+        : null,
+    ] as const);
+  }, [controlsOnly, demo, player, resumes, service]);
+
   const lock = useRef(false);
   useEffect(() => {
     let stopped = false;
     const refresh = () =>
-      void Promise.all([
-        service.load(player),
-        demo
-          ? Promise.resolve(DRILLS)
-          : service.plan
-            ? service.plan(player)
-            : Promise.resolve([]),
-        resumes ? resumes.load(player.id) : Promise.resolve(null),
-      ])
+      void loadTraining()
         .then(([value, items, paused]) => {
           if (!stopped) {
             setState(value);
             setAvailable(items);
-            setSavedPractice(paused);
-            savedPracticeRef.current = paused;
+            setResumeBlocked(paused === undefined);
+            if (paused !== undefined) {
+              setSavedPractice(paused);
+              savedPracticeRef.current = paused;
+            }
             setError("");
           }
         })
@@ -111,7 +119,7 @@ export function AthleteTraining({
       stopped = true;
       window.removeEventListener("focus", refresh);
     };
-  }, [service, player, demo, resumes]);
+  }, [loadTraining]);
   async function act(action: () => Promise<void>) {
     if (lock.current) return;
     lock.current = true;
@@ -130,19 +138,14 @@ export function AthleteTraining({
     }
   }
   async function refresh() {
-    const [next, items, paused] = await Promise.all([
-      service.load(player),
-      demo
-        ? Promise.resolve(DRILLS)
-        : service.plan
-          ? service.plan(player)
-          : Promise.resolve([]),
-      resumes ? resumes.load(player.id) : Promise.resolve(null),
-    ]);
+    const [next, items, paused] = await loadTraining();
     setState(next);
     setAvailable(items);
-    setSavedPractice(paused);
-    savedPracticeRef.current = paused;
+    setResumeBlocked(paused === undefined);
+    if (paused !== undefined) {
+      setSavedPractice(paused);
+      savedPracticeRef.current = paused;
+    }
   }
   async function savePosition(index: number) {
     if (!resumes || !session) return;
@@ -394,7 +397,7 @@ export function AthleteTraining({
               <button
                 className="button"
                 disabled={
-                  busy || !state.can_record || !plan.length || !!session
+                  busy || resumeBlocked || !state.can_record || !plan.length || !!session
                 }
                 onClick={() => {
                   const pausedItems = savedPractice
@@ -426,7 +429,12 @@ export function AthleteTraining({
                       : "Start workout"}
                 <ArrowRight size={18} />
               </button>
-              {savedPractice && (
+              {resumeBlocked && plan.length > 0 && (
+                <p role="alert" className="form-error">
+                  Saved practice could not be checked. Refresh workout history before starting.
+                </p>
+              )}
+              {savedPractice && !resumeBlocked && (
                 <div className="saved-practice-note">
                   <p>
                     Saved at drill {savedPractice.current_index + 1} of{" "}

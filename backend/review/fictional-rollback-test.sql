@@ -4,7 +4,7 @@ do $test$
 declare
   ids uuid[]; parents uuid[]; players uuid[]; staff uuid; lessons uuid[];
   observed jsonb; before_tests jsonb; blocked int:=0; inv text; a jsonb; choices jsonb; incorrect jsonb;
-  i int; j int; k int; denials int:=0; submits int:=0; linked int:=0; lower_scores int:=0;
+  i int; j int; k int; denials int:=0; submits int:=0; linked int:=0; revoked int:=0; foreign_denied int:=0; lower_scores int:=0;
 begin
   if (select count(*) from auth.users) <> 3
     or (select count(*) from auth.users where email in ('stage-owner@repformed-fixture.invalid','stage-parent-a@repformed-fixture.invalid','stage-parent-b@repformed-fixture.invalid'))<>3
@@ -26,7 +26,6 @@ begin
     insert into auth.users(id,email,email_confirmed_at)
       select v,'rollback-'||v||'@repformed-fixture.invalid',now() from unnest(ids) v;
     insert into public.member_accounts(user_id,account_type) select v,'adult' from unnest(ids) v;
-    insert into public.family_athlete_controls(profile_id,self_recording_allowed,updated_by) select id,true,owner_id from public.player_profiles;
     perform set_config('request.jwt.claim.sub',staff::text,true);
     set local role authenticated;
     select jsonb_agg(to_jsonb(g) order by nickname,ordinal) into before_tests from public.lesson_quiz_grades(null,null) g;
@@ -37,6 +36,18 @@ begin
     set local role authenticated;
     for i in 1..4 loop
       perform set_config('request.jwt.claim.sub',parents[i]::text,true);
+      for k in 1..4 loop
+        if parents[k]=parents[i] then continue; end if;
+        begin
+          perform public.set_athlete_permission(players[k],true,0);
+          raise exception 'Foreign permission allowed';
+        exception when raise_exception then if sqlerrm<>'Only this athlete’s parent account can change permission.' then raise; end if; foreign_denied:=foreign_denied+1; end;
+        begin
+          perform public.remove_athlete_access(players[k]);
+          raise exception 'Foreign revocation allowed';
+        exception when raise_exception then if sqlerrm<>'Only the parent or linked adult athlete can remove this connection.' then raise; end if; foreign_denied:=foreign_denied+1; end;
+      end loop;
+      perform public.set_athlete_permission(players[i],true,0);
       inv:=public.create_athlete_invite(players[i]);
       perform set_config('request.jwt.claim.sub',ids[i]::text,true);
       if public.accept_athlete_invite(inv) is distinct from players[i] then raise exception 'Wrong link'; end if;
@@ -91,6 +102,13 @@ begin
     perform set_config('request.jwt.claim.sub',staff::text,true);
     if (select count(*) from (select profile_id,resource_id from public.lesson_quiz_grades(null,null) group by profile_id,resource_id having max(correct)=5) g)<>8 then raise exception 'Missing owner grade'; end if;
     select jsonb_agg(to_jsonb(g) order by nickname,ordinal,submitted_at) into observed from public.lesson_quiz_grades(null,null) g;
+    for i in 1..4 loop
+      perform set_config('request.jwt.claim.sub',parents[i]::text,true);
+      perform public.remove_athlete_access(players[i]);
+      perform set_config('request.jwt.claim.sub',ids[i]::text,true);
+      if public.can_view_athlete(players[i]) or exists(select 1 from public.lesson_quiz_grades(players[i],null)) then raise exception 'Revocation failed'; end if;
+      revoked:=revoked+1;
+    end loop;
     reset role;
     if (select count(*) from public.lesson_quiz_attempts)<>24 or (select count(*) from public.lesson_video_completions)<>8 then raise exception 'Duplicate saves'; end if;
     raise exception using errcode='ZQ001',message='Discard test';
@@ -100,6 +118,6 @@ begin
   if (select count(*) from auth.users)<>3 or (select count(*) from public.lesson_quiz_attempts)<>8 or exists(select 1 from public.lesson_quiz_releases) or exists(select 1 from public.family_athlete_links) then raise exception 'Rollback invariant'; end if;
   perform set_config('qa.before',before_tests::text,true);
   perform set_config('qa.after',observed::text,true);
-  perform set_config('qa.results',jsonb_build_object('links',linked,'blocked_sibling_starts',denials,'retry_pairs',submits,'lower_retakes',lower_scores,'blocked_cross_submissions',blocked,'rolled_back',true)::text,true);
+  perform set_config('qa.results',jsonb_build_object('links',linked,'revoked',revoked,'blocked_foreign_controls',foreign_denied,'blocked_sibling_starts',denials,'retry_pairs',submits,'lower_retakes',lower_scores,'blocked_cross_submissions',blocked,'rolled_back',true)::text,true);
 end $test$;
 select current_setting('qa.results')::jsonb as checks, current_setting('qa.before')::jsonb as baseline,current_setting('qa.after')::jsonb as retakes;
