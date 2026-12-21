@@ -1,51 +1,116 @@
-import {createClient} from "npm:@supabase/supabase-js@2";
+import { createClient } from "npm:@supabase/supabase-js@2";
 import Stripe from "npm:stripe@17";
+import {
+  configured,
+  origin,
+  selection,
+  sessionParams,
+  texasSandbox,
+} from "./policy.ts";
 
-const catalog = {
-  Foundation: [999, 9900],
-  Fundamentals: [1999, 19900],
-  "Position Development": [3999, 39900],
-  Elite: [6999, 69900],
-};
 const headers = {
-  "Access-Control-Allow-Origin": "https://repformed.com",
-  "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",
+  "Access-Control-Allow-Origin": origin,
+  "Access-Control-Allow-Headers":
+    "authorization, apikey, content-type, x-client-info",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Cache-Control": "no-store",
 };
-const reply = (status:number, message:object) => Response.json(message,{status,headers});
+const reply = (status: number, message: object) =>
+  Response.json(message, { status, headers });
+const unavailable = () =>
+  reply(503, { error: "Fictional checkout is unavailable." });
+const denied = () =>
+  reply(403, { error: "Choose an eligible fictional family athlete." });
+const env = (name: string) => Deno.env.get(name) ?? "";
 
-Deno.serve(async req => {
-  if (req.method === "OPTIONS") return new Response(null,{headers});
-  if (req.method !== "POST") return reply(405,{error:"Use POST."});
-  const db = createClient(Deno.env.get("SUPABASE_URL")!,Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
-  const token = req.headers.get("Authorization")?.replace(/^Bearer /i,"");
-  if (!token) return reply(401,{error:"Sign in first."});
-  const {data:{user}} = await db.auth.getUser(token);
-  if (user?.email?.toLowerCase() !== "repformed@gmail.com" || !user) return reply(403,{error:"Sandbox enrollment is private."});
-  const {profile,plan,interval} = await req.json().catch(()=>({}));
-  if (typeof profile !== "string" || !Object.hasOwn(catalog,plan) || !["month","year"].includes(interval)) return reply(400,{error:"Select an athlete, package and billing frequency."});
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response(null, { headers });
+  if (req.method !== "POST") return reply(405, { error: "Use POST." });
+  const project = env("SUPABASE_URL");
+  const key = env("STRIPE_SANDBOX_SECRET_KEY");
+  const account = env("STRIPE_SANDBOX_ACCOUNT_ID");
+  if (!configured(project, req.headers.get("Origin"), key, account)) {
+    return unavailable();
+  }
+  const token = req.headers.get("Authorization")?.match(/^Bearer (\S+)$/i)?.[1];
+  if (!token) return reply(401, { error: "Sign in first." });
+  const choice = selection(await req.json().catch(() => null));
+  if (!choice) {
+    return reply(400, { error: "Select an athlete, plan and billing period." });
+  }
   try {
-    const athlete = await db.from("player_profiles").select("id").eq("owner_id",user.id).eq("id",profile).maybeSingle().throwOnError();
-    if (!athlete.data) return reply(403,{error:"Choose an athlete from your family."});
-    const demo = await db.from("showcase_profiles").select("id").eq("id",profile).maybeSingle().throwOnError();
-    if (demo.data) return reply(409,{error:"This athlete already has complimentary access."});
-    const key = Deno.env.get("STRIPE_SANDBOX_SECRET_KEY") || "";
-    if (!/^(sk|rk)_test_/.test(key)) return reply(503,{error:"Sandbox checkout is awaiting configuration."});
+    const db = createClient(project, env("SUPABASE_SERVICE_ROLE_KEY"), {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+    const { data: { user }, error } = await db.auth.getUser(token);
+    if (
+      error || !user?.email_confirmed_at ||
+      !env("FICTIONAL_PARENT_IDS").split(",").map((s) => s.trim()).includes(
+        user.id,
+      )
+    ) return denied();
+    const { profile } = choice;
+    const [parent, athlete, link] = await Promise.all([
+      db.from("member_accounts").select("user_id").eq("user_id", user.id).eq(
+        "account_type",
+        "parent",
+      ).maybeSingle().throwOnError(),
+      db.from("player_profiles").select("id").eq("id", profile).eq(
+        "owner_id",
+        user.id,
+      ).eq("age_group", "18+").maybeSingle().throwOnError(),
+      db.from("family_athlete_links").select("profile_id").eq(
+        "profile_id",
+        profile,
+      ).is("revoked_at", null).maybeSingle().throwOnError(),
+    ]);
+    if (!parent.data || !athlete.data || !link.data) return denied();
+    const demo = await db.from("showcase_profiles").select("id").eq(
+      "id",
+      profile,
+    ).maybeSingle().throwOnError();
+    if (demo.data) {
+      return reply(409, {
+        error: "This athlete already has complimentary access.",
+      });
+    }
+    const eligibility = await db.from("delivery_athlete_settings").select(
+      "profile_id",
+    )
+      .eq("profile_id", profile).eq("state", "paused").is("package_id", null)
+      .maybeSingle().throwOnError();
+    if (!eligibility.data) return denied();
     const stripe = new Stripe(key);
-    const origin = "https://repformed.com/";
-    const amount = catalog[plan as keyof typeof catalog][interval === "year" ? 1 : 0];
-    const metadata = {profile, parent:user.id, plan, interval, source:"repformed_family_sandbox"};
-    const session = await stripe.checkout.sessions.create({
-      mode:"subscription", payment_method_types:["card"], customer_email:user.email,
-      client_reference_id:profile, metadata, subscription_data:{metadata},
-      line_items:[{quantity:1,price_data:{currency:"usd",unit_amount:amount,recurring:{interval},product_data:{name:"Repformed " + plan}}}],
-      success_url:origin+"?athleteProfile="+profile+"#profiles",
-      cancel_url:origin+"?athleteProfile="+profile+"#profiles",
-    },{idempotencyKey:"rf-family-"+profile+"-"+plan+"-"+interval+"-"+Math.floor(Date.now()/86400000)});
-    if (session.livemode || !session.url) throw new Error("Invalid checkout mode");
-    return reply(200,{url:session.url});
+    if ((await stripe.accounts.retrieve()).id !== account) return unavailable();
+    const settings = await stripe.tax.settings.retrieve();
+    if (settings.livemode !== false || settings.status !== "active") {
+      return unavailable();
+    }
+    const regs = await stripe.tax.registrations.list({
+      status: "active",
+      limit: 100,
+    });
+    if (!regs.data.some(texasSandbox)) return unavailable();
+    const session = await stripe.checkout.sessions.create(
+      sessionParams(choice, user.id),
+      {
+        idempotencyKey: [
+          "rf-tax-test-v1",
+          user.id,
+          profile,
+          choice.plan,
+          choice.interval,
+          Math.floor(Date.now() / 3600000),
+        ].join("-"),
+      },
+    );
+    if (
+      session.livemode !== false || !session.automatic_tax.enabled ||
+      !session.url ||
+      new URL(session.url).origin !== "https://checkout.stripe.com"
+    ) return unavailable();
+    return reply(200, { url: session.url });
   } catch {
-    return reply(503,{error:"Unable to open checkout. Try again."});
+    return unavailable();
   }
 });
