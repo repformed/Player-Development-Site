@@ -39,3 +39,16 @@ test("The homepage lesson link opens the actual lesson directly", async ({contex
   await expect(page).toHaveURL(/#demo-lesson$/);
   await expect(page.locator(".learning-example-panel h3")).toBeFocused();
 });
+
+test("The static service policy agrees with the package prices even without scripts", async ({browser,baseURL})=>{
+  const context = await browser.newContext({javaScriptEnabled:false,viewport:{width:320,height:700}});
+  try {
+    await disableBackend(context);
+    const page=await context.newPage();
+    await page.goto(baseURL+"/service-policies/");
+    await expect(page.locator("#membership")).toContainText("Prices are in USD per athlete. Monthly and annual prices exclude applicable sales tax.");
+    await expect(page.locator("#membership")).toContainText("the total before you pay");
+    await expect(page.locator("main")).toContainText("Enrollment and payments are not open.");
+    await expect(page.locator("form,input")).toHaveCount(0);
+  } finally { await context.close(); }
+});
