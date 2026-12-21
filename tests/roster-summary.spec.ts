@@ -194,3 +194,90 @@ test("Practice preview keeps unavailable completion actions out of the checklist
     panel.getByRole("button", { name: "Mark complete" }),
   ).toHaveCount(0);
 });
+
+for (const ready of [true, false]) {
+  test(
+    "Parent checks optional previews with published lessons " + ready,
+    async ({ context, page, baseURL }) => {
+      const origin = new URL(baseURL!);
+      if (origin.hostname !== "127.0.0.1") throw Error("Isolated testing only");
+      await context.route("**/*", (r) =>
+        new URL(r.request().url()).origin === origin.origin
+          ? r.continue()
+          : r.abort(),
+      );
+      const { profileId } = await import("./workoutFixture");
+      await fixture(context, state(), "parent", undefined, false, true);
+      await context.route("**/content-config.json", (r) =>
+        r.fulfill({
+          json: {
+            enabled: true,
+            url: "https://separate-demo.supabase.co",
+            publishableKey: "sb_publishable_fixture_only",
+            membersEnabled: true,
+            membersSignupEnabled: false,
+            practicePreviewOnly: true,
+          },
+        }),
+      );
+      await context.route("**/rest/v1/rpc/parent_iq_calendar", (r) =>
+        r.fulfill({
+          json: {
+            monday: "2026-12-14",
+            week: 1,
+            ...(ready
+              ? {
+                  profile_id: profileId,
+                  access_started_at: "2026-12-14T09:00:00Z",
+                }
+              : {}),
+            lessons: ready
+              ? [1, 2].map((n) => ({
+                  id: uid(88 + n),
+                  n,
+                  title: "Lesson " + n + ": Fictional",
+                  watched: true,
+                  best: 100,
+                  attempts: [{ grade: 100, date: "2026-12-15T09:00:00Z" }],
+                }))
+              : [],
+          },
+        }),
+      );
+      await context.route("**/rest/v1/rpc/showcase_week_one", (r) =>
+        r.fulfill({
+          json: [
+            {
+              item: "lateral-steps",
+              title: "Preview footwork",
+              kind: "Movement workout",
+              finished_at: null,
+            },
+            {
+              item: "receiver-out",
+              title: "Preview route",
+              kind: "Position drill",
+              finished_at: "2026-12-15T15:00:00Z",
+            },
+          ],
+        }),
+      );
+      await page.goto("./?source=app#workspace");
+      const checklist = page.locator(".rf-week-check");
+      await expect(checklist).toContainText("Optional practice previews");
+      await expect(checklist).not.toContainText("Preview footwork");
+      await expect(checklist).not.toContainText("Preview route");
+      await expect(
+        page.getByLabel("2026-12-15 completed activity"),
+      ).toHaveCount(1);
+      if (ready) {
+        await expect(checklist).toContainText("4 of 4 complete");
+        await expect(checklist).toContainText("Week complete");
+      } else {
+        await expect(checklist).toContainText("pending publication");
+        await expect(checklist).not.toContainText("Week complete");
+        await expect(checklist.locator("progress")).toHaveCount(0);
+      }
+    },
+  );
+}

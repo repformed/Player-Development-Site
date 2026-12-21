@@ -1,8 +1,9 @@
+import { PracticePreview } from "./practicePreview";
 import { gradePercent, lessonLabel } from "./lessonIdentity";
 import {LessonHelp,ProgressHelp} from "./AskRepformed";
 import { FamilyPracticeClip } from "./FamilyPracticeClip";
 import { WeekOnePractice, type WeekOneItem } from "./WeekOnePractice";
-import { useEffect, useRef, useState } from "react";
+import { useContext, useEffect, useRef, useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { PrivatePlayer } from "./accounts";
 import type { Drill } from "./model";
@@ -141,7 +142,9 @@ function WeeklyChecklist({
   const practice = assigned.filter((d) =>
     d.positions.length ? position : movement,
   );
-  const samples = calendar.week === 1 ? weekOne.filter(i=>i.kind !== "Sample recording") : [];
+  const preview = useContext(PracticePreview);
+  const drills = calendar.week === 1 ? weekOne.filter(i=>i.kind !== "Sample recording") : [];
+  const samples = preview ? [] : drills;
   const total = lessons.length * 2 + practice.length + samples.length;
   const finished = lessons.reduce((count, lesson) =>
     count + Number(lesson.watched) + Number(lesson.best !== null && lesson.best >= 80), 0
@@ -154,10 +157,11 @@ function WeeklyChecklist({
         <span>{finished} of {total} complete</span>
         <progress aria-label="Weekly activities completed" value={finished} max={total} />
       </div>}
-      <ProgressHelp week={calendar.week} passed={lessons.filter(l=>l.best!==null && l.best>=80).length} remaining={[
+      {preview && drills.length > 0 && <p>Optional practice previews do not count toward this week’s total.</p>}
+      {total > 0 && <ProgressHelp week={calendar.week} passed={lessons.filter(l=>l.best!==null && l.best>=80).length} remaining={[
         ...lessons.flatMap(l=>{const title=calendarTitle(l,calendar);return [...(!l.watched?["watch "+title]:[]),...(l.best===null||l.best<80?["pass the "+title+" quiz"]:[])]}),
         ...samples.filter(i=>!i.finished_at).map(i=>i.title),...practice.filter(d=>!completed.has(d.id)).map(d=>d.title)
-      ]}/>
+      ]}/>}
       <ul>
         {lessons.map(l => (
           <li key={l.id}>
@@ -176,10 +180,10 @@ function WeeklyChecklist({
           </span></div></li>)}
       </ul>
       {!lessons.length && <p>Football IQ lessons pending publication.</p>}
-      {movement && !samples.some(i=>i.kind==="Movement workout") && !practice.some((d) => !d.positions.length) && (
+      {movement && !drills.some(i=>i.kind==="Movement workout") && !practice.some((d) => !d.positions.length) && (
         <p>Movement workouts awaiting assignment.</p>
       )}
-      {position && !samples.some(i=>i.kind==="Position drill") && !practice.some((d) => d.positions.length) && (
+      {position && !drills.some(i=>i.kind==="Position drill") && !practice.some((d) => d.positions.length) && (
         <p>Position drills awaiting assignment.</p>
       )}
     </section>
