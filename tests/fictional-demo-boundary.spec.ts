@@ -69,11 +69,19 @@ for (const role of ["parent", "athlete", "owner"]) {
       ).toBeFocused();
       expect(trainingRequests).toEqual([]);
       expect(data.counts.reports).toBe(0);
+      const back = preview.getByRole("link", {
+        name: "Back to dashboard",
+        exact: true,
+      });
+      await expect(back).toHaveAttribute("href", "#workspace");
+      await expect(
+        preview.getByRole("link", { name: "Member sign-in" }),
+      ).toHaveCount(0);
       if (role !== "owner") {
         const account = page.waitForRequest((r) =>
           new URL(r.url()).pathname.endsWith("/member_accounts"),
         );
-        await page.goto("./#workspace");
+        await back.click();
         await account;
         await expect(preview).toHaveCount(0);
         await expect(page.locator(".demo-strip")).toHaveCount(0);

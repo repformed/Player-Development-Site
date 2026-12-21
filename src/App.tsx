@@ -669,7 +669,7 @@ export default function App() {
                 onCancel={() => go(profile ? "today" : "home")}
               />
             ) : page === "demo" ? (
-              <FamilyDemo app={mobile} />
+              <FamilyDemo app={mobile} signedIn={shared.signedIn} />
             ) : (page === "app" || (mobile && page === "home")) &&
               (!shared.signedIn || !mobile) ? (
               <MobileWelcome signedIn={shared.signedIn} />

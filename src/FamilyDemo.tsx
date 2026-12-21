@@ -44,8 +44,21 @@ function read(): DemoState {
     return empty;
   }
 }
-export function FamilyDemo({ app = false }: { app?: boolean }) {
+export function FamilyDemo({ app = false, signedIn = false }: { app?: boolean; signedIn?: boolean }) {
   const demoHeading = useRef<HTMLHeadingElement>(null);
+  // The introduction and lesson share one route. Reset only the sample quiz
+  // when browser history switches between them, preserving family choices.
+  const [directLesson, setDirectLesson] = useState(() => location.hash === "#demo-lesson");
+  useEffect(() => {
+    const changeEntry = () => {
+      if (location.hash !== "#demo" && location.hash !== "#demo-lesson") return;
+      const direct = location.hash === "#demo-lesson";
+      setDirectLesson(direct);
+      if (!direct) demoHeading.current?.focus({ preventScroll: true });
+    };
+    window.addEventListener("hashchange", changeEntry);
+    return () => window.removeEventListener("hashchange", changeEntry);
+  }, []);
   useEffect(() => {
     if (app || window.location.hash !== "#demo") return;
     const frame = window.requestAnimationFrame(() => {
@@ -220,6 +233,7 @@ export function FamilyDemo({ app = false }: { app?: boolean }) {
         </p>
       </div>
       <LearningExample
+        key={directLesson ? "lesson" : "intro"}
         onPractice={() =>
           requestAnimationFrame(() => {
             const target = document.getElementById("demo-setup-label");
@@ -362,8 +376,8 @@ export function FamilyDemo({ app = false }: { app?: boolean }) {
         demo
         junior={view === "athlete"}
       />
-      <a className="text-button" href="#account">
-        Member sign-in
+      <a className="text-button" href={signedIn ? "#workspace" : "#account"}>
+        {signedIn ? "Back to dashboard" : "Member sign-in"}
       </a>
     </main>
   );
