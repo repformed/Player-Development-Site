@@ -18,19 +18,12 @@ const release = [
     "src/App.tsx",
     [
       "54f71cad2e8aee6ead3660b832fdda2c5c2707d2",
-      "e3d7d3ff0af8b4a453886a3c0b58fb73ca7fb685",
-    ],
-  ],
-  [
-    "src/SocialLinks.tsx",
-    [
-      "251809e5991caab0a12b9e4a669a9ecda9600fdb",
-      "43c083b9b226a4a9658cf64166c447ec348e6e1e",
+      "3264398ddfa011fd640bd54af9cfa1b6ae7d9c81",
     ],
   ],
   [
     "tests/public-features/menu-access.spec.ts",
-    [null, "ce836602e77e0cf77064112139c630dabf219d87"],
+    [null, "3850fa18847fe8c391075d01b9f6b7beb80380da"],
   ],
 ].map(([path, [before, after]]) => ({
   path,
@@ -55,14 +48,14 @@ test("Only exact before and after blobs grant the two protected navigation trans
       assert.equal(publicChange({ ...item, ...patch }), false);
   }
 });
-test("The menu release requires both parents and the complete four-file unit", () => {
+test("The menu release requires both parents and the complete three-file unit", () => {
   validateMenuRelease([...release].reverse(), parents);
   const deny = (changes, ps = parents) =>
     assert.throws(() => validateMenuRelease(changes, ps), /complete reviewed/);
   deny(release, ["base"]);
   deny(release, [...parents, "another"]);
   deny([...release, { path: "src/Home.tsx" }]);
-  deny([...release.slice(0, 3), release[0]]);
+  deny([...release.slice(0, 2), release[0]]);
   for (const item of release) {
     deny(release.filter((c) => c !== item));
     deny(

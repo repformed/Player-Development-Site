@@ -168,12 +168,11 @@ export function validateTimingRelease(delta, parents) {
 // below can accompany the complete, independently reviewed #79 merge.
 const menuProtected = new Map([
   ["index.html", ["c108cfa8cdde65e63a23415340eba2b20cd07978", "b1cf962273c83d822e276378b5aaff3b47aaa317"]],
-  ["src/App.tsx", ["54f71cad2e8aee6ead3660b832fdda2c5c2707d2", "e3d7d3ff0af8b4a453886a3c0b58fb73ca7fb685"]],
+  ["src/App.tsx", ["54f71cad2e8aee6ead3660b832fdda2c5c2707d2", "3264398ddfa011fd640bd54af9cfa1b6ae7d9c81"]],
 ]);
 const menuRelease = new Map([
   ...menuProtected,
-  ["src/SocialLinks.tsx", ["251809e5991caab0a12b9e4a669a9ecda9600fdb", "43c083b9b226a4a9658cf64166c447ec348e6e1e"]],
-  ["tests/public-features/menu-access.spec.ts", [null, "ce836602e77e0cf77064112139c630dabf219d87"]],
+  ["tests/public-features/menu-access.spec.ts", [null, "3850fa18847fe8c391075d01b9f6b7beb80380da"]],
 ]);
 export function validateMenuRelease(delta, parents) {
   if (!delta.some((change) => matches(change, menuProtected))) return;
