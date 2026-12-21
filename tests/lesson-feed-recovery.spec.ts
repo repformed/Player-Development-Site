@@ -36,3 +36,35 @@ for (const scenario of ["empty", "assignments missing", "no progress", "one pass
     expect(starts).toBe(0);
   });
 }
+
+test("An open athlete screen asks the server again after Central midnight", async ({context,page,baseURL}) => {
+  const site = new URL(baseURL!);
+  if (site.hostname !== "127.0.0.1") throw Error("Local fixture only");
+  await context.route("**/*", r => new URL(r.request().url()).origin === site.origin ? r.continue() : r.abort());
+  const data = state();
+  data.resources = data.resources.slice(0,4);
+  data.resources.forEach((r,i) => r.content.title = "Lesson " + (i+1) + ": Sample");
+  await page.clock.install({time: new Date("2026-12-21T05:58:00Z")});
+  await fixture(context,data,"athlete",uid(88),true,profileId);
+  let available = data.resources.slice(0,2);
+  let reads = 0;
+  await context.route("**/rest/v1/rpc/*",r => {
+    const send = (json: unknown) => r.fulfill({json});
+    switch(new URL(r.request().url()).pathname.split("/").pop()) {
+      case "package_iq_lessons": reads++; return send(available);
+      case "profile_lesson_quizzes": return send(available.map(d=>({resource_id:d.id})));
+      case "athlete_iq_progress": return send(available.map((d,i)=>({ordinal:i+1,resource_id:d.id,watched:i<2,best_percent:i<2?80:null})));
+      case "showcase_week_one": return send([]);
+      case "athlete_has_recording": return send(false);
+      default: return r.fallback();
+    }
+  });
+  await page.goto("./?source=app#workspace");
+  await expect(page.getByRole("heading",{name:"Football IQ · Week 1"})).toBeVisible();
+  await page.clock.fastForward(60000);
+  expect(reads).toBe(1);
+  available = data.resources;
+  await page.clock.fastForward(90000);
+  await expect(page.getByRole("heading",{name:"Football IQ · Week 2"})).toBeVisible();
+  expect(reads).toBe(2);
+});

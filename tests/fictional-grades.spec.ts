@@ -352,3 +352,37 @@ test("Short browser view shows all four results before search even with wrapped 
   await expect(report.locator(".owner-grade-row")).toHaveCount(4);
   expect(reads).toBe(1);
 });
+
+test("An open owner report picks up retakes, clears revoked data and recovers without reloading", async ({
+  page, context,
+}) => {
+  await fixture(context, state(), "owner");
+  let reads = 0;
+  await context.route("**/rest/v1/rpc/lesson_quiz_grades", async route => {
+    reads++;
+    if (reads === 3)
+      return route.fulfill({status:403, json:{message:"Fictional revoked access"}});
+    return route.fulfill({json:reads === 1 ? results : [...results, {...results[0], correct:5}]});
+  });
+  await page.clock.install();
+  await page.goto("./#workspace");
+  const report = page.getByRole("region", {name:"Athlete grades"});
+  const scores = report.locator(".owner-grade-scores li");
+  await expect(scores).toHaveCount(8);
+  await expect(scores.first().locator("b")).toHaveText("20%");
+  const filter = report.getByRole("searchbox");
+  await filter.fill("Fictional 0");
+  await expect(scores).toHaveCount(2);
+  await page.clock.fastForward(31000);
+  await expect(scores.first().locator("b")).toHaveText("100%");
+  await expect(filter).toHaveValue("Fictional 0");
+  await filter.fill("");
+  await expect(scores).toHaveCount(8);
+  await page.clock.fastForward(31000);
+  await expect(report.getByRole("alert")).toContainText("Results could not be loaded");
+  await expect(scores).toHaveCount(0);
+  await page.clock.fastForward(31000);
+  await expect(scores).toHaveCount(8);
+  await expect(scores.first().locator("b")).toHaveText("100%");
+  expect(reads).toBe(4);
+});

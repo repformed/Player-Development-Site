@@ -235,36 +235,72 @@ function ScopedQuizGrades({
   const [retry, setRetry] = useState(0);
   useEffect(() => {
     let active = true;
-    // A late grades response must never clear an earlier roster failure.
-    void Promise.all([
-      client.rpc("lesson_quiz_grades", {
-        athlete: athlete || null,
-        lesson: lesson || null,
-      }),
-      lesson ? client.rpc("lesson_quiz_roster", { lesson }) : null,
-    ])
-      .then(([results, members]) => {
+    const dashboard = !athlete && !lesson;
+    let reading = false;
+    let timer: number | undefined;
+    let completedAt = 0;
+    // Only the open dashboard follows new results. Never overlap reads, use
+    // cached permissions or mix a reply from an older account into this one.
+    async function read() {
+      if (!active || reading) return;
+      reading = true;
+      window.clearTimeout(timer);
+      try {
+        const [results, members] = await Promise.all([
+          client.rpc("lesson_quiz_grades", {
+            athlete: athlete || null,
+            lesson: lesson || null,
+          }),
+          lesson ? client.rpc("lesson_quiz_roster", { lesson }) : null,
+        ]);
         if (!active) return;
         if (results.error || members?.error) {
-          setError(
-            results.error
-              ? "Results could not be loaded."
-              : "Roster could not be loaded.",
-          );
+          setError(results.error ? "Results could not be loaded." : "Roster could not be loaded.");
+          setRows([]);
+          setRoster([]);
         } else {
+          setError("");
           setRows(results.data || []);
           setRoster(members?.data || []);
         }
-        setLoading(false);
-      })
-      .catch(() => {
+      } catch {
         if (active) {
+          setRows([]);
+          setRoster([]);
           setError("Results could not be loaded.");
-          setLoading(false);
         }
-      });
+      } finally {
+        reading = false;
+        if (active) {
+          setLoading(false);
+          completedAt = Date.now();
+          if (dashboard && !document.hidden)
+            timer = window.setTimeout(() => void read(), 30000);
+        }
+      }
+    }
+    function resume() {
+      if (document.hidden) {
+        window.clearTimeout(timer);
+      } else if (Date.now() - completedAt > 1500) {
+        void read();
+      } else if (!reading) {
+        window.clearTimeout(timer);
+        timer = window.setTimeout(() => void read(), 30000);
+      }
+    }
+    void read();
+    if (dashboard) {
+      document.addEventListener("visibilitychange", resume);
+      window.addEventListener("focus", resume);
+      window.addEventListener("online", resume);
+    }
     return () => {
       active = false;
+      window.clearTimeout(timer);
+      document.removeEventListener("visibilitychange", resume);
+      window.removeEventListener("focus", resume);
+      window.removeEventListener("online", resume);
     };
   }, [client, athlete, lesson, retry]);
   const best = new Map<string, Grade>();
