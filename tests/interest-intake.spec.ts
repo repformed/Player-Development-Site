@@ -421,8 +421,9 @@ test("Adult interest fields have distinct borders against both surfaces", async 
 }) => {
   await intake(context);
   await page.goto("./#membership");
-  const fields = page.locator("#adult-interest-name, #adult-interest-email, #adult-interest-package");
-  await expect(fields).toHaveCount(3);
+  await page.locator(".interest-email-fallback summary").click();
+  const fields = page.locator("#adult-interest-name, #adult-interest-email, #adult-interest-package, #interest-package");
+  await expect(fields).toHaveCount(4);
   for (const field of await fields.all()) {
     await expect(field).toBeVisible();
     const contrast = await field.evaluate(element => {
