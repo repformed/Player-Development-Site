@@ -236,3 +236,43 @@
     margin-block: 0 1rem;
   }
 }
+
+.learning-example-panel > .actions {
+  margin-block: .75rem;
+}
+.position-examples dt button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  gap: .6rem;
+  min-height: 44px;
+  padding: .4rem 0;
+  border: 0;
+  border-bottom: 1px solid #666254;
+  background: transparent;
+  color: #f6d58a;
+  text-align: left;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.position-examples dt button::after {
+  content: "+";
+  font-size: 1.3em;
+}
+.position-examples dt button[aria-expanded="true"]::after {
+  content: "−";
+}
+.position-examples dt button:focus-visible {
+  outline: 2px solid #f6d58a;
+  outline-offset: 2px;
+}
+.position-path {
+  display: block;
+  width: min(100%, 210px);
+  margin: .75rem auto;
+}
+@media(max-width:360px) {
+  .learning-example .route-key {grid-template-columns: 90px minmax(0,1fr)}
+}

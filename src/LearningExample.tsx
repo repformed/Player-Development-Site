@@ -2,6 +2,34 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { Tag } from "./components";
 import "./learningExample.css";
 type Step = "closed" | "lesson" | "question" | "week";
+const assignments = [
+  [37, 56, "M37 56 Q46 24 105 28", "105 28", 4],
+  [64, 57, "M64 57 L64 10", "64 10", -90],
+  [106, 55, "M106 55 V18 H44", "44 18", 180],
+  [98, 49, "M98 49 Q75 68 19 44", "19 44", 202],
+  [39, 42, "M39 42 Q52 67 88 48 L97 18", "97 18", -73],
+  [41, 22, "M41 22 L74 59", "74 59", 48],
+  [85, 15, "M85 15 L57 58", "57 58", 123],
+  [27, 34, "M27 34 L83 10", "83 10", -23],
+  [29, 57, "M29 57 Q52 55 73 28", "73 28", -52],
+  [64, 44, "M64 44 L86 10", "86 10", -57],
+  [53, 55, "M53 55 L73 32 L114 14", "114 14", -24],
+] as const;
+
+function PositionPath({ index, position }: { index: number; position: string }) {
+  const [x,y,path,tip,angle] = assignments[index];
+  return (
+    <svg className="position-path" viewBox="0 0 128 72" role="img" aria-label={position + " example path from P"}>
+      <rect width="128" height="72" rx="7" fill="#15392d" />
+      <path d="M0 36H128" stroke="#b3d4be" strokeDasharray="5 5" />
+      <path d={path} fill="none" stroke="#ffcf66" strokeWidth="4" strokeLinejoin="round" />
+      <path transform={"translate("+tip+") rotate("+angle+")"} d="M-9 -7L0 0L-9 7" stroke="#ffcf66" strokeWidth="4" strokeLinejoin="round" fill="none" />
+      <circle cx={x} cy={y} r="13" fill="#fff9ed" />
+      <text x={x} y={y+6} fill="#122b22" textAnchor="middle" fontWeight="800" fontSize="18">P</text>
+    </svg>
+  );
+}
+
 function RouteKey({ quiz = false }: { quiz?: boolean }) {
   return (
     <div className="route-key">
@@ -11,7 +39,7 @@ function RouteKey({ quiz = false }: { quiz?: boolean }) {
         <path d="M0 39h128" stroke="#b3d4be" strokeDasharray="5 5" />
         <path d="M34 48V20H101m-10 -9 10 9-10 9" fill="none" stroke="#ffcf66" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
         <circle cx="34" cy="55" r="12" fill="#fff9ed" />
-        <text x="34" y="61" textAnchor="middle" fill="#122b22" fontSize="16" fontWeight="800">P</text>
+        <text x="34" y="61" textAnchor="middle" fill="#122b22" fontSize="20" fontWeight="800">P</text>
       </svg>
       <p>{quiz ? "Follow the arrow from P." : <><strong>P</strong> marks the player. The arrow shows the planned path, not speed or the outcome.</>}</p>
     </div>
@@ -20,6 +48,7 @@ function RouteKey({ quiz = false }: { quiz?: boolean }) {
 /** Public illustration only: no backend, media, learner identity, score or persistence. */
 export function LearningExample({ onPractice }: { onPractice: () => void }) {
   const [step, setStep] = useState<Step>("closed");
+  const [position, setPosition] = useState(-1);
   const [answer, setAnswer] = useState("");
   const [checked, setChecked] = useState(false);
   const opener = useRef<HTMLButtonElement>(null);
@@ -58,6 +87,7 @@ export function LearningExample({ onPractice }: { onPractice: () => void }) {
   function reset() {
     setAnswer("");
     setChecked(false);
+    setPosition(-1);
     restoreOpener.current = true;
     setStep("closed");
   }
@@ -109,8 +139,8 @@ export function LearningExample({ onPractice }: { onPractice: () => void }) {
                 <details className="position-examples">
                   <summary>See 11 position examples</summary>
                   <p>
-                    Start at your symbol and follow the arrow. These examples
-                    use the same key on different plays.
+                    Choose a position to see its path. Each arrow starts at P.
+                    These examples come from different plays.
                   </p>
                   <dl>
                     {[
@@ -125,10 +155,18 @@ export function LearningExample({ onPractice }: { onPractice: () => void }) {
                       ["Kicker or punter", "An arrow starting at your symbol can show your approach. It does not show the flight of the ball."],
                       ["Long snapper", "An arrow upfield shows your coverage path after the snap."],
                       ["Returner", "An arrow toward the sideline shows the planned return path. It cannot predict how far the return will go."],
-                    ].map(([role, example]) => (
+                    ].map(([role, example], index) => (
                       <div key={role}>
-                        <dt>{role}</dt>
-                        <dd>{example}</dd>
+                        <dt>
+                          <button type="button" aria-expanded={position === index}
+                            onClick={() => setPosition(position === index ? -1 : index)}>
+                            {role}
+                          </button>
+                        </dt>
+                        <dd>
+                          {position === index && <PositionPath index={index} position={role} />}
+                          {example}
+                        </dd>
                       </div>
                     ))}
                   </dl>

@@ -13,3 +13,24 @@ test("The same play arrow stays visible in the lesson and quiz", async ({page, c
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   }
 });
+
+test("All 11 position buttons show a distinct path by keyboard", async ({page, context}) => {
+  await disableBackend(context);
+  await page.setViewportSize({width:320,height:568});
+  await page.goto("./#demo");
+  await page.getByRole("button",{name:"Open learning example"}).click();
+  await page.locator(".position-examples summary").press("Enter");
+  const rows=page.locator(".position-examples dt button");
+  await expect(rows).toHaveCount(11);
+  const paths=new Set<string>();
+  for(const row of await rows.all()){
+    await row.press("Enter");
+    await expect(row).toHaveAttribute("aria-expanded","true");
+    const path=page.locator(".position-path");
+    await expect(path).toHaveCount(1);
+    await expect(path).toHaveAccessibleName((await row.textContent())+" example path from P");
+    paths.add((await path.locator("path").nth(1).getAttribute("d"))!);
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+  }
+  expect(paths.size).toBe(11);
+});
