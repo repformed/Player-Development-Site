@@ -7,7 +7,9 @@ export const catalog = {
 } as const;
 export const staging = "https://yerzoxhajfxwxtjmoisy.supabase.co";
 export const origin = "https://repformed-v2-stage-20261216.pages.dev";
-export const courseTaxCode = "txcd_20060158";
+// The four single-price subscriptions stream video only while access is active.
+// Recheck the Texas rule before paid launch. This code is not for camp fees.
+export const courseTaxCode = "txcd_10402200";
 const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
 export function selection(input: unknown) {
   if (!input || typeof input !== "object") return null;
@@ -61,6 +63,7 @@ export function sessionParams(
   };
   return {
     mode: "subscription" as const,
+    payment_method_types: ["card" as const],
     automatic_tax: { enabled: true },
     billing_address_collection: "required" as const,
     client_reference_id: profile,

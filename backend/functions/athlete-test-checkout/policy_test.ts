@@ -83,7 +83,7 @@ for (
           item.price_data.recurring.interval === interval,
       );
       assert(
-        item.price_data.product_data.tax_code === "txcd_20060158" &&
+        item.price_data.product_data.tax_code === "txcd_10402200" &&
           item.price_data.product_data.name === name,
       );
       assert(
