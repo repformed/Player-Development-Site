@@ -66,9 +66,8 @@ export function Membership({
         <Tag>FOUR LEVELS OF SUPPORT</Tag>
         <h1 tabIndex={-1}>Choose the support your athlete needs.</h1>
         <p>
-          Football IQ means learning and understanding football: the rules,
-          positions, terminology, reading plays and each player’s job. Start
-          there, then add practice and coaching support as needed.
+          Football IQ means learning and understanding football. It covers the
+          rules, positions, terminology, reading plays and each player’s job.
         </p>
       </div>
       <section
@@ -83,6 +82,20 @@ export function Membership({
           Share your interest <ArrowRight size={17} />
         </button>
       </section>
+      <nav className="plan-shortcuts" aria-label="Jump to a proposed package">
+        <p>Compare monthly prices per athlete</p>
+        {PACKAGE_PROPOSALS.map((plan) => (
+          <button key={plan.id} type="button" onClick={() => {
+            const title = document.getElementById("package-" + plan.id);
+            title?.focus({ preventScroll: true });
+            title?.closest("article")?.scrollIntoView({ block: "start", behavior: "instant" });
+          }}>
+            <span>{plan.name}</span>
+            <strong>${plan.monthly}</strong>
+            <ArrowRight size={16} aria-hidden="true" />
+          </button>
+        ))}
+      </nav>
       <section
         className="proposed-package-grid"
         aria-label="Compare proposed packages"
@@ -94,7 +107,7 @@ export function Membership({
             key={p.id}
           >
             <div className="proposal-identity">
-              <h2 id={`package-${p.id}`}>{p.name}</h2>
+              <h2 tabIndex={-1} id={`package-${p.id}`}>{p.name}</h2>
               <div className="proposal-price">
                 <strong>${p.monthly}</strong>
                 <span>USD / athlete / month</span>

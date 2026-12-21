@@ -276,3 +276,36 @@
 @media(max-width:360px) {
   .learning-example .route-key {grid-template-columns: 90px minmax(0,1fr)}
 }
+
+.sample-week {
+  padding: 1rem;
+  border-block: 1px solid #746a50;
+  background: #161714;
+  margin-block: 1rem;
+}
+.sample-week h4 {
+  font-size: 1.2rem;
+  margin: 0;
+  color: #ffe09b;
+}
+.sample-week dl > div {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .5rem;
+  border-bottom: 1px solid #564e3f;
+  padding-block: .6rem;
+}
+.sample-week dd {
+  font-variant-numeric: tabular-nums;
+  color: #ffe09b;
+  margin: 0;
+  font-weight: 700;
+}
+.sample-week [role="status"] { color: #fff9ed; }
+.sample-week .button { width: 100%; }
+
+/* Reverse tabbing must keep the entire control below the sticky header. */
+html:has(.position-examples[open]) {
+  scroll-padding-top: calc(96px + env(safe-area-inset-top, 0px));
+}

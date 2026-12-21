@@ -620,3 +620,50 @@
     max-width: min(100%, 61vw);
   }
 }
+
+/* Shortcuts keep the four proposed prices together when the full table is hidden. */
+.plan-shortcuts { display: none; }
+@media (max-width: 760px) {
+  .proposed-memberships .plan-shortcuts {
+    display: block;
+    margin: 1rem 0 2rem;
+    color: #faf5ea;
+  }
+  .plan-shortcuts p { margin: 0 0 .5rem; font-weight: 600; }
+  .plan-shortcuts button {
+    display: grid;
+    grid-template-columns: 1fr auto auto;
+    align-items: center;
+    gap: .5rem;
+    background: transparent;
+    border: 0;
+    border-bottom: 1px solid #70634b;
+    min-height: 48px;
+    width: 100%;
+    text-align: left;
+    font: inherit;
+    color: #fff9ed;
+    padding: .5rem .25rem;
+    cursor: pointer;
+  }
+  .plan-shortcuts strong { color: #f5d693; font-variant-numeric: tabular-nums; }
+  .proposed-memberships .proposed-package { scroll-margin-top: calc(104px + env(safe-area-inset-top, 0px)); }
+  .plan-shortcuts button:focus-visible, .proposed-package h2:focus-visible {
+    outline: 2px solid #ffe09b;
+    outline-offset: 3px;
+  }
+}
+
+/* Keep the longest plan name and the price on separate lines on phones. */
+@media (max-width: 760px) {
+  .experience .proposed-memberships .proposed-package .proposal-identity {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: .5rem;
+  }
+  .proposed-memberships .proposal-price {
+    align-items: baseline;
+    max-width: none;
+    gap: .5rem;
+  }
+  .proposed-memberships .proposal-price span { flex-basis: auto; }
+}

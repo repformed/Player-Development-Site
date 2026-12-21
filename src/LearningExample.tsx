@@ -59,6 +59,36 @@ function RouteKey({ quiz = false }: { quiz?: boolean }) {
     </div>
   );
 }
+function ExampleWeek() {
+  const [attempt, setAttempt] = useState(0);
+  const passed = attempt > 0;
+  return (
+    <>
+      <p>Foundation pairs two Football IQ videos with two quizzes each week.
+        Foundation has no drills.</p>
+      <p>New lessons are planned to open Mondays at 12:00 a.m. Central Time.
+        Both lessons open together. Earn at least 80% on each to unlock the next pair on Monday.</p>
+      <section className="sample-week" aria-label="Sample quiz scores">
+        <h4>Try a sample retake</h4>
+        <p>These are fictional scores. Your answers stay on this page.</p>
+        <dl>
+          <div><dt>Quiz 1 · Reading a play</dt><dd>100%</dd></div>
+          <div><dt>Quiz 2 · Downs</dt><dd>{passed ? "80%" : "60%"}</dd></div>
+        </dl>
+        <p role="status">
+          {attempt === 0 && "Next week is locked. A 100% and a 60% average 80%, but both quizzes must pass."}
+          {attempt === 1 && "Both quizzes passed. The next two lessons open Monday at midnight Central."}
+          {attempt === 2 && "You scored 60% on the retake. Your best score stays at 80%, so both lessons still open Monday."}
+        </p>
+        <button type="button" className="button secondary" onClick={() => setAttempt((n) => (n + 1) % 3)}>
+          {["Try an 80% retake", "Try a lower retake", "Reset sample scores"][attempt]}
+        </button>
+      </section>
+      <p>This is a preview, so no second lesson is supplied here. This example does not schedule or deliver anything.</p>
+    </>
+  );
+}
+
 /** Public illustration only: no backend, media, learner identity, score or persistence. */
 export function LearningExample({ onPractice }: { onPractice: () => void }) {
   const [step, setStep] = useState<Step>("closed");
@@ -72,7 +102,7 @@ export function LearningExample({ onPractice }: { onPractice: () => void }) {
   useLayoutEffect(() => {
     if (checked) {
       // Reveal the result on short screens without moving keyboard focus.
-      feedback.current?.scrollIntoView({ block: "nearest", behavior: "instant" });
+      feedback.current?.scrollIntoView({ block: "center", behavior: "instant" });
     }
   }, [checked]);
   const correct = checked && answer === "movement";
@@ -224,7 +254,7 @@ export function LearningExample({ onPractice }: { onPractice: () => void }) {
                 </fieldset>
                 <div className="actions">
                   <button
-                    className="button"
+                    className={correct ? "button secondary" : "button"}
                     disabled={!answer}
                     onClick={() => setChecked(true)}
                   >
@@ -238,6 +268,13 @@ export function LearningExample({ onPractice }: { onPractice: () => void }) {
                       : "The example’s key says planned movement. Read it again or choose another answer."}
                   </p>
                 )}
+                <button
+                  className="button"
+                  disabled={!correct}
+                  onClick={() => move("week")}
+                >
+                  See the example week
+                </button>
                 <div className="actions">
                   <button
                     className="button secondary"
@@ -250,45 +287,13 @@ export function LearningExample({ onPractice }: { onPractice: () => void }) {
                     Back to example lesson
                   </button>
                 </div>
-                <button
-                  className="button"
-                  disabled={!correct}
-                  onClick={() => move("week")}
-                >
-                  See the example week
-                </button>
               </>
             ) : (
               <>
                 <h3 ref={title} tabIndex={-1}>
                   An example weekly pattern
                 </h3>
-                <p>
-                  The proposed Foundation plan pairs two football-IQ video
-                  lessons with two lesson quizzes each week. Foundation has no
-                  drills.
-                </p>
-                <ol>
-                  <li>
-                    Lesson one → its lesson quiz. You just read a route diagram.
-                  </li>
-                  <li>
-                    Lesson two → its lesson quiz. This is a preview, so no
-                    second lesson is supplied here.
-                  </li>
-                  <li>
-                    Higher tiers add practice alongside the lessons. You can explore the separate fictional practice
-                    controls below.
-                  </li>
-                </ol>
-                <p>
-                  New lessons are planned to open Mondays at 12:00 a.m.
-                  Central Time. Both lessons open together. The next week
-                  requires at least 80% on each quiz and the next Monday
-                  opening. A lower retake keeps your best score.
-                  This example does not schedule or deliver
-                  anything.
-                </p>
+                <ExampleWeek />
                 <div className="actions">
                   <button
                     className="button secondary"
