@@ -11,7 +11,7 @@ concurrency:
   group: ${{ github.event_name == 'push' && 'repformed-pages-release' || format('repformed-public-review-{0}', github.event.pull_request.number) }}
   cancel-in-progress: false
 env:
-  PUBLIC_CONTROL_SHA: "b2f0e912b356cb4ede8d42fd04f2dcc5b02add08"
+  PUBLIC_CONTROL_SHA: "f6a7d94558944eb1d6a70a25398e918078ecea61"
   PUBLIC_AUTO_SOURCE_SHA: ${{ github.sha }}
 jobs:
   review_read_capability:

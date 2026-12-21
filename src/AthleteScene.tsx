@@ -1,3 +1,4 @@
+import { FootballPhoto } from "./publicFeatures/FootballPhoto";
 import { useEffect, useRef, useState } from "react";
 import { useMotion } from "./motion";
 export function AthleteScene({ paused = false }: { paused?: boolean }) {
@@ -47,9 +48,9 @@ export function AthleteScene({ paused = false }: { paused?: boolean }) {
   return (
     <figure className="real-athlete-scene">
       <div className="training-film">
-        <img
+        <FootballPhoto
           className="training-poster"
-          src={`${media}solo-football.jpg`}
+          photo="solo"
           alt="Licensed stock image of an adult football player running with the ball."
           fetchPriority="high"
         />

@@ -9,6 +9,13 @@ export function LearningExample({ onPractice }: { onPractice: () => void }) {
   const [checked, setChecked] = useState(false);
   const opener = useRef<HTMLButtonElement>(null);
   const title = useRef<HTMLHeadingElement>(null);
+  const feedback = useRef<HTMLParagraphElement>(null);
+  useLayoutEffect(() => {
+    if (checked) {
+      // Reveal the result on short screens without moving keyboard focus.
+      feedback.current?.scrollIntoView({ block: "nearest", behavior: "instant" });
+    }
+  }, [checked]);
   const correct = checked && answer === "movement";
   // A direct link can leave the old static #demo anchor scrolled into view.
   // Reset only on initial entry, never when closing the lesson for practice.
@@ -86,6 +93,36 @@ export function LearningExample({ onPractice }: { onPractice: () => void }) {
                 <button className="button" onClick={() => move("question")}>
                   Try the sample question
                 </button>
+                <details className="position-examples">
+                  <summary>What would the arrow mean at my position?</summary>
+                  <p>
+                    Start at your symbol and follow the arrow. These examples
+                    use the same key on different plays.
+                  </p>
+                  <dl>
+                    {[
+                      ["Quarterback", "A curved arrow to the right shows a rollout toward that sideline."],
+                      ["Running back or fullback", "An arrow between the center and guard points through the A gap."],
+                      ["Wide receiver", "An arrow straight upfield that turns inside shows where the route breaks."],
+                      ["Tight end", "An arrow across the formation shows the path to the other side."],
+                      ["Offensive line", "An arrow from a guard behind the center shows a pull across the formation."],
+                      ["Defensive line", "An arrow from a tackle toward the next gap shows a slant."],
+                      ["Linebacker", "An arrow toward the line shows which gap to attack on a blitz."],
+                      ["Cornerback or safety", "An arrow away from the line shows a defensive back dropping into coverage."],
+                      ["Kicker or punter", "An arrow starting at your symbol can show your approach. It does not show the flight of the ball."],
+                      ["Long snapper", "An arrow upfield shows your coverage path after the snap."],
+                      ["Returner", "An arrow toward the sideline shows the planned return path. It cannot predict how far the return will go."],
+                    ].map(([role, example]) => (
+                      <div key={role}>
+                        <dt>{role}</dt>
+                        <dd>{example}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                  <button className="button" onClick={() => move("question")}>
+                    Try the question now
+                  </button>
+                </details>
               </>
             ) : step === "question" ? (
               <>
@@ -124,6 +161,15 @@ export function LearningExample({ onPractice }: { onPractice: () => void }) {
                   >
                     Check example answer
                   </button>
+                </div>
+                {checked && (
+                  <p ref={feedback} role="status" className="learning-feedback">
+                    {correct
+                      ? "That matches this example: the arrow shows planned movement."
+                      : "The example’s key says planned movement. Read it again or choose another answer."}
+                  </p>
+                )}
+                <div className="actions">
                   <button
                     className="button secondary"
                     onClick={() => {
@@ -135,13 +181,6 @@ export function LearningExample({ onPractice }: { onPractice: () => void }) {
                     Back to example lesson
                   </button>
                 </div>
-                {checked && (
-                  <p role="status" className="learning-feedback">
-                    {correct
-                      ? "That matches this example: the arrow shows planned movement."
-                      : "The example’s key says planned movement. Read it again or choose another answer."}
-                  </p>
-                )}
                 <button
                   className="button"
                   disabled={!correct}

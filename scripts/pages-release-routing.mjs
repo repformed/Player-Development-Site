@@ -21,7 +21,7 @@ import {
   sameSourceAuthorization,
 } from "./pages-public-evidence.mjs";
 export const operationalBootstrapBase =
-  "7f3b74660d4b7bc70e5b0910c7428cfee0f33a03";
+  "54c390a5f828b40baf9344979bddcfc0b1d79360";
 const git = (source, args) =>
   execFileSync("git", args, { cwd: source, encoding: "utf8" }).trimEnd();
 const read = (source, ref, path) =>
@@ -137,10 +137,35 @@ const guideTransitions = new Map(Object.entries({
     "18a7d1960f0c2a56258c4abd3d392746519e71dd"
   ]
 }));
-export function publicChange(change) {
-  if (publicPath(change.path)) return true;
-  const pair = guideTransitions.get(change.path);
+// #71 may change four protected files only with its exact public copy and tests.
+// Keep the historic guide transitions separate. No path becomes generally editable.
+const timingProtected = new Map([
+  ["index.html", ["f70b3a294de2dc0aaef577b2d4530dfcbbdb8aa8", "c108cfa8cdde65e63a23415340eba2b20cd07978"]],
+  ["public/service-policies/index.html", ["e682f82c97b167da0586df918b0195f680b5a584", "782b3abe4ce0bfa1b9313300a2883f6c2bab1504"]],
+  ["tests/approved-field-us-copy.spec.ts", ["835ee5157e1318945aa060a59f01ee8edd180310", "8ddba3908f0af821ca60d5e72405e7bd77d1f7e5"]],
+  ["tests/package-proposals.spec.ts", ["2c09517f1ec72c76e94f1966a34dddd07a63057f", "ddb15d726427938d8850fa5117c1e7d079e6cad4"]],
+]);
+const timingRelease = new Map([
+  ...timingProtected,
+  ["src/Membership.tsx", ["783206a236edbee7ab044ad6af22601228389cf0", "1f8b4f06e84a16ab96e44df7e68801d8433a9ba3"]],
+  ["tests/public-features/public-timing.spec.ts", [null, "fda141c530d6d9f89456ca15f4d90fad8df4f23b"]],
+]);
+function matches(change, table) {
+  const pair = table.get(change.path);
   return Boolean(pair && pair[0] === (change.before ?? null) && pair[1] === change.after);
+}
+export function validateTimingRelease(delta, parents) {
+  if (!delta.some((change) => matches(change, timingProtected))) return;
+  must(
+    parents.length === 2 &&
+      delta.length === timingRelease.size &&
+      new Set(delta.map((change) => change.path)).size === timingRelease.size &&
+      delta.every((change) => matches(change, timingRelease)),
+    "Protected timing files require the complete reviewed #71 merge",
+  );
+}
+export function publicChange(change) {
+  return publicPath(change.path) || matches(change, guideTransitions) || matches(change, timingProtected);
 }
 export function frozenControls(source, control, selected) {
   const changes = changedPaths(source, control, selected);
@@ -200,6 +225,7 @@ export async function routedScope(
   const baselineSha = parents[0];
   const delta = changedPaths(source, baselineSha, selected);
   must(delta.length > 0, "No main-source change");
+  validateTimingRelease(delta, parents);
   let kind;
   const exactControlTree = inherited.every((x) => x.path === workflowPath);
   if (

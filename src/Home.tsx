@@ -1,4 +1,5 @@
-import { lazy, Suspense, useState } from "react";
+import { FootballPhoto } from "./publicFeatures/FootballPhoto";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import {
   ArrowRight,
   ArrowUpRight,
@@ -14,6 +15,34 @@ import { useMotion } from "./motion";
 const BackToTop = lazy(() => import("./publicFeatures/BackToTop"));
 
 const media = `${import.meta.env.BASE_URL}media/`;
+
+// Some desktop browsers preload native lazy images several screens ahead.
+// Reserve the field's exact space, then load the approved image near the section.
+function FieldIllustration() {
+  const field = useRef<HTMLImageElement>(null);
+  const [nearby, setNearby] = useState(() => !("IntersectionObserver" in window));
+  useEffect(() => {
+    if (nearby || !field.current) return;
+    const observer = new IntersectionObserver((entries) => {
+      if (entries.some((entry) => entry.isIntersecting)) {
+        setNearby(true);
+        observer.disconnect();
+      }
+    }, { rootMargin: "600px 0px" });
+    observer.observe(field.current);
+    return () => observer.disconnect();
+  }, [nearby]);
+  return (
+    <img
+      ref={field}
+      src={nearby ? `${media}repformed-horizontal-football-field.webp` : undefined}
+      alt="Repformed-branded football field illustration"
+      width={1672}
+      height={941}
+      style={{ aspectRatio: "1672 / 941", opacity: nearby ? 1 : 0 }}
+    />
+  );
+}
 
 export function Home() {
   const { enabled } = useMotion();
@@ -158,8 +187,8 @@ export function Home() {
           </div>
           <div className="path-grid">
             <article className="path-card path-family">
-              <img
-                src={`${media}family-football.jpg`}
+              <FootballPhoto
+                photo="family"
                 alt=""
                 loading="lazy"
                 width={1440}
@@ -183,8 +212,8 @@ export function Home() {
               </div>
             </article>
             <article className="path-card path-solo">
-              <img
-                src={`${media}solo-football.jpg`}
+              <FootballPhoto
+                photo="solo"
                 alt=""
                 loading="lazy"
                 width={1440}
@@ -266,13 +295,7 @@ export function Home() {
           className="page home-about"
           aria-labelledby="about-repformed-title"
         >
-          <img
-            src={`${media}repformed-horizontal-football-field.webp`}
-            alt="Repformed-branded football field illustration"
-            loading="lazy"
-            width={1672}
-            height={941}
-          />
+          <FieldIllustration />
           <div>
             <span className="eyebrow">ABOUT REPFORMED</span>
             <h2 id="about-repformed-title">
