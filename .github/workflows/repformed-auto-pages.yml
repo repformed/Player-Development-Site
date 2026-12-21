@@ -11,7 +11,7 @@ concurrency:
   group: ${{ github.event_name == 'push' && 'repformed-pages-release' || format('repformed-public-review-{0}', github.event.pull_request.number) }}
   cancel-in-progress: false
 env:
-  PUBLIC_CONTROL_SHA: "37e717a13a11b88914fffe7bf66bce1eda529d38"
+  PUBLIC_CONTROL_SHA: "0000000000000000000000000000000000000000"
   PUBLIC_AUTO_SOURCE_SHA: ${{ github.sha }}
 jobs:
   review_read_capability:
@@ -226,6 +226,10 @@ jobs:
         run: node control/scripts/pages-routed-release.mjs prepare source route/route.json baseline-context/baseline.json candidate/build.json candidate/site baseline
       - name: Install existing pinned Pages CLI without provider credentials
         run: npm ci --ignore-scripts --no-audit --no-fund --prefix control/.github/pages-release/tools
+      - name: Verify first-attempt CI before opening the Pages credential step
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node control/scripts/pages-routed-release.mjs check-ci source route/route.json
       - name: Capture fresh baseline and upload verified public preview
         id: preview
         env:

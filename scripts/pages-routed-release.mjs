@@ -364,6 +364,12 @@ async function main() {
       route.attempt === 1,
     "Same-run trusted route required",
   );
+  if (command === "check-ci") {
+    must(!env.CLOUDFLARE_API_TOKEN && !env.PAGES_CLI,
+      "The CI preflight cannot receive a provider credential or CLI");
+    await ordinaryCI(env.GITHUB_SHA, gh(env), { wait: true, attempts: 16 });
+    return;
+  }
   if (command === "docs") {
     must(route.kind === "reader-documentation", "Documentation route only");
     await ordinaryCI(env.GITHUB_SHA, gh(env), { wait: true });
