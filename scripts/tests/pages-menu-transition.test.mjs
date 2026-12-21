@@ -18,12 +18,41 @@ const release = [
     "src/App.tsx",
     [
       "54f71cad2e8aee6ead3660b832fdda2c5c2707d2",
-      "3264398ddfa011fd640bd54af9cfa1b6ae7d9c81",
+      "00df0795fe3765a7a380be74cd828c22bafa1481",
     ],
   ],
   [
+    "src/AthleteScene.tsx",
+    [
+      "a63895cf39fa9f43e58178e98c6d0b444c4dbfcb",
+      "21f652097952797ec46c3940e62f54d072af9310",
+    ],
+  ],
+  [
+    "src/LearningExample.tsx",
+    [
+      "10b9519480be29ec35cee02356d48f62565efcdc",
+      "f0332d22a34619668f6406a0b434d54cdb4a8273",
+    ],
+  ],
+  [
+    "src/learningExample.css",
+    [
+      "b20d6b88476d462a93981c6e552ef828a36bce15",
+      "6c3567804d94c12acc8e365a581b7bf70e5f603d",
+    ],
+  ],
+  [
+    "tests/public-features/hero-priority.spec.ts",
+    [null, "d62a1301be2e4b9c90aadf61a3e43eee635d179b"],
+  ],
+  [
+    "tests/public-features/lesson-visibility.spec.ts",
+    [null, "fdf2b432fcd1d8bc1daca9fc301bd158e7cdcbf1"],
+  ],
+  [
     "tests/public-features/menu-access.spec.ts",
-    [null, "3850fa18847fe8c391075d01b9f6b7beb80380da"],
+    [null, "ba2a19f5a5ced81daa2922d437ed3895accc3ea2"],
   ],
 ].map(([path, [before, after]]) => ({
   path,
@@ -48,14 +77,14 @@ test("Only exact before and after blobs grant the two protected navigation trans
       assert.equal(publicChange({ ...item, ...patch }), false);
   }
 });
-test("The menu release requires both parents and the complete three-file unit", () => {
+test("The menu release requires both parents and the complete eight-file unit", () => {
   validateMenuRelease([...release].reverse(), parents);
   const deny = (changes, ps = parents) =>
     assert.throws(() => validateMenuRelease(changes, ps), /complete reviewed/);
   deny(release, ["base"]);
   deny(release, [...parents, "another"]);
   deny([...release, { path: "src/Home.tsx" }]);
-  deny([...release.slice(0, 2), release[0]]);
+  deny([...release.slice(0, 7), release[0]]);
   for (const item of release) {
     deny(release.filter((c) => c !== item));
     deny(
