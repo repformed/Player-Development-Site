@@ -142,8 +142,7 @@ export function Home() {
               </h2>
             </div>
             <p>
-              Start with understanding the game. Add guided practice, position
-              focus or closer coaching support as the athlete’s needs change.
+              Start with a <a className="free-lesson" href="#demo-lesson">free Football IQ lesson and quiz</a>. Then compare guided practice, position drills and coaching support.
             </p>
           </div>
           <ol className="home-package-ladder">

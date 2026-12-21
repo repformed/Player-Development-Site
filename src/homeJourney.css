@@ -676,3 +676,38 @@
   line-height: 1.5;
   overflow-wrap: anywhere;
 }
+
+.proposed-memberships .plan-terms {
+  max-width: 960px;
+  margin: 0 auto 1.75rem;
+  font-size: max(14px, .9375rem);
+  line-height: 1.55;
+}
+.plan-terms p { margin: 0 0 .4rem; }
+.plan-terms a { text-decoration: underline; text-underline-offset: .18em; }
+@media (max-width: 760px) {
+  .experience .proposed-memberships .page-intro { margin-bottom: .875rem; }
+  .experience .proposed-memberships .membership-availability {
+    margin-bottom: .875rem;
+    padding: .75rem;
+  }
+  .proposed-memberships .membership-availability p { line-height: 1.5; margin-bottom: 0; }
+  .proposed-memberships .plan-shortcuts { margin: 0 0 1rem; }
+  .plan-shortcuts button {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    overflow-wrap: anywhere;
+    gap: .375rem;
+  }
+  .plan-shortcuts .plan-rates {
+    font-size: max(14px, .875rem);
+    line-height: 1.45;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+  .plan-rates > span { display: block; }
+}
+.home-package-path .free-lesson {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: .18em;
+}

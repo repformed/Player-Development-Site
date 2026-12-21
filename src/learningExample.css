@@ -306,6 +306,7 @@
 .sample-week .button { width: 100%; }
 
 /* Reverse tabbing must keep the entire control below the sticky header. */
+html:has(.website-layout:not(.is-private) :focus-visible:not([tabindex="-1"])),
 html:has(.position-examples[open], .learning-example fieldset) {
   scroll-padding-top: calc(96px + env(safe-area-inset-top, 0px));
 }
@@ -406,3 +407,8 @@ html:has(.position-examples[open], .learning-example fieldset) {
   font-size: 0.9375rem;
 }
 .customer-demo .demo-drill-list li + li { margin-top: 0.4rem; }
+
+/* The open position list includes its own question button. */
+.learning-example .position-examples[open] + .button {
+  display: none;
+}
