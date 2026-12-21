@@ -99,12 +99,28 @@ export function LearningExample({ onPractice }: { onPractice: () => void }) {
   const steps = useRef<HTMLOListElement>(null);
   const title = useRef<HTMLHeadingElement>(null);
   const feedback = useRef<HTMLParagraphElement>(null);
+  const pointerCheck = useRef(false);
   useLayoutEffect(() => {
-    if (checked) {
-      // Reveal the result on short screens without moving keyboard focus.
-      feedback.current?.scrollIntoView({ block: "center", behavior: "instant" });
+    if (!checked || step !== "question") return;
+    const reveal = () => feedback.current?.scrollIntoView({ block: "center", behavior: "instant" });
+    if (!pointerCheck.current) {
+      reveal();
+      return;
     }
-  }, [checked]);
+    // Keep the next button out from under a second tap. Cancel the delayed
+    // scroll if the visitor moves away, changes answers or leaves the quiz.
+    const timer = window.setTimeout(reveal, 450);
+    const cancel = () => window.clearTimeout(timer);
+    window.addEventListener("wheel", cancel, { passive: true });
+    window.addEventListener("touchmove", cancel, { passive: true });
+    window.addEventListener("keydown", cancel);
+    return () => {
+      cancel();
+      window.removeEventListener("wheel", cancel);
+      window.removeEventListener("touchmove", cancel);
+      window.removeEventListener("keydown", cancel);
+    };
+  }, [checked, step]);
   const correct = checked && answer === "movement";
   // A direct link can leave the old static #demo anchor scrolled into view.
   // Reset only on initial entry, never when closing the lesson for practice.
@@ -256,7 +272,10 @@ export function LearningExample({ onPractice }: { onPractice: () => void }) {
                   <button
                     className={correct ? "button secondary" : "button"}
                     disabled={!answer}
-                    onClick={() => setChecked(true)}
+                    onClick={(event) => {
+                      pointerCheck.current = event.detail > 0;
+                      setChecked(true);
+                    }}
                   >
                     Check example answer
                   </button>

@@ -306,6 +306,6 @@
 .sample-week .button { width: 100%; }
 
 /* Reverse tabbing must keep the entire control below the sticky header. */
-html:has(.position-examples[open]) {
+html:has(.position-examples[open], .learning-example fieldset) {
   scroll-padding-top: calc(96px + env(safe-area-inset-top, 0px));
 }

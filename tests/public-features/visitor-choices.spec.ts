@@ -187,3 +187,41 @@ for (const width of [320, 390]) {
     },
   );
 }
+
+for (const width of [320, 390]) {
+  test(
+    "Shift Tab keeps the selected radio and label in view at " + width,
+    async ({ page }) => {
+      await page.setViewportSize({ width, height: width === 320 ? 568 : 844 });
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await page.goto("./#demo");
+      await page.getByRole("button", { name: "Open learning example" }).click();
+      await page
+        .getByRole("button", { name: "Try the sample question" })
+        .click();
+      const first = page.getByRole("radio", {
+        name: "A player’s planned movement",
+      });
+      await first.check();
+      const check = page.getByRole("button", { name: "Check example answer" });
+      await check.press("Enter");
+      await expect(
+        page.getByRole("button", { name: "See the example week" }),
+      ).toBeInViewport({ ratio: 1 });
+      await page.keyboard.press("Shift+Tab");
+      await expect(first).toBeFocused();
+      await expect
+        .poll(() =>
+          first.evaluate((el) => {
+            const label = el.closest("label")!;
+            const b = label.getBoundingClientRect();
+            return (
+              label.contains(document.elementFromPoint(b.x + 8, b.top + 2)) &&
+              label.contains(document.elementFromPoint(b.x + 8, b.bottom - 2))
+            );
+          }),
+        )
+        .toBe(true);
+    },
+  );
+}
