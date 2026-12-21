@@ -180,6 +180,36 @@ export default function App() {
   const pageSnapshot = useRef(page);
   const [menu, setMenu] = useState(false);
   const menuToggle = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!menu) return;
+    const phone = window.matchMedia("(max-width: 900px)");
+    const switchToDesktop = () => {
+      if (phone.matches) return;
+      const header = menuToggle.current?.closest("header");
+      const active = document.activeElement;
+      setMenu(false);
+      // The browser can blur the toggle as soon as desktop CSS hides it.
+      if (
+        !header ||
+        (active !== document.body &&
+          active !== menuToggle.current &&
+          !active?.closest(".mobile-nav"))
+      )
+        return;
+      const links = Array.from(
+        header.querySelectorAll<HTMLAnchorElement>(".desktop-nav a"),
+      );
+      const destination =
+        links.find(
+          (link) => link.getAttribute("href") === active?.getAttribute("href"),
+        ) ??
+        links.find((link) => link.hasAttribute("aria-current")) ??
+        links[0];
+      destination?.focus({ preventScroll: true });
+    };
+    phone.addEventListener("change", switchToDesktop);
+    return () => phone.removeEventListener("change", switchToDesktop);
+  }, [menu]);
   const [detail, setDetail] = useState<Drill | null>(null);
   const [ready, setReady] = useState<string[] | null>(null);
   const [ack, setAck] = useState(false);
@@ -461,6 +491,27 @@ export default function App() {
             )}
             <header
               className="header"
+              onBlur={(event) => {
+                const header = event.currentTarget;
+                const next = event.relatedTarget;
+                if (
+                  !menu ||
+                  !(next instanceof HTMLElement) ||
+                  header.contains(next)
+                )
+                  return;
+                setMenu(false);
+                // Leave Tab's destination focused and clear of the sticky header.
+                requestAnimationFrame(() => {
+                  if (document.activeElement !== next) return;
+                  const bounds = next.getBoundingClientRect();
+                  if (
+                    bounds.top < header.getBoundingClientRect().bottom ||
+                    bounds.bottom > window.innerHeight
+                  )
+                    next.scrollIntoView({ block: "center", behavior: "instant" });
+                });
+              }}
               onKeyDown={(event) => {
                 if (menu && event.key === "Escape") {
                   event.preventDefault();

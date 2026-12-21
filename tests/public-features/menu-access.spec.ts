@@ -10,18 +10,101 @@ test("Escape closes the phone menu and restores the opening button", async ({
   await page.goto("./");
   const trigger = page.getByRole("button", { name: "Open navigation" });
   const links = page.getByRole("navigation", { name: "Mobile navigation" });
-  for (const fromLink of [false, true]) {
+  for (const from of ["toggle", "first", "last"]) {
     await trigger.focus();
     await page.keyboard.press("Enter");
     await expect(links).toBeVisible();
-    if (fromLink) {
+    if (from === "first") {
       await page.keyboard.press("Tab");
       await expect(links.getByRole("link").first()).toBeFocused();
+    } else if (from === "last") {
+      await links.getByRole("link").last().focus();
     }
     await page.keyboard.press("Escape");
     await expect(links).toHaveCount(0);
     await expect(trigger).toBeFocused();
+    await expect(trigger).toBeInViewport({ ratio: 1 });
     await expect(trigger).toHaveAttribute("aria-expanded", "false");
+  }
+});
+
+test("Tab past the menu leaves the Contact topic visible and focused", async ({
+  page,
+  context,
+}) => {
+  await disableBackend(context);
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto("./#contact");
+  const trigger = page.getByRole("button", { name: "Open navigation" });
+  const menu = page.getByRole("navigation", { name: "Mobile navigation" });
+  const topic = page.getByRole("combobox", {
+    name: "What is your question about?",
+  });
+  await expect(topic).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  for (const doubled of [false, true]) {
+    if (doubled) {
+      await page.evaluate(() => {
+        const sizes = [
+          ...document.querySelectorAll<HTMLElement>("body, body *"),
+        ].map((el) => [el, parseFloat(getComputedStyle(el).fontSize)] as const);
+        for (const [el, size] of sizes) el.style.fontSize = `${size * 2}px`;
+      });
+    }
+    await trigger.focus();
+    await page.keyboard.press("Enter");
+    await menu.getByRole("link").last().focus();
+    await page.keyboard.press("Tab");
+    await expect(menu).toHaveCount(0);
+    await expect(trigger).toHaveAttribute("aria-expanded", "false");
+    await expect(topic).toBeFocused();
+    await expect
+      .poll(() =>
+        topic.evaluate((el) => {
+          const rect = el.getBoundingClientRect();
+          const header = document
+            .querySelector("header")!
+            .getBoundingClientRect();
+          return (
+            rect.top >= header.bottom &&
+            rect.bottom <= innerHeight &&
+            document.elementFromPoint(
+              rect.left + rect.width / 2,
+              rect.top + rect.height / 2,
+            ) === el
+          );
+        }),
+      )
+      .toBe(true);
+  }
+});
+
+test("Widening the menu transfers keyboard focus to the desktop navigation", async ({
+  page,
+  context,
+}) => {
+  await disableBackend(context);
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto("./#contact");
+  const trigger = page.getByRole("button", { name: "Open navigation" });
+  const menu = page.getByRole("navigation", { name: "Mobile navigation" });
+  const desktop = page.getByRole("navigation", { name: "Main navigation" });
+  for (const fromLink of [true, false]) {
+    await trigger.focus();
+    await page.keyboard.press("Enter");
+    await expect(menu).toBeVisible();
+    if (fromLink)
+      await menu.getByRole("link", { name: "Meet the staff" }).focus();
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await expect(menu).toHaveCount(0);
+    const destination = desktop.getByRole("link", {
+      name: fromLink ? "Meet the staff" : "Contact",
+    });
+    await expect(destination).toBeFocused();
+    await expect(destination).toBeInViewport({ ratio: 1 });
+    await page.setViewportSize({ width: 320, height: 568 });
+    await expect(trigger).toHaveAttribute("aria-expanded", "false");
+    await expect(menu).toHaveCount(0);
   }
 });
 
