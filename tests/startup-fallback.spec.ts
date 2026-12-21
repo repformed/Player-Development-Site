@@ -14,7 +14,9 @@ test("blocked main entry retains useful contact and retry without claiming submi
     (route) => (blockEntry ? route.abort() : route.continue()),
   );
   await page.goto("./");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Football Training for Every Position");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "Football Training for Every Position",
+  );
   await expect(
     page.getByRole("link", { name: "reload the website" }),
   ).toHaveAttribute("href", "./");
@@ -62,4 +64,42 @@ test("successful startup replaces fallback with the actual page", async ({
   await expect(
     page.getByRole("main", { name: "Repformed website loading" }),
   ).toHaveCount(0);
+});
+
+test("Without scripts a family can compare every rate and open the free guide", async ({
+  browser,
+  baseURL,
+}) => {
+  const context = await browser.newContext({
+    javaScriptEnabled: false,
+    viewport: { width: 320, height: 600 },
+  });
+  try {
+    const page = await context.newPage();
+    await page.goto(baseURL!);
+    await expect(page.locator(".startup-plans dt")).toHaveCount(4);
+    await expect(page.locator("#membership")).toContainText(
+      "before applicable sales tax",
+    );
+    for (const [name, monthly, annual] of [
+      ["Foundation", "9.99", "99"],
+      ["Fundamentals", "19.99", "199"],
+      ["Position Development", "39.99", "399"],
+      ["Elite Coaching", "69.99", "699"],
+    ]) {
+      const rate = "$" + monthly + " / month or $" + annual + " / year";
+      await expect(
+        page.locator(".startup-plans div").filter({ hasText: name }),
+      ).toContainText(rate);
+    }
+    await expect(page.locator("form,input")).toHaveCount(0);
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBe(320);
+    await page.getByRole("link", { name: "Try the free lesson" }).click();
+    await expect(page).toHaveURL(/football-iq\/#diagram$/);
+    await expect(page.locator("#diagram")).toBeInViewport();
+  } finally {
+    await context.close();
+  }
 });
