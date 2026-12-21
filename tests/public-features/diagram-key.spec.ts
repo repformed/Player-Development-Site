@@ -5,7 +5,7 @@ test("The same play arrow stays visible in the lesson and quiz", async ({page, c
   await page.setViewportSize({ width: 320, height: 568 });
   await page.goto("./#demo");
   const panel = page.locator(".learning-example");
-  for (const name of ["Open learning example", "Try the sample question"]) {
+  for (const name of ["Start the free lesson", "Try the sample question"]) {
     await panel.getByRole("button", { name }).press("Enter");
     const arrow = panel.getByRole("img", { name: /circle marked P/ });
     await expect(arrow).toBeInViewport({ ratio: 1 });
@@ -18,7 +18,7 @@ test("All 11 position buttons show a distinct path by keyboard", async ({page, c
   await disableBackend(context);
   await page.setViewportSize({width:320,height:568});
   await page.goto("./#demo");
-  await page.getByRole("button",{name:"Open learning example"}).click();
+  await page.getByRole("button",{name:"Start the free lesson"}).click();
   await page.locator(".position-examples summary").press("Enter");
   const rows=page.locator(".position-examples dt button");
   await expect(rows).toHaveCount(11);

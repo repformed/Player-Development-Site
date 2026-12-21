@@ -84,7 +84,7 @@ function ExampleWeek() {
           {["Try an 80% retake", "Try a lower retake", "Reset sample scores"][attempt]}
         </button>
       </section>
-      <p>Need help with downs? <a className="downs-guide" href="/football-iq/#downs">Practice downs and distance in the free guide</a>.</p>
+      <p>Want to practice downs? <a className="downs-guide" href="/football-iq/#downs">Practice downs and distance in the free guide</a>.</p>
       <p>This preview covers one membership topic, so no second lesson is supplied here. This example does not schedule or deliver anything.</p>
     </>
   );
@@ -162,14 +162,14 @@ export function LearningExample({ onPractice }: { onPractice: () => void }) {
   return (
     <section className="learning-example" aria-label="Lesson and quiz example">
       <Tag>LESSON → QUIZ → WEEKLY PLAN</Tag>
-      <h2>Read a play diagram’s key.</h2>
+      <h2>What does the arrow mean?</h2>
       <p>
         No account needed. Your quiz answers stay on this page.
         Membership videos and public enrollment are not available.
       </p>
       {step === "closed" ? (
         <button ref={opener} className="button" onClick={() => move("lesson")}>
-          Open learning example
+          Start the free lesson
         </button>
       ) : (
         <>

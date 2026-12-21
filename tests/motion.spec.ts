@@ -129,7 +129,7 @@ test("unavailable hero videos retain a real poster and never block the website o
     .getByRole("link", { name: "Fictional preview", exact: true })
     .click();
   await expect(
-    page.getByRole("heading", { name: "Explore fictional practice." }),
+    page.getByRole("heading", { name: "Try Football IQ." }),
   ).toBeVisible();
 });
 

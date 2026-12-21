@@ -415,3 +415,33 @@ test("interest privacy names the minimal data, staff scope, optional alerts and 
     ),
   ).toBe(true);
 });
+
+test("Adult interest fields have distinct borders against both surfaces", async ({
+  page, context,
+}) => {
+  await intake(context);
+  await page.goto("./#membership");
+  const fields = page.locator("#adult-interest-name, #adult-interest-email, #adult-interest-package");
+  await expect(fields).toHaveCount(3);
+  for (const field of await fields.all()) {
+    await expect(field).toBeVisible();
+    const contrast = await field.evaluate(element => {
+      function luminance(rgb: string) {
+        const channels = rgb.match(/\d+/g)!.slice(0, 3).map(n => {
+          const c = Number(n) / 255;
+          return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+        });
+        return channels[0] * 0.2126 + channels[1] * 0.7152 + channels[2] * 0.0722;
+      }
+      const style = getComputedStyle(element);
+      const edge = luminance(style.borderTopColor);
+      let panel = element.parentElement!;
+      while (getComputedStyle(panel).backgroundColor === "rgba(0, 0, 0, 0)") panel = panel.parentElement!;
+      return [style.backgroundColor, getComputedStyle(panel).backgroundColor].map(rgb => {
+        const surface = luminance(rgb);
+        return (Math.max(edge, surface) + 0.05) / (Math.min(edge, surface) + 0.05);
+      });
+    });
+    expect(Math.min(...contrast)).toBeGreaterThanOrEqual(3);
+  }
+});

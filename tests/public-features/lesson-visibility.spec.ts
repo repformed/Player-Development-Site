@@ -44,7 +44,7 @@ for (const [width, height, method] of [
       expect(title!.y + title!.height).toBeLessThanOrEqual(height);
     };
 
-    await activate(button("Open learning example"));
+    await activate(button("Start the free lesson"));
     await page.evaluate(() => document.fonts.ready);
     await checkStep("Read the example");
     const invitation = demo.locator("summary");

@@ -73,7 +73,7 @@ test("the public website has one customer demo entry, with parent and solo journ
     .click();
   await expect(page).toHaveURL(/#demo$/);
   await expect(
-    page.getByRole("heading", { name: "Explore fictional practice." }),
+    page.getByRole("heading", { name: "Try Football IQ." }),
   ).toBeVisible();
   await expect(
     page
@@ -165,7 +165,7 @@ test("old staff preview links require real sign-in and public uploads have no an
     await page.goto("./#" + route);
     await expect(page).toHaveURL(/#demo$/);
     await expect(
-      page.getByRole("heading", { name: "Explore fictional practice." }),
+      page.getByRole("heading", { name: "Try Football IQ." }),
     ).toBeVisible();
   }
 });

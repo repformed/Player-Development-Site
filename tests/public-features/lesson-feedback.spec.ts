@@ -23,7 +23,7 @@ for (const [width, height] of [
   }) => {
     await page.setViewportSize({ width, height });
     await page.goto("./#demo");
-    await page.getByRole("button", { name: "Open learning example" }).click();
+    await page.getByRole("button", { name: "Start the free lesson" }).click();
     await page.getByRole("button", { name: "Try the sample question" }).click();
     const check = page.getByRole("button", { name: "Check example answer" });
     const week = page.getByRole("button", { name: "See the example week" });
@@ -52,7 +52,7 @@ for (const [width, height] of [
 test("Quiz choices fit a short phone with doubled text", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 });
   await page.goto("./#demo");
-  await page.getByRole("button", { name: "Open learning example" }).click();
+  await page.getByRole("button", { name: "Start the free lesson" }).click();
   await page.getByRole("button", { name: "Try the sample question" }).click();
   await page.evaluate(async () => {
     await document.fonts.ready;
@@ -78,7 +78,7 @@ test("The key covers offense, defense and specialists without adding a required 
 }) => {
   await page.setViewportSize({ width: 320, height: 568 });
   await page.goto("./#demo");
-  await page.getByRole("button", { name: "Open learning example" }).click();
+  await page.getByRole("button", { name: "Start the free lesson" }).click();
   const examples = page.locator(".position-examples");
   await examples.locator("summary").focus();
   await page.keyboard.press("Enter");

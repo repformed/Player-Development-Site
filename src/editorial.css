@@ -118,6 +118,9 @@
   color: var(--ink);
   border-color: #5f5f59;
 }
+.experience :is(.interest-form, .contact-page) :is(input, select, textarea):not(:focus):not([aria-invalid="true"]) {
+  border-color: #85857c;
+}
 .experience
   :is(
     .family-plan,
