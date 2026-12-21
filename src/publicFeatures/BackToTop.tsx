@@ -8,9 +8,9 @@ export default function BackToTop({ animate }: { animate: boolean }) {
         onClick={() => {
           const heading = document.querySelector<HTMLElement>("main.home h1");
           heading?.focus({ preventScroll: true });
-          heading?.scrollIntoView({
+          window.scrollTo({
             behavior: animate ? "smooth" : "auto",
-            block: "start",
+            top: 0,
           });
         }}
       >

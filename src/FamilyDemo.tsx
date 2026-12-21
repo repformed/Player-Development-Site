@@ -249,6 +249,24 @@ export function FamilyDemo({ app = false }: { app?: boolean }) {
           Solo athlete
         </button>
       </div>
+      <div className="sample-practice-link">
+        <button
+          type="button"
+          className="button"
+          onClick={(event) => {
+            const main = event.currentTarget.closest("main");
+            const target = main?.querySelector<HTMLElement>(".family-plan h3")
+              ?? main?.querySelector<HTMLElement>(".family-athlete-choice.selected");
+            if (!target) return;
+            if (target.tagName === "H3") target.tabIndex = -1;
+            target.focus({ preventScroll: true });
+            target.scrollIntoView({ block: "start", behavior: "instant" });
+          }}
+        >
+          Preview {player.nickname}’s practice
+        </button>
+        <p>Fictional athlete · No account needed. Previewing a drill records nothing.</p>
+      </div>
       <ol className="demo-walkthrough" aria-label="How this demo works">
         {(view === "individual"
           ? [
