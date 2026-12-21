@@ -20,7 +20,56 @@ type Entry = {
   best: number | null;
   attempts: { date: string; grade: number }[] | null;
 };
-type Calendar = { monday: string; week: number; lessons: Entry[] };
+type Calendar = {
+  monday: string;
+  week: number;
+  lessons: Entry[];
+  profile_id?: string;
+  access_started_at?: string;
+};
+
+// Never render a contradictory paid calendar. Ask for a fresh read instead
+// of showing an old grade, restoring withdrawn access or unlocking a week.
+function consistentCalendar(next: Calendar, athlete: string, prior?: Calendar) {
+  if (!Array.isArray(next.lessons)) return false;
+  // The legacy invitation calendar has no enrollment fields and rounds its
+  // attempt history. It must not replace an already identified paid response.
+  if (next.profile_id === undefined && next.access_started_at === undefined)
+    return !prior?.profile_id;
+  if (
+    next.profile_id !== athlete ||
+    !next.access_started_at ||
+    !Number.isFinite(Date.parse(next.access_started_at)) ||
+    !Number.isInteger(next.week) ||
+    next.week < 1 || next.week > 24 ||
+    next.lessons.length !== next.week * 2
+  ) return false;
+
+  const start = Date.parse(next.access_started_at);
+  const previousStart = prior?.access_started_at && prior.profile_id === athlete
+    ? Date.parse(prior.access_started_at) : undefined;
+  if (previousStart !== undefined && start < previousStart) return false;
+  const earlier = start === previousStart ? prior?.lessons : undefined;
+  const ids = new Set<string>();
+  const valid = (score: number) => Number.isFinite(score) && score >= 0 && score <= 100;
+  return next.lessons.every((row, index) => {
+    if (!row?.id || ids.has(row.id) || row.n !== index + 1) return false;
+    ids.add(row.id);
+    if (row.best !== null && !valid(row.best)) return false;
+    if (Math.ceil(row.n / 2) < next.week &&
+        (row.best === null || row.best < 80)) return false;
+    const attempts = row.attempts ?? [];
+    if (!Array.isArray(attempts) ||
+        attempts.some(a => !valid(a?.grade) || !(Date.parse(a.date) >= start)))
+      return false;
+    const best = attempts.reduce<number | null>(
+      (prev, a) => Math.max(prev ?? 0, a.grade), null,
+    );
+    if (best !== row.best) return false;
+    const last = earlier?.find(item => item.id === row.id);
+    return last?.best == null || (best !== null && best >= last.best);
+  });
+}
 function calendarTitle(row: Entry, calendar: Calendar) {
   const plain = lessonLabel(row.title);
   // Keep unique custom titles. Use the calendar slot for a duplicated or
@@ -316,6 +365,7 @@ export function ParentTracking({
   player: PrivatePlayer;
 }) {
   const [calendar, setCalendar] = useState<Calendar | null>(null);
+  const confirmedCalendar = useRef<Calendar | undefined>(undefined);
   const [drills, setDrills] = useState<Drill[]>([]);
   const [plan, setPlan] = useState("");
   const [reports, setReports] = useState<PracticeReport[]>([]);
@@ -359,9 +409,15 @@ export function ParentTracking({
             .order("created_at", { ascending: false }),
           client.rpc("showcase_week_one",{athlete}),
         ]);
-        if (workouts.error || completed.error || report.error || !report.data)
+        // Missing plan or practice data would silently shrink the checklist
+        // and could mark an unfinished week complete.
+        if (workouts.error || completed.error || report.error || !report.data ||
+            pkg.error || practice.error || !Array.isArray(practice.data))
           throw Error();
         if (active && current === request) {
+          if (!consistentCalendar(report.data, athlete, confirmedCalendar.current))
+            throw Error("Inconsistent calendar response");
+          confirmedCalendar.current = report.data;
           setReports(workouts.data || []);
           setActivity([...(completed.data || []), ...(practice.data || []).filter((i: WeekOneItem)=>i.finished_at).map((i: WeekOneItem)=>({date:i.finished_at!,title:i.title,kind:i.kind}))]);
           setWeekOne(practice.data || []);

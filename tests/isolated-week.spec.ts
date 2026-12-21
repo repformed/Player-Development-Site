@@ -48,8 +48,8 @@ test("lost response, persisted best, sibling isolation and weekly pair across th
  CREATE TABLE player_profiles(id uuid PRIMARY KEY, owner_id uuid, nickname text, age_group text, created_at timestamptz DEFAULT now()-interval '9 days');
  CREATE TABLE showcase_profiles(id uuid PRIMARY KEY,owner_id uuid);
  CREATE TABLE delivery_client_settings(client_id uuid,state text);
- CREATE TABLE delivery_athlete_settings(profile_id uuid,state text,package_id int);
- CREATE TABLE delivery_packages(id int,title text);
+ CREATE TABLE delivery_athlete_settings(profile_id uuid,state text,package_id uuid);
+ CREATE TABLE delivery_packages(id uuid PRIMARY KEY,title text);
  CREATE TABLE training_resources(id uuid PRIMARY KEY,status text,review_stage text,visibility text,content jsonb,asset_path text);
  CREATE TABLE lesson_quiz_drafts(resource_id uuid PRIMARY KEY,football_iq boolean);
  CREATE TABLE family_minor_profiles(profile_id uuid);
@@ -63,7 +63,7 @@ test("lost response, persisted best, sibling isolation and weekly pair across th
  INSERT INTO account_roles VALUES ('${uid(1)}','owner');
  CREATE FUNCTION public.operational_staff_eligible(a uuid,p uuid) RETURNS boolean LANGUAGE sql STABLE AS $$ SELECT false $$;
  INSERT INTO auth.users VALUES ('${uid(1)}',now());
- INSERT INTO delivery_packages VALUES(1,'Foundation');
+
  INSERT INTO delivery_client_settings VALUES ('${uid(2)}','active'),('${uid(9)}','active');
  `);
     // Exercise the project's actual family viewer and account closure rules.
@@ -116,7 +116,22 @@ test("lost response, persisted best, sibling isolation and weekly pair across th
     await db.exec(`CREATE FUNCTION public.parent_iq_calendar(athlete uuid) RETURNS jsonb LANGUAGE sql STABLE AS $$ SELECT paid_iq_staging.parent_calendar(athlete) $$;
     CREATE FUNCTION public.athlete_iq_progress(athlete uuid) RETURNS TABLE(resource_id uuid,watched boolean,best_percent numeric,ordinal integer)
     LANGUAGE sql STABLE AS $$ SELECT p.resource_id,p.watched,p.best_percent,p.n FROM paid_iq_staging.progress(athlete) p $$;`);
-    for (const a of people) {
+    const tiers = [
+      "foundation",
+      "fundamentals",
+      "position-development",
+      "elite-coaching",
+    ];
+    for (const [index, a] of people.entries()) {
+      const packageId = uid(301 + index);
+      await db.query("insert into delivery_packages values($1,$2)", [
+        packageId,
+        "Fictional tier " + index,
+      ]);
+      await db.query(
+        "insert into paid_iq_staging.package_tiers values($1,$2)",
+        [packageId, tiers[index]],
+      );
       await db.query(
         "insert into player_profiles(id,owner_id,nickname,age_group) values($1,$2,$3,'18+')",
         [a.id, a.owner_id, a.nickname],
@@ -126,12 +141,12 @@ test("lost response, persisted best, sibling isolation and weekly pair across th
         a.owner_id,
       ]);
       await db.query(
-        "insert into delivery_athlete_settings values($1,'active',1)",
-        [a.id],
+        "insert into delivery_athlete_settings values($1,'active',$2)",
+        [a.id, packageId],
       );
       await db.query(
-        "insert into paid_iq_staging.enrollments values($1,'foundation','active',now()-interval '9 days',now()-interval '9 days')",
-        [a.id],
+        "insert into paid_iq_staging.enrollments values($1,$2,'active',now()-interval '9 days',now()-interval '9 days')",
+        [a.id, tiers[index]],
       );
     }
     const questions = JSON.stringify(
@@ -222,7 +237,7 @@ test("lost response, persisted best, sibling isolation and weekly pair across th
       ).toEqual([]);
     });
     const ledger = { saves: 0, videos: 0 };
-    async function open(role: string, id: string) {
+    async function open(role: string, id: string, targetId = profileId) {
       const context = await browser.newContext({
         baseURL,
         viewport: info.project.use.viewport,
@@ -242,7 +257,7 @@ test("lost response, persisted best, sibling isolation and weekly pair across th
         role,
         id,
         true,
-        role === "athlete" ? profileId : role === "parent",
+        role === "athlete" ? targetId : role === "parent",
       );
       await context.route("**/storage/v1/object/sign/**", async (r) => {
         if (r.request().method() === "POST")
@@ -454,6 +469,43 @@ test("lost response, persisted best, sibling isolation and weekly pair across th
       familyB.getByText(/Best grade 80%|Best grade 100%|Fictional Pilot/),
     ).toHaveCount(0);
     await expect(parent.getByText(/Best grade 100%/)).toBeVisible();
+
+    // Keep all four athlete sessions open against the same fictional database.
+    for (const [idx, person] of people.slice(1).entries()) {
+      const actor = uid(89 + idx);
+      await db.query("insert into family_athlete_links values ($1,$2,null)", [
+        person.id,
+        actor,
+      ]);
+      await db.transaction(async (tx) => {
+        await tx.query("select set_config('fixture.actor',$1,true)", [actor]);
+        for (const p of people) {
+          const available = (
+            await tx.query("select * from public.athlete_iq_progress($1)", [
+              p.id,
+            ])
+          ).rows;
+          expect(available.length).toBe(p.id === person.id ? 2 : 0);
+        }
+      });
+      const separate = await open("athlete", actor, person.id);
+      const content = separate.getByRole("region", {
+        name: "Lessons",
+        exact: true,
+      });
+      for (const type of ["start", "reload"]) {
+        if (type === "reload") await separate.reload();
+        await expect(content).toContainText("Week 1");
+        const titles = content.locator("summary");
+        await expect(titles.nth(0)).toContainText(
+          "Best " + (idx + 1) * 20 + "%",
+        );
+        await expect(titles.nth(1)).toContainText(
+          "Best " + (idx + 2) * 20 + "%",
+        );
+      }
+    }
+    await expect(lessons).toContainText("Week 2");
     // The two titles become identical. A stale perfect attempt belongs to
     // a previous enrollment and must not replace the current 80 percent.
     await db.exec(

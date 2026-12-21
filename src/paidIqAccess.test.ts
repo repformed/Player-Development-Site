@@ -33,8 +33,8 @@ it("checks the same paid boundary on list, media, quiz, video, resubmission and 
  create role anon;create role authenticated;create role service_role;
  create table player_profiles(id uuid primary key, owner_id uuid, age_group text);
  create table delivery_client_settings(client_id uuid, state text);
- create table delivery_athlete_settings(profile_id uuid, state text, package_id int);
- create table delivery_packages(id int, title text);
+ create table delivery_athlete_settings(profile_id uuid, state text, package_id uuid);
+ create table delivery_packages(id uuid primary key, title text);
  create table training_resources(id uuid primary key,status text,review_stage text,visibility text,content jsonb,asset_path text);
  create table lesson_quiz_drafts(resource_id uuid primary key,football_iq boolean);
  -- Fixture-only substitutes for the viewer and learner, independent of the lesson gate.
@@ -73,6 +73,8 @@ it("checks the same paid boundary on list, media, quiz, video, resubmission and 
       db.query("select set_config('test.caller',$1,false)", [id]);
     const calendar = async (id = athlete) =>
       (await get("select paid_iq_staging.parent_calendar($1) v", [id])) as {
+        profile_id: string;
+        access_started_at: string;
         week: number;
         monday: string;
         lessons: {
@@ -87,17 +89,30 @@ it("checks the same paid boundary on list, media, quiz, video, resubmission and 
     await db.query("insert into delivery_client_settings values($1,'active')", [
       key(3),
     ]);
-    await db.exec(
-      "insert into delivery_packages values(1,'Foundation'),(2,'Fundamentals')",
-    );
+    const packages = [
+      ["foundation", "Foundation"],
+      ["fundamentals", "Fundamentals"],
+      ["position-development", "Position Development"],
+      ["elite-coaching", "Elite Coaching"],
+    ];
+    for (const [i, [tier, title]] of packages.entries()) {
+      await db.query("insert into delivery_packages values($1,$2)", [
+        key(51 + i),
+        title,
+      ]);
+      await db.query(
+        "insert into paid_iq_staging.package_tiers values($1,$2)",
+        [key(51 + i), tier],
+      );
+    }
     for (const a of [athlete, sibling]) {
       await db.query("insert into player_profiles values($1,$2,'18+')", [
         a,
         key(3),
       ]);
       await db.query(
-        "insert into delivery_athlete_settings values($1,'active',1)",
-        [a],
+        "insert into delivery_athlete_settings values($1,'active',$2)",
+        [a, key(51)],
       );
       await db.query(
         "insert into paid_iq_staging.enrollments values($1,'foundation','active',now()-interval '9 days',now()-interval '9 days')",
@@ -132,9 +147,21 @@ it("checks the same paid boundary on list, media, quiz, video, resubmission and 
     // This is an in-memory eligibility matrix. No checkout or provisioning.
     await db.exec("begin");
     try {
-      await db.exec(
-        "insert into delivery_packages values(3,'Position Development'),(4,'Elite')",
+      await db.query(
+        "update delivery_packages set title='Renamed plan' where id=$1",
+        [key(51)],
       );
+      expect(await count()).toBe(2);
+      await db.query("insert into delivery_packages values($1,'Foundation')", [
+        key(60),
+      ]);
+      await db.query(
+        "update delivery_athlete_settings set package_id=$1 where profile_id=$2",
+        [key(60), athlete],
+      );
+      expect(await count()).toBe(0);
+      expect(await media(1)).toBe(false);
+      expect(await calendar()).toBeNull();
       for (const [i, tier] of [
         "foundation",
         "fundamentals",
@@ -148,7 +175,7 @@ it("checks the same paid boundary on list, media, quiz, video, resubmission and 
         for (const k of [1, 2, 3, 4]) {
           await db.query(
             "update delivery_athlete_settings set package_id=$1 where profile_id=$2",
-            [k, athlete],
+            [key(50 + k), athlete],
           );
           expect(await count(), tier + " package " + k).toBe(
             k === i + 1 ? 2 : 0,
@@ -157,7 +184,7 @@ it("checks the same paid boundary on list, media, quiz, video, resubmission and 
         }
         await db.query(
           "update delivery_athlete_settings set package_id=$1 where profile_id=$2",
-          [i + 1, athlete],
+          [key(51 + i), athlete],
         );
         for (const state of ["pending", "paused", "ended"]) {
           await db.query(
@@ -194,6 +221,8 @@ it("checks the same paid boundary on list, media, quiz, video, resubmission and 
       await get("select count(*)::int v from lesson_video_completions"),
     ).toBe(1);
     const first = await calendar();
+    expect(first?.profile_id).toBe(athlete);
+    expect(Date.parse(first!.access_started_at)).toBeGreaterThan(0);
     expect(first?.week).toBe(1);
     expect(first?.lessons.map((l) => l.n)).toEqual([1, 2]);
     expect(first?.lessons[0].watched).toBe(true);
@@ -300,11 +329,14 @@ it("checks the same paid boundary on list, media, quiz, video, resubmission and 
     ]);
     await expect(answer(pending.id, 5)).rejects.toThrow(/unavailable/);
     await db.query("select set_config('test.selected',$1,false)", [athlete]);
-    await db.exec("update delivery_athlete_settings set package_id=2");
+    await db.query("update delivery_athlete_settings set package_id=$1", [
+      key(52),
+    ]);
     expect(await count()).toBe(0);
-    await db.exec(
-      "update delivery_athlete_settings set package_id=1; update paid_iq_staging.enrollments set state='paused'",
-    );
+    await db.query("update delivery_athlete_settings set package_id=$1", [
+      key(51),
+    ]);
+    await db.exec("update paid_iq_staging.enrollments set state='paused'");
     expect(await count()).toBe(0);
     expect(await media(1)).toBe(false);
     expect(await calendar()).toBeNull();

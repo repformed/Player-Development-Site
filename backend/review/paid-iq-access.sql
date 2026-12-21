@@ -2,6 +2,14 @@
 -- For paid routes only. Keep the invited program and complimentary users separate.
 -- The actor comes from the existing database policy, never from a browser parameter.
 begin;
+-- Titles are presentation text. An unmapped ID, including a lookalike title,
+-- cannot confer a tier. Only a trusted fixture setup may populate this table.
+create table paid_iq_staging.package_tiers (
+ package_id uuid primary key references public.delivery_packages(id) on delete restrict,
+ tier text unique not null check(tier in ('foundation','fundamentals','position-development','elite-coaching'))
+);
+alter table paid_iq_staging.package_tiers enable row level security;
+revoke all on paid_iq_staging.package_tiers from public,anon,authenticated,service_role;
 create function paid_iq_staging.permitted(athlete uuid, lesson uuid)
 returns boolean language sql stable set search_path='' as $$
  select public.can_view_athlete(athlete) is true
@@ -9,15 +17,12 @@ returns boolean language sql stable set search_path='' as $$
    select 1 from public.player_profiles p
    join public.delivery_client_settings c on c.client_id=p.owner_id and c.state='active'
    join public.delivery_athlete_settings a on a.profile_id=p.id and a.state='active'
-   join public.delivery_packages d on d.id=a.package_id
+   join paid_iq_staging.package_tiers d on d.package_id=a.package_id
    join paid_iq_staging.enrollments e on e.profile_id=p.id
    join public.training_resources r on r.id=lesson
    join paid_iq_staging.curriculum target on target.resource_id=r.id
    where p.id=athlete and p.age_group='18+' and (r.content->'ages') ? p.age_group
-     and d.title=case e.tier
-       when 'foundation' then 'Foundation' when 'fundamentals' then 'Fundamentals'
-       when 'position-development' then 'Position Development'
-       when 'elite-coaching' then 'Elite' end
+     and d.tier=e.tier
      and paid_iq_staging.lesson_open(p.id, r.id, now())
      -- Both lessons must be ready together. Do not skip a missing, withdrawn
      -- or age-ineligible earlier slot just because its quiz was once passed.

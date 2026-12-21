@@ -40,7 +40,8 @@ returns jsonb language sql stable set search_path='' as $$
    from family f cross join lateral paid_iq_staging.progress(f.id) x
    join public.training_resources r on r.id=x.resource_id
  )
- select jsonb_build_object('monday',f.monday,
+ select jsonb_build_object('profile_id',f.id,'access_started_at',f.access_started_at,
+   'monday',f.monday,
    'week',(select (max(n)+1)/2 from lessons),
    'lessons',(select jsonb_agg(to_jsonb(l) order by n) from lessons l))
  from family f where exists (select 1 from lessons)

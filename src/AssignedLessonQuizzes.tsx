@@ -148,6 +148,13 @@ export function AssignedLessonQuizzes({
   const [refresh, setRefresh] = useState(0);
   const latestSave = useRef(0);
   const lastRead = useRef(0);
+  // Video completion and quiz saves can finish out of order. Their callbacks
+  // must consult the newest read, not the state captured when a save began.
+  const lastReadScores = useRef(scores);
+  // A confirmed write may reach this browser before the read replica catches
+  // up. Keep only unreflected writes for this mounted athlete, never access.
+  const awaitingRead = useRef(new Map<string, ProgressRow>());
+  const pairedCurriculum = useRef(false);
   const [attempt, setAttempt] = useState<{
     id: string;
     lesson: string;
@@ -167,16 +174,9 @@ export function AssignedLessonQuizzes({
         if (!active || revision !== latestSave.current) return;
         if (assigned.error) throw assigned.error;
         if (results.error) throw results.error;
-        lastRead.current = revision;
-        setScores(
-          new Map(
-            (results.data || []).map((row: ProgressRow) => [
-              row.resource_id,
-              row,
-            ]),
-          ),
+        const nextScores = new Map<string, ProgressRow>(
+          (results.data || []).map((row: ProgressRow) => [row.resource_id, row]),
         );
-        setError("");
         const ids = new Set(
           (assigned.data || []).map(
             (row: { resource_id: string }) => row.resource_id,
@@ -184,8 +184,77 @@ export function AssignedLessonQuizzes({
         );
         const combined = new Map(included.map((d) => [d.id, d]));
         for (const d of drills) if (ids.has(d.id)) combined.set(d.id, d);
-        setLessons(
-          [...combined.values()].sort((a, b) =>
+        for (const [id, expected] of awaitingRead.current) {
+          // A missing assignment overrides any local grade or video state.
+          const row = nextScores.get(id);
+          const received = row &&
+            (!expected.watched || row.watched) &&
+            (expected.best_percent === null ||
+              (row.best_percent != null &&
+                Number(row.best_percent) + 1e-9 >= expected.best_percent));
+          if (!combined.has(id) || received) {
+            awaitingRead.current.delete(id);
+            continue;
+          }
+          const retained = {
+            ...expected,
+            ...row,
+            watched: expected.watched || !!row?.watched,
+            best_percent: expected.best_percent === null
+              ? row?.best_percent ?? null
+              : Math.max(expected.best_percent, row?.best_percent ?? 0),
+          };
+          nextScores.set(id, retained);
+          awaitingRead.current.set(id, retained);
+        }
+        // The three reads may see different versions of a weekly release.
+        // Only display complete, assigned pairs with every earlier quiz passed.
+        // Keep single-lesson legacy invitations separate from the paid pathway.
+        const numbered = [...nextScores.values()].some((row) => row.ordinal != null);
+        if (numbered && (combined.size > 1 || ids.size > 1 || nextScores.size > 1))
+          pairedCurriculum.current = true;
+        let incomplete = false;
+        if (pairedCurriculum.current) {
+          const slots = new Map<number, ProgressRow>();
+          for (const row of nextScores.values()) {
+            const slot = lessonSlot(row.ordinal);
+            if (!slot || slots.has(slot) || !ids.has(row.resource_id) ||
+                !included.some((d) => d.id === row.resource_id)) {
+              incomplete = true;
+              break;
+            }
+            slots.set(slot, row);
+          }
+          let through = 0;
+          while (!incomplete && slots.has(through + 1) && slots.has(through + 2)) {
+            through += 2;
+            if ([through - 1, through].some((n) => (slots.get(n)?.best_percent ?? -1) < 80))
+              break;
+          }
+          incomplete ||= through !== combined.size || through !== ids.size ||
+            through !== nextScores.size;
+          if (incomplete) {
+            for (const id of combined.keys()) {
+              const slot = lessonSlot(nextScores.get(id)?.ordinal);
+              if (!slot || slot > through) combined.delete(id);
+            }
+          }
+        }
+        lastReadScores.current = nextScores;
+        setScores(nextScores);
+        const lagged = awaitingRead.current.size > 0 || incomplete;
+        if (!lagged) lastRead.current = revision;
+        setError(lagged
+          ? revision > 0
+            ? "Progress saved. Retry to refresh your lessons."
+            : "Lessons could not be confirmed. Please retry."
+          : "");
+        // A partial response cannot announce another week or restore a
+        // revoked lesson. Retry the read without repeating a save.
+        setLessons((previous) =>
+          [...combined.values()].filter((item) =>
+            !lagged || previous.some((lesson) => item.id === lesson.id),
+          ).sort((a, b) =>
             a.title.localeCompare(b.title, undefined, { numeric: true }),
           ),
         );
@@ -206,17 +275,17 @@ export function AssignedLessonQuizzes({
   // a fresh server response can change the set of available weekly lessons.
   function confirmedSave(lesson: string, percent?: number) {
     latestSave.current += 1;
-    setScores((before) => {
-      const row = before.get(lesson);
-      return new Map(before).set(lesson, {
-        ...row,
-        resource_id: lesson,
-        watched: percent === undefined || row?.watched === true,
-        best_percent: percent === undefined
-          ? row?.best_percent ?? null
-          : Math.max(row?.best_percent ?? 0, percent),
-      });
-    });
+    const row = awaitingRead.current.get(lesson) ?? lastReadScores.current.get(lesson);
+    const updated = {
+      ...row,
+      resource_id: lesson,
+      watched: percent === undefined || row?.watched === true,
+      best_percent: percent === undefined
+        ? row?.best_percent ?? null
+        : Math.max(row?.best_percent ?? 0, percent),
+    };
+    awaitingRead.current.set(lesson, updated);
+    setScores((before) => new Map(before).set(lesson, updated));
     setRefresh((value) => value + 1);
   }
   async function start(lesson: string) {
@@ -254,7 +323,8 @@ export function AssignedLessonQuizzes({
   ).length;
   // A new pair moves the completed quiz into collapsed history. Keep the
   // submitted result visible, but only after the server returns the new pair.
-  const advanced = finished && result.week > 0 && week > result.week;
+  const advanced = finished && result.week > 0 && week > result.week &&
+    earlier.some((d) => d.id === attempt.lesson);
   useEffect(() => {
     if (!advanced || !weekNotice.current) return;
     weekNotice.current.focus({ preventScroll: true });
