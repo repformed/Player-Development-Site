@@ -69,6 +69,7 @@ it("checks the same paid boundary on list, media, quiz, video, resubmission and 
       create function auth.uid() returns uuid language sql stable as $$
       select current_setting('test.caller')::uuid $$;`);
     await db.exec(sql("review/paid-iq-calendar.sql"));
+    await db.exec(sql("review/paid-iq-rewatch.sql"));
     const caller = (id: string) =>
       db.query("select set_config('test.caller',$1,false)", [id]);
     const calendar = async (id = athlete) =>
@@ -294,6 +295,24 @@ it("checks the same paid boundary on list, media, quiz, video, resubmission and 
       watched: false,
       attempts: null,
     });
+    const rewatch = (who: string, n: number) =>
+      db.query("select paid_iq_staging.rewatch($1,$2)", [who, key(10 + n)]);
+    for (const [who, n] of [[sibling, 1], [athlete, 3]] as const) {
+      await db.exec("savepoint denied");
+      await expect(rewatch(who, n)).rejects.toThrow(/unavailable/);
+      await db.exec("rollback to savepoint denied; release savepoint denied");
+    }
+    await rewatch(athlete, 1);
+    expect((await calendar())?.lessons[0]).toMatchObject({
+      watched: true, best: null, attempts: null,
+    });
+    // Move the new completion back by one minute inside this activation.
+    // A retry should keep that timestamp and never create a second row.
+    await db.exec("update lesson_video_completions set finished_at=now()-interval '1 minute'");
+    await rewatch(athlete, 1);
+    expect(await get("select count(*)::int v from lesson_video_completions")).toBe(1);
+    expect(await get("select finished_at=now()-interval '1 minute' v from lesson_video_completions")).toBe(true);
+    expect(await get("select watched v from paid_iq_staging.progress($1) where n=1", [athlete])).toBe(true);
     await db.exec("rollback");
     // Fall-back in Chicago ends on Sunday 7 November 2027.
     // Both grades are effective before Sunday ends, yet neither Week 2
