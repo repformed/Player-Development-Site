@@ -17,3 +17,5 @@ Additional cases cover a 24-week parent history, keyboard operation, failing per
 No test connects to a hosted database or a payment service. The results cannot establish Cloudflare Access, hosted login, real policies, production functionality or physical Apple device behavior.
 
 The optional second pass uses a headless Playwright WebKit browser with simulated phone and tablet settings. Install the project-matched WebKit browser, then use `REVIEW_WEBKIT=1 bash verify-private.sh`. The tests use actual keyboard input to start playback. The result is not physical Safari evidence.
+
+A separate local test runs the repository’s invitation, acceptance, removal and visibility functions with two fictional parents, four adult athletes and one owner. It commits all four links, closes and reopens the temporary database, and checks each role against every profile. It covers a superseded code, a consumed code, an attempted sibling claim, owner and unrelated parent restrictions, removal and relinking. The test supplies an identity fixture and removes the temporary database when it finishes. It cannot verify hosted login or change hosted links.
