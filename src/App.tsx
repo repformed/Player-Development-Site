@@ -91,7 +91,8 @@ import {
 import { navigationFor, isDemoPage } from "./views";
 import { PrivateHeader, PrivateFooter } from "./PrivateShell";
 const safeHash = () => {
-  const value = window.location.hash.slice(1);
+  const hash = window.location.hash.slice(1);
+  const value = hash === "demo-lesson" ? "demo" : hash;
   if (appSurface() && isDemoPage(value)) {
     window.history.replaceState(null, "", "#app");
     return "app";
@@ -279,9 +280,12 @@ export default function App() {
       setMenu(false);
       if (changed) {
         window.scrollTo(0, 0);
-        requestAnimationFrame(() =>
-          mainRef.current?.querySelector<HTMLElement>("h1")?.focus(),
-        );
+        requestAnimationFrame(() => {
+          const main = mainRef.current;
+          // The lesson manages its own initial keyboard focus.
+          if (location.hash === "#demo-lesson" && main?.querySelector(".learning-example-panel")) return;
+          main?.querySelector<HTMLElement>("h1")?.focus();
+        });
       }
     };
     window.addEventListener("hashchange", fn);

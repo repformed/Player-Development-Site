@@ -309,3 +309,21 @@
 html:has(.position-examples[open], .learning-example fieldset) {
   scroll-padding-top: calc(96px + env(safe-area-inset-top, 0px));
 }
+
+.customer-demo #demo-setup-label {
+  font-size: 1rem;
+  letter-spacing: 0.025em;
+  line-height: 1.4;
+  text-transform: none;
+}
+.experience .customer-demo .family-view-tabs > button {
+  font-size: 0.9375rem;
+  line-height: 1.35;
+  min-height: 44px;
+  white-space: normal;
+}
+@media (max-width: 380px) {
+  .experience .customer-demo .family-view-tabs > button {
+    flex: 1 1 100%;
+  }
+}

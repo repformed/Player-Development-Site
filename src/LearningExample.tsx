@@ -91,7 +91,9 @@ function ExampleWeek() {
 
 /** Public illustration only: no backend, media, learner identity, score or persistence. */
 export function LearningExample({ onPractice }: { onPractice: () => void }) {
-  const [step, setStep] = useState<Step>("closed");
+  const [step, setStep] = useState<Step>(() =>
+    location.hash === "#demo-lesson" ? "lesson" : "closed",
+  );
   const [position, setPosition] = useState(-1);
   const [answer, setAnswer] = useState("");
   const [checked, setChecked] = useState(false);

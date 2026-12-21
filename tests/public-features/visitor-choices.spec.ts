@@ -225,3 +225,37 @@ for (const width of [320, 390]) {
     },
   );
 }
+
+test("A package link opens the lesson directly and practice choices stay legible", async ({ page }) => {
+  await page.goto("./#membership");
+  await page.getByRole("link", { name: "free lesson and quiz", exact: true }).press("Enter");
+  const heading = page.locator(".learning-example-panel h3");
+  await expect(heading).toBeFocused();
+  await expect(heading).toBeInViewport();
+  await page.goBack();
+  await expect(page.locator(".membership-availability")).toBeVisible();
+  await page.goForward();
+  await expect(heading).toBeFocused();
+  await page.reload();
+  await expect(heading).toBeFocused();
+  const controls = page.locator("#demo-setup-label, .family-view-tabs button");
+  await expect(controls).toHaveCount(3);
+  for (const width of [320, 375, 390, 414, 768]) {
+    await page.setViewportSize({ width, height: 640 });
+    for (const control of await controls.all()) {
+      expect(await control.evaluate((el) =>
+        parseFloat(getComputedStyle(el).fontSize) >= 15 &&
+        el.scrollWidth <= el.clientWidth + 1 &&
+        el.getBoundingClientRect().right <= window.innerWidth &&
+        (el.tagName !== "BUTTON" || el.getBoundingClientRect().height >= 44),
+      )).toBe(true);
+    }
+  }
+});
+
+test("The lesson shortcut follows the same app boundary as the demo", async ({ page }) => {
+  await page.goto("./?source=app#demo-lesson");
+  await expect(page).toHaveURL(/#app$/);
+  await expect(page.getByRole("heading", { name: "Your training starts here." })).toBeVisible();
+  await expect(page.locator(".learning-example")).toHaveCount(0);
+});
