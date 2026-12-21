@@ -62,7 +62,7 @@ test("successful startup replaces fallback with the actual page", async ({
     /Football training\s*for every position\./i,
   );
   await expect(
-    page.getByRole("main", { name: "Repformed website loading" }),
+    page.getByRole("main", { name: "Repformed website information" }),
   ).toHaveCount(0);
 });
 
@@ -96,6 +96,15 @@ test("Without scripts a family can compare every rate and open the free guide", 
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth),
     ).toBe(320);
+    const guides = page.getByRole("link", { name: "Browse free guides" });
+    await expect(guides).toHaveAttribute("href", "/learn/");
+    expect(
+      await guides.evaluate((link) => {
+        const range = document.createRange();
+        range.selectNodeContents(link);
+        return range.getClientRects().length;
+      }),
+    ).toBe(1);
     await page.getByRole("link", { name: "Try the free lesson" }).click();
     await expect(page).toHaveURL(/football-iq\/#diagram$/);
     await expect(page.locator("#diagram")).toBeInViewport();
