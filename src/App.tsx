@@ -571,14 +571,14 @@ export default function App() {
                 onChoose={chooseProfile}
                 onCancel={() => go(profile ? "today" : "home")}
               />
-            ) : page === "demo" && (!shared.signedIn || isStaff(shared.role)) ? (
-              <FamilyDemo app={mobile} />
+            ) : page === "demo" ? (
+              <FamilyDemo app={mobile} signedIn={shared.signedIn} />
             ) : (page === "app" || (mobile && page === "home")) &&
               (!shared.signedIn || !mobile) ? (
               <MobileWelcome signedIn={shared.signedIn} />
             ) : page === "app-help" || (nativeApp() && page === "install") ? (
               <MobileHelp app={app} />
-            ) : (["workspace", "demo"].includes(page) && !isStaff(shared.role)) ||
+            ) : (page === "workspace" && !isStaff(shared.role)) ||
               (mobile &&
                 ["workspace", "app", "home"].includes(page) &&
                 !isStaff(shared.role)) ||

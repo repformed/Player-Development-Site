@@ -44,7 +44,7 @@ function read(): DemoState {
     return empty;
   }
 }
-export function FamilyDemo({ app = false }: { app?: boolean }) {
+export function FamilyDemo({ app = false, signedIn = false }: { app?: boolean; signedIn?: boolean }) {
   const demoHeading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     if (app || window.location.hash !== "#demo") return;
@@ -344,8 +344,8 @@ export function FamilyDemo({ app = false }: { app?: boolean }) {
         demo
         junior={view === "athlete"}
       />
-      <a className="text-button" href="#account">
-        Member sign-in
+      <a className="text-button" href={signedIn ? "#workspace" : "#account"}>
+        {signedIn ? "Back to dashboard" : "Member sign-in"}
       </a>
     </main>
   );
