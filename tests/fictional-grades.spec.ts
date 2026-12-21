@@ -40,17 +40,30 @@ for (const outage of [false, true]) {
       await page.goto("./#workspace");
       if (outage)
         await page.getByRole("button", { name: "Retry grades" }).click();
-      const rows = page.locator(".owner-report-list .quiz-grade-list li");
-      await expect(rows).toHaveCount(8);
-      for (const [i, row] of results.entries()) {
-        await expect(rows.nth(i)).toBeVisible();
-        await expect(rows.nth(i)).toContainText(row.nickname);
-        await expect(rows.nth(i)).toContainText(row.title);
-        await expect(rows.nth(i)).toContainText(row.correct * 20 + "%");
+      const report = page.getByRole("region", { name: "Athlete grades" });
+      const rows = report.locator(".owner-grade-row");
+      await expect(rows).toHaveCount(4);
+      await expect(
+        report.getByRole("status").filter({ hasText: "4 athletes" }),
+      ).toBeVisible();
+      await expect(report.locator("details .owner-grade-row")).toHaveCount(0);
+      for (const [i, result] of results.entries()) {
+        const athlete = rows.nth(Math.floor(i / 2));
+        await expect(
+          athlete.getByRole("heading", { name: result.nickname }),
+        ).toBeVisible();
+        const score = athlete.locator(".owner-grade-scores li").nth(i % 2);
+        await expect(score).toBeVisible();
+        await expect(score).toContainText(result.title);
+        await expect(score).toContainText(result.correct * 20 + "%");
+        await expect(score).toContainText(
+          result.correct >= 4 ? "Passed" : "Retry needed",
+        );
+      }
+      if (!outage) {
+        await expect(rows.last()).toBeInViewport({ ratio: 1 });
       }
       expect(reads).toBe(outage ? 5 : 1);
-      await page.locator(".owner-report-list summary").first().click();
-      await expect(rows.first()).toBeHidden();
     },
   );
 }
@@ -117,4 +130,176 @@ test("Parent switches siblings during slow loads and reloads without mixing best
   await expect(picker).toHaveValue(sibling);
   await expect(page.getByText(/Best grade 100%/)).toBeVisible();
   await expect(page.getByText(/Best grade 60%|Other family/)).toHaveCount(0);
+});
+
+test("Owner can search the whole roster and open older grades by keyboard without another request", async ({
+  context,
+  page,
+}) => {
+  await fixture(context, state(), "owner");
+  const data = Array.from({ length: 36 }, (_, i) => ({
+    ...results[0],
+    profile_id: uid(100 + Math.floor(i / 3)),
+    nickname: "Runner " + String(Math.floor(i / 3) + 1).padStart(2, "0"),
+    resource_id: uid(600 + (i % 3)),
+    ordinal: 1 + (i % 3),
+    title: ["Footwork", "Alignment", "Pursuit"][i % 3],
+    correct: 3 + (i % 3),
+  }));
+  let reads = 0;
+  await context.route("**/rest/v1/rpc/lesson_quiz_grades", (r) => {
+    reads++;
+    expect(r.request().postDataJSON()).toEqual({ athlete: null, lesson: null });
+    return r.fulfill({ json: data });
+  });
+  await page.goto("./?source=app#workspace");
+  const report = page.getByRole("region", { name: "Athlete grades" });
+  const groups = report.locator(".owner-grade-row");
+  await expect(groups).toHaveCount(8);
+  await expect(report).toContainText("8 of 12 athletes");
+  await expect(groups.first()).not.toContainText("Footwork");
+  const more = report.getByRole("button", {
+    name: "Show all 3 grades for Runner 01",
+  });
+  await more.focus();
+  await page.keyboard.press("Enter");
+  await expect(groups.first()).toContainText("Footwork");
+  await expect(groups.nth(1)).not.toContainText("Footwork");
+  await expect(
+    report.getByRole("button", { name: "Show fewer grades for Runner 01" }),
+  ).toHaveAttribute("aria-expanded", "true");
+  await page.keyboard.press("Space");
+  await expect(groups.first()).not.toContainText("Footwork");
+  await report.getByRole("button", { name: "Show more athletes" }).click();
+  await expect(groups).toHaveCount(12);
+  await report.getByRole("button", { name: "Show fewer athletes" }).click();
+  await expect(groups).toHaveCount(8);
+  const search = report.getByRole("searchbox", {
+    name: "Find athlete or lesson",
+  });
+  await search.fill("runner 12");
+  await expect(groups).toHaveCount(1);
+  await expect(groups.first()).toContainText("Runner 12");
+  await search.fill("footWORK");
+  await expect(groups).toHaveCount(8);
+  await expect(groups.first()).toContainText("Footwork");
+  await expect(groups.first()).not.toContainText("Pursuit");
+  await search.fill("no such athlete");
+  await expect(groups).toHaveCount(0);
+  await expect(report).toContainText("No matching grades.");
+  await search.clear();
+  await expect(groups).toHaveCount(8);
+  expect(reads).toBe(1);
+});
+
+test("Identical nicknames remain separate and long lessons reflow on a narrow phone", async ({
+  context,
+  page,
+}) => {
+  await fixture(context, state(), "owner");
+  await page.setViewportSize({ width: 320, height: 568 });
+  await context.route("**/rest/v1/rpc/lesson_quiz_grades", (r) =>
+    r.fulfill({
+      json: results.map((result, i) => ({
+        ...result,
+        nickname:
+          i < 4
+            ? "Same name"
+            : "VeryLongUnbrokenFictionalAthleteNameForLayoutChecks",
+        resource_id: uid(60 + (i % 2)),
+        ordinal: 1 + (i % 2),
+        title: "ReadingSpaceWithNoWordBreaks",
+      })),
+    }),
+  );
+  await page.goto("./?source=app#workspace");
+  const report = page.getByRole("region", { name: "Athlete grades" });
+  const groups = report.locator(".owner-grade-row");
+  await expect(groups).toHaveCount(4);
+  const same = groups.filter({ hasText: "Same name" });
+  await expect(same).toHaveCount(2);
+  await expect(same.first().locator("b").first()).toHaveText("20%");
+  await expect(same.last().locator("b").first()).toHaveText("40%");
+  await expect(report.locator(".owner-grade-scores li")).toHaveCount(8);
+  expect(
+    await report.evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
+  ).toBe(true);
+  expect(
+    await report
+      .locator(".owner-grade-row :is(h3,b,small), .owner-grade-columns span")
+      .evaluateAll((els) =>
+        els.every((el) => el.scrollWidth <= el.clientWidth + 1),
+      ),
+  ).toBe(true);
+});
+
+for (const [role, heading] of [
+  ["manager", "Athletes."],
+  ["coach", "Your athletes."],
+  ["parent", "Athlete progress"],
+  ["athlete", "Today’s training."],
+]) {
+  test(
+    role + " does not request or render the owner grade report",
+    async ({ context, page }) => {
+      await fixture(context, state(), role);
+      let calls = 0;
+      await context.route("**/rest/v1/rpc/lesson_quiz_grades", (r) => {
+        calls++;
+        return r.fulfill({ json: results });
+      });
+      await page.goto("./?source=app#workspace");
+      await expect(
+        page.getByRole("heading", { name: heading, exact: true }),
+      ).toBeVisible();
+      await expect(
+        page.getByRole("region", { name: "Athlete grades" }),
+      ).toHaveCount(0);
+      await expect(page.locator(".owner-grade-row")).toHaveCount(0);
+      expect(calls).toBe(0);
+    },
+  );
+}
+
+test("The app shows all eight grades and statuses above the navigation on a short phone", async ({
+  context,
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await fixture(context, state(), "owner");
+  const names = ["Fictional Pilot", "Other Family", "Other Sibling", "Sibling"];
+  await context.route("**/rest/v1/rpc/lesson_quiz_grades", (r) =>
+    r.fulfill({
+      json: results.map((row, i) => ({
+        ...row,
+        nickname: names[Math.floor(i / 2)],
+        title: "Reading space",
+        resource_id: uid(50 + (i % 2)),
+        ordinal: 1 + (i % 2),
+      })),
+    }),
+  );
+  await page.goto("./?source=app#workspace");
+  const report = page.getByRole("region", { name: "Athlete grades" });
+  await expect(report.locator(".owner-grade-row")).toHaveCount(4);
+  await expect(report.locator(".owner-grade-columns")).toContainText(
+    "Lesson 2: Reading space",
+  );
+  const cells = report.locator(".owner-grade-scores :is(b,small)");
+  await expect(cells).toHaveCount(16);
+  await expect
+    .poll(() =>
+      cells.evaluateAll((elements) =>
+        elements.every((el) => {
+          const box = el.getBoundingClientRect();
+          return (
+            box.bottom <= innerHeight &&
+            el.contains(
+              document.elementFromPoint(box.x + box.width / 2, box.bottom - 1),
+            )
+          );
+        }),
+      ),
+    )
+    .toBe(true);
 });

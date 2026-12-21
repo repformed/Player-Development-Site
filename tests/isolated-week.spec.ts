@@ -542,19 +542,20 @@ test("lost response, persisted best, sibling isolation and weekly pair across th
       }
     });
     const owner = await open("owner", uid(1));
-    const rows = owner.locator(".owner-report-list .quiz-grade-list li");
+    const groups = owner.locator(".owner-report-list .owner-grade-row");
+    const rows = groups.locator(".owner-grade-scores li");
+    const pilot = groups
+      .filter({ hasText: "Fictional Pilot" })
+      .locator(".owner-grade-scores li");
+    await expect(groups).toHaveCount(4);
     await expect(rows).toHaveCount(8);
     for (const person of people)
       await expect(
-        rows.filter({ hasText: person.nickname }).first(),
+        groups.getByRole("heading", { name: person.nickname, exact: true }),
       ).toBeVisible();
-    await expect(rows.filter({ hasText: "Fictional Pilot" })).toHaveCount(2);
-    await expect(
-      rows.filter({ hasText: "Fictional Pilot" }).first(),
-    ).toContainText("80%");
-    await expect(
-      rows.filter({ hasText: "Fictional Pilot" }).last(),
-    ).toContainText("100%");
+    await expect(pilot).toHaveCount(2);
+    await expect(pilot.first()).toContainText("80%");
+    await expect(pilot.last()).toContainText("100%");
     for (const ordinal of [1, 2]) {
       await expect(
         rows.filter({ hasText: "Lesson " + ordinal + ": Reading space" }),
@@ -562,9 +563,7 @@ test("lost response, persisted best, sibling isolation and weekly pair across th
     }
     await owner.reload();
     await expect(rows).toHaveCount(8);
-    await expect(
-      rows.filter({ hasText: "Fictional Pilot" }).first(),
-    ).toContainText("80%");
+    await expect(pilot.first()).toContainText("80%");
     // The old perfect attempt remains recorded but outside this enrollment.
     expect(
       (

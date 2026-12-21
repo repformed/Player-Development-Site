@@ -45,16 +45,99 @@
 @media (max-width: 640px) {
   .owner-report-list { grid-template-columns: 1fr; gap: 8px; }
 }
-.owner-report-list .quiz-grade-list :is(strong, span) {
+.owner-grades {
+  grid-column: 1 / -1;
   min-width: 0;
+  border: 1px solid #44423b;
+  border-radius: 12px;
+  background: #222220;
+  padding: 14px clamp(12px, 3vw, 22px) 6px;
   overflow-wrap: anywhere;
 }
-.owner-report-list input[type="search"] {
-  max-width: 100%;
+.owner-grade-heading {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  justify-content: space-between;
+}
+.owner-grades h2, .owner-grades h3 { margin: 0; line-height: 1.2; }
+.owner-grades h2 { font-size: 1.35rem; }
+.owner-grades h3 { font-family: inherit; font-size: 1rem; font-weight: 650; }
+.owner-grade-heading span { font-size: .875rem; color: #e7cc88; }
+.owner-grades input[type="search"] {
   width: 100%;
   min-width: 0;
+  font-size: 1rem;
+  min-height: 44px;
+  margin-block: 10px;
 }
-.owner-report-list > details > label {
+.owner-grades input::placeholder { color: #c9c6bc; }
+.owner-grades ul { list-style: none; margin: 0; padding: 0; }
+.owner-grade-columns, .owner-grade-row {
   display: grid;
-  gap: 6px;
+  grid-template-columns: minmax(0,1fr) minmax(0,2fr);
+  align-items: center;
+  gap: 0 8px;
+  padding-block: 10px;
+  border-top: 1px solid #49483e;
+}
+.owner-grade-columns > div, .owner-grade-scores {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0,1fr));
+  gap: 12px 6px;
+  text-align: center;
+}
+.owner-grade-scores li { display: grid; grid-template-rows: 1fr auto auto; line-height: 1.2; }
+.owner-grade-scores li > span, .owner-grade-scores small { font-size: .8125rem; }
+.owner-grade-scores li > span { color: #d2cabc; align-self: end; }
+.owner-grade-scores b { font-size: 1.0625rem; font-variant-numeric: tabular-nums; }
+.owner-grade-scores small { color: #f1cd82; }
+.owner-grade-scores small[data-passed="true"] { color: #c0d7a2; }
+.owner-grade-row .text-button { grid-column: 1 / -1; justify-self: end; min-height: 44px; }
+.owner-grades > button { margin-block: 6px; }
+.owner-grades :is(input, button):focus-visible { outline: 2px solid #dbc585; outline-offset: 2px; }
+@media (max-width: 480px) {
+  .owner-grade-row { padding-block: 7px; }
+  .owner-grades h3 { font-size: .9375rem; }
+}
+
+.owner-grade-columns {
+  font-size: .875rem;
+  font-weight: 600;
+  color: #d9d1bf;
+  line-height: 1.15;
+  padding-block: 6px;
+}
+.owner-grade-columns + ul .owner-grade-scores li { grid-template-rows: auto auto; }
+.owner-grade-columns + ul .owner-grade-scores li > span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+@media (max-height: 650px) and (max-width: 480px) {
+  .owner-report-list { margin-top: 10px; }
+  .owner-grades { padding-top: 9px; }
+  .owner-grades input[type="search"] { margin-block: 5px; height: 44px; }
+  .owner-grade-row { padding-block: 4px; }
+}
+@media (max-height: 590px) and (max-width: 360px) {
+  .owner-dashboard-title h1 { font-size: 1.75rem; }
+  .owner-report-list { margin-top: 6px; }
+  .owner-grade-columns { padding-block: 4px; }
+  .owner-grade-row { padding-block: 3px; }
+}
+
+@media (max-width: 400px) {
+  .owner-grade-scores .retry-detail {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
 }

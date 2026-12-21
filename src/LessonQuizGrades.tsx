@@ -15,8 +15,11 @@ type Grade = {
 function gradeKey(row: Grade) {
   // Older grade responses did not identify the resource. Preserve their
   // existing best-attempt behavior without blending them with new responses.
-  return JSON.stringify([row.profile_id, row.resource_id ?? null,
-    row.resource_id ? null : row.title]);
+  return JSON.stringify([
+    row.profile_id,
+    row.resource_id ?? null,
+    row.resource_id ? null : row.title,
+  ]);
 }
 
 export function LessonQuizGrades({
@@ -31,25 +34,191 @@ export function LessonQuizGrades({
   refresh?: number;
 }) {
   const [query, setQuery] = useState("");
-  const [scope, setScope] = useState({ client, athlete, lesson, refresh, version: 0 });
-  if (scope.client !== client || scope.athlete !== athlete || scope.lesson !== lesson || scope.refresh !== refresh) {
+  const [scope, setScope] = useState({
+    client,
+    athlete,
+    lesson,
+    refresh,
+    version: 0,
+  });
+  if (
+    scope.client !== client ||
+    scope.athlete !== athlete ||
+    scope.lesson !== lesson ||
+    scope.refresh !== refresh
+  ) {
     setScope({ client, athlete, lesson, refresh, version: scope.version + 1 });
   }
-  return (
-    <details open={!athlete && !lesson}>
-      <ScopedQuizGrades
-        key={scope.version}
-        client={client}
-        athlete={athlete}
-        lesson={lesson}
-        query={query}
-        setQuery={setQuery}
-      />
-    </details>
+  const report = (
+    <ScopedQuizGrades
+      key={scope.version}
+      client={client}
+      athlete={athlete}
+      lesson={lesson}
+      query={query}
+      setQuery={setQuery}
+    />
+  );
+  return athlete || lesson ? (
+    <details>{report}</details>
+  ) : (
+    <div className="owner-grades">{report}</div>
   );
 }
 
-function ScopedQuizGrades({ client, athlete, lesson, query, setQuery }: {
+const pageSize = 8;
+
+function AthleteGrades({ grades }: { grades: Grade[] }) {
+  const [all, setAll] = useState(false);
+  const { nickname } = grades[0];
+  const shown = all ? grades : grades.slice(-2);
+  return (
+    <li className="owner-grade-row">
+      <h3>{nickname}</h3>
+      <ul
+        role="list"
+        className="owner-grade-scores"
+        aria-label={nickname + " best quiz grades"}
+      >
+        {shown.map((grade) => {
+          const passed = grade.correct * 5 >= grade.total * 4;
+          return (
+            <li key={gradeKey(grade)}>
+              <span>{lessonLabel(grade.title, grade.ordinal)}</span>
+              <b>{gradePercent((100 * grade.correct) / grade.total)}%</b>
+              <small data-passed={passed}>
+                {passed ? (
+                  "Passed"
+                ) : (
+                  <>
+                    Retry<span className="retry-detail"> needed</span>
+                  </>
+                )}
+              </small>
+            </li>
+          );
+        })}
+      </ul>
+      {grades.length > 2 && (
+        <button
+          type="button"
+          className="text-button"
+          aria-expanded={all}
+          aria-label={
+            (all
+              ? "Show fewer grades for "
+              : "Show all " + grades.length + " grades for ") + nickname
+          }
+          onClick={() => setAll(!all)}
+        >
+          {all ? "Show fewer grades" : "Show all " + grades.length + " grades"}
+        </button>
+      )}
+    </li>
+  );
+}
+
+function OwnerGrades({
+  grades,
+  total,
+  query,
+  setQuery,
+}: {
+  grades: Grade[];
+  total: number;
+  query: string;
+  setQuery: (query: string) => void;
+}) {
+  const [limit, setLimit] = useState(pageSize);
+  const groups = new Map<string, Grade[]>();
+  for (const grade of grades) {
+    const list = groups.get(grade.profile_id);
+    if (list) list.push(grade);
+    else groups.set(grade.profile_id, [grade]);
+  }
+  const count = groups.size;
+  const displayed = [...groups.entries()].slice(0, limit);
+  // Share column labels only when every row shows the very same lessons.
+  // Each score still carries its own accessible label for list navigation.
+  const first = displayed[0]?.[1] ?? [];
+  const common =
+    first.length === 2 &&
+    displayed.length > 1 &&
+    displayed.every(
+      ([, group]) =>
+        group.length === first.length &&
+        group.every(
+          (grade, i) =>
+            grade.resource_id === first[i].resource_id &&
+            lessonLabel(grade.title, grade.ordinal) ===
+              lessonLabel(first[i].title, first[i].ordinal),
+        ),
+    );
+  return (
+    <>
+      <div className="owner-grade-heading">
+        <h2>Best quiz grades</h2>
+        <span role="status">
+          {count > 0
+            ? (count > limit ? limit + " of " : "") +
+              count +
+              (count === 1 ? " athlete" : " athletes")
+            : total > 0
+              ? "No matching grades."
+              : "No submitted attempts yet."}
+        </span>
+      </div>
+      {total > 0 && (
+        <input
+          type="search"
+          aria-label="Find athlete or lesson"
+          placeholder="Find athlete or lesson"
+          value={query}
+          onChange={(event) => {
+            setLimit(pageSize);
+            setQuery(event.target.value);
+          }}
+        />
+      )}
+      {common && (
+        <div className="owner-grade-columns" aria-hidden="true">
+          <span>Athlete</span>
+          <div>
+            {first.map((grade) => (
+              <span key={gradeKey(grade)}>
+                {lessonLabel(grade.title, grade.ordinal)}
+              </span>
+            ))}
+          </div>
+        </div>
+      )}
+      {count > 0 && (
+        <ul className="owner-grade-roster" role="list" key={query}>
+          {displayed.map(([id, group]) => (
+            <AthleteGrades key={id} grades={group} />
+          ))}
+        </ul>
+      )}
+      {count > pageSize && (
+        <button
+          className="button secondary"
+          type="button"
+          onClick={() => setLimit(limit < count ? limit + pageSize : pageSize)}
+        >
+          {limit < count ? "Show more athletes" : "Show fewer athletes"}
+        </button>
+      )}
+    </>
+  );
+}
+
+function ScopedQuizGrades({
+  client,
+  athlete,
+  lesson,
+  query,
+  setQuery,
+}: {
   client: SupabaseClient;
   athlete?: string;
   lesson?: string;
@@ -72,21 +241,27 @@ function ScopedQuizGrades({ client, athlete, lesson, query, setQuery }: {
         lesson: lesson || null,
       }),
       lesson ? client.rpc("lesson_quiz_roster", { lesson }) : null,
-    ]).then(([results, members]) => {
-      if (!active) return;
-      if (results.error || members?.error) {
-        setError(results.error ? "Results could not be loaded." : "Roster could not be loaded.");
-      } else {
-        setRows(results.data || []);
-        setRoster(members?.data || []);
-      }
-      setLoading(false);
-    }).catch(() => {
-      if (active) {
-        setError("Results could not be loaded.");
+    ])
+      .then(([results, members]) => {
+        if (!active) return;
+        if (results.error || members?.error) {
+          setError(
+            results.error
+              ? "Results could not be loaded."
+              : "Roster could not be loaded.",
+          );
+        } else {
+          setRows(results.data || []);
+          setRoster(members?.data || []);
+        }
         setLoading(false);
-      }
-    });
+      })
+      .catch(() => {
+        if (active) {
+          setError("Results could not be loaded.");
+          setLoading(false);
+        }
+      });
     return () => {
       active = false;
     };
@@ -103,8 +278,10 @@ function ScopedQuizGrades({ client, athlete, lesson, query, setQuery }: {
   }
   const grades = [...best.values()].sort(
     (a, b) =>
-      a.nickname.localeCompare(b.nickname) || a.profile_id.localeCompare(b.profile_id) ||
-      (lessonSlot(a.ordinal) ?? Infinity) - (lessonSlot(b.ordinal) ?? Infinity) ||
+      a.nickname.localeCompare(b.nickname) ||
+      a.profile_id.localeCompare(b.profile_id) ||
+      (lessonSlot(a.ordinal) ?? Infinity) -
+        (lessonSlot(b.ordinal) ?? Infinity) ||
       a.title.localeCompare(b.title, undefined, { numeric: true }),
   );
   const visible = grades.filter((row) =>
@@ -116,19 +293,43 @@ function ScopedQuizGrades({ client, athlete, lesson, query, setQuery }: {
   for (const row of rows)
     for (const q of row.review)
       if (!q.correct) missed.set(q.prompt, (missed.get(q.prompt) || 0) + 1);
+  const dashboard = !athlete && !lesson;
+  if (dashboard && !loading && !error)
+    return (
+      <OwnerGrades
+        grades={visible}
+        total={grades.length}
+        query={query}
+        setQuery={setQuery}
+      />
+    );
   return (
     <>
-      <summary>
-        {lesson ? "Quiz results" : "Quiz grades"}{loading ? " (loading…)" : error ? "" : " (" + grades.length + ")"}
-      </summary>
+      {dashboard ? (
+        loading ? (
+          <p role="status">Loading quiz grades…</p>
+        ) : (
+          <h2>Best quiz grades</h2>
+        )
+      ) : (
+        <summary>
+          {lesson ? "Quiz results" : "Quiz grades"}
+          {loading ? " (loading…)" : error ? "" : " (" + grades.length + ")"}
+        </summary>
+      )}
       {error && (
         <div>
           <p role="alert">{error}</p>
-          <button className="button secondary" onClick={() => {
-            setError("");
-            setLoading(true);
-            setRetry(n => n + 1);
-          }}>Retry grades</button>
+          <button
+            className="button secondary"
+            onClick={() => {
+              setError("");
+              setLoading(true);
+              setRetry((n) => n + 1);
+            }}
+          >
+            Retry grades
+          </button>
         </div>
       )}
       {lesson && !loading && !error && (
@@ -158,24 +359,18 @@ function ScopedQuizGrades({ client, athlete, lesson, query, setQuery }: {
           )}
         </>
       )}
-      {!loading && rows.length === 0 && !error && <p>No submitted attempts yet.</p>}
-      {!lesson && !athlete && grades.length > 0 && (
-        <label>
-          Find athlete or lesson
-          <input
-            type="search"
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-          />
-        </label>
+      {!loading && rows.length === 0 && !error && (
+        <p>No submitted attempts yet.</p>
       )}
-      {query && !visible.length && <p>No matching grades.</p>}
       <ul className="quiz-grade-list">
         {visible.map((r) => (
           <li key={gradeKey(r)}>
             <strong>{r.nickname}</strong>{" "}
-            <span>{lessonLabel(r.title, r.ordinal)}</span>{" "}<b>
-            {gradePercent((100 * r.correct) / r.total)}%</b> <small>{r.correct * 5 >= r.total * 4 ? "Passed" : "Retry needed"}</small>
+            <span>{lessonLabel(r.title, r.ordinal)}</span>{" "}
+            <b>{gradePercent((100 * r.correct) / r.total)}%</b>{" "}
+            <small>
+              {r.correct * 5 >= r.total * 4 ? "Passed" : "Retry needed"}
+            </small>
           </li>
         ))}
       </ul>

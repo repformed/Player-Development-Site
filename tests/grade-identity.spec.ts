@@ -34,7 +34,7 @@ test("Owner distinguishes repeated titles, keeps the highest per lesson and show
     }),
   );
   await page.goto("./#workspace");
-  const rows = page.locator(".owner-report-list .quiz-grade-list li");
+  const rows = page.locator(".owner-report-list .owner-grade-scores li");
   await expect(rows).toHaveCount(2);
   await expect(rows.first()).toContainText("Lesson 1: Reading space");
   await expect(rows.first()).toContainText("79.6%");
