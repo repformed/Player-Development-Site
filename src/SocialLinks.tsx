@@ -59,7 +59,10 @@ export function SocialLinks({ compact = false }: { compact?: boolean } = {}) {
     <div
       className={`social-links-block ${compact ? "social-links-compact" : ""}`}
     >
-      <nav className="social-links" aria-label="Official social accounts">
+      <nav
+        className="social-links"
+        aria-label={compact ? "Official social accounts in footer" : "Official social accounts"}
+      >
         {links.map((link) => (
           <a
             key={link.platform}

@@ -179,6 +179,7 @@ export default function App() {
   const [page, setPage] = useState(safeHash);
   const pageSnapshot = useRef(page);
   const [menu, setMenu] = useState(false);
+  const menuToggle = useRef<HTMLButtonElement>(null);
   const [detail, setDetail] = useState<Drill | null>(null);
   const [ready, setReady] = useState<string[] | null>(null);
   const [ack, setAck] = useState(false);
@@ -458,7 +459,16 @@ export default function App() {
                 <span>Fictional profiles · No account required</span>
               </div>
             )}
-            <header className="header">
+            <header
+              className="header"
+              onKeyDown={(event) => {
+                if (menu && event.key === "Escape") {
+                  event.preventDefault();
+                  setMenu(false);
+                  menuToggle.current?.focus({ preventScroll: true });
+                }
+              }}
+            >
               <div className="header-inner">
                 <Logo />
                 <nav className="desktop-nav" aria-label="Main navigation">
@@ -489,6 +499,7 @@ export default function App() {
                     <ArrowUpRight size={17} />
                   </a>
                   <button
+                    ref={menuToggle}
                     className="icon-button mobile-menu"
                     onClick={() => setMenu(!menu)}
                     aria-label={menu ? "Close navigation" : "Open navigation"}
