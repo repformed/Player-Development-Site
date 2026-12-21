@@ -104,7 +104,7 @@ test("unavailable hero videos retain a real poster and never block the website o
   page,
   context,
 }) => {
-  await context.route("**/media/training-loop.*", (route) =>
+  await context.route("**/training-loop.*", (route) =>
     route.abort("failed"),
   );
   await page.emulateMedia({ reducedMotion: "no-preference" });
@@ -137,7 +137,7 @@ test("WebM footage plays if the MP4 request is unavailable", async ({
   page,
   context,
 }) => {
-  await context.route("**/media/training-loop.mp4", (route) =>
+  await context.route("**/training-loop.mp4", (route) =>
     route.abort("failed"),
   );
   await page.emulateMedia({ reducedMotion: "no-preference" });

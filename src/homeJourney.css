@@ -667,3 +667,12 @@
   }
   .proposed-memberships .proposal-price span { flex-basis: auto; }
 }
+
+/* Price units, enrollment limits and practice permissions are essential copy. */
+.experience .home.home-package-journey :is(.home-availability, .home-package-path-footer > span, .path-detail),
+.experience .customer-demo :is(.member-fineprint, .notice > div, .session-fit summary, .family-athlete-choice > span),
+.experience .memberships.proposed-memberships :is(.proposal-price > span, .proposal-annual, .proposal-audience, .proposal-closed, .interest-fallback, .check-line, .proposed-package dt, .proposed-package dd) {
+  font-size: max(14px, 0.875rem);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}

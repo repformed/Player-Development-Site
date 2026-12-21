@@ -54,7 +54,10 @@ export function AthleteScene({ paused = false, waitForPlay = false }: { paused?:
       element.pause();
     };
   }, [enabled, failed, paused, posterReady, waitForPlay]);
-  const media = `${import.meta.env.BASE_URL}media/`;
+  // Pick one cut for this visit so rotating a phone never restarts the download.
+  const [media] = useState(() =>
+    `${import.meta.env.BASE_URL}media/${window.matchMedia("(max-width: 640px)").matches ? "phone/" : ""}`,
+  );
   return (
     <figure className="real-athlete-scene">
       <div
@@ -100,7 +103,7 @@ export function AthleteScene({ paused = false, waitForPlay = false }: { paused?:
               if (event.currentTarget.error) setFailed(true);
             }}
           >
-            {/* Both cuts are 1080×1350 at 24 fps. Prefer the smaller VP9 file. */}
+            {/* Both sizes keep the full 4:5 frame at 24 fps. Prefer VP9. */}
             <source src={`${media}training-loop.webm`} type='video/webm; codecs="vp9"' />
             <source src={`${media}training-loop.mp4`} type="video/mp4" />
           </video>
