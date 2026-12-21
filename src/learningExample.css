@@ -205,3 +205,34 @@
   margin: 0.25rem 0 0;
   line-height: 1.5;
 }
+
+.learning-example .route-key {
+  display: grid;
+  grid-template-columns: clamp(78px, 28%, 142px) 1fr;
+  align-items: center;
+  gap: clamp(0.65rem, 2vw, 1.25rem);
+  margin-block: 1rem 0.5rem;
+}
+.learning-example .route-key svg {
+  width: 100%;
+  height: auto;
+}
+.learning-example .route-key p,
+.learning-example .diagram-review {
+  margin: 0;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.learning-example .diagram-review {
+  color: #d7d3c9;
+  font-size: 0.875rem;
+}
+@media (max-width: 360px) {
+  .learning-example .route-key {
+    grid-template-columns: 78px minmax(0, 1fr);
+    font-size: 0.9375rem;
+  }
+  .learning-example-panel h3 {
+    margin-block: 0 1rem;
+  }
+}

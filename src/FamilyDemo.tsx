@@ -214,7 +214,7 @@ export function FamilyDemo({ app = false }: { app?: boolean }) {
         <Tag>FOOTBALL DEMO · SAMPLE DATA</Tag>
         <h1 ref={demoHeading} tabIndex={-1}>Explore fictional practice.</h1>
         <p>
-          Try a text-only lesson, a sample question and an example weekly
+          Try a diagram lesson, a sample question and an example weekly
           learning pattern, then explore fictional family controls and guided
           practice.
         </p>

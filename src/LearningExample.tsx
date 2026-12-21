@@ -2,6 +2,21 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { Tag } from "./components";
 import "./learningExample.css";
 type Step = "closed" | "lesson" | "question" | "week";
+function RouteKey({ quiz = false }: { quiz?: boolean }) {
+  return (
+    <div className="route-key">
+      <svg viewBox="0 0 128 72" role="img" aria-label="A circle marked P with a gold arrow that goes up, then turns right.">
+        <rect width="128" height="72" rx="8" fill="#15392d" />
+        <path d="M0 16h128M0 56h128" stroke="#7caa95" strokeOpacity=".55" />
+        <path d="M0 39h128" stroke="#b3d4be" strokeDasharray="5 5" />
+        <path d="M34 48V20H101m-10 -9 10 9-10 9" fill="none" stroke="#ffcf66" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+        <circle cx="34" cy="55" r="12" fill="#fff9ed" />
+        <text x="34" y="61" textAnchor="middle" fill="#122b22" fontSize="16" fontWeight="800">P</text>
+      </svg>
+      <p>{quiz ? "Follow the arrow from P." : <><strong>P</strong> marks the player. The arrow shows the planned path, not speed or the outcome.</>}</p>
+    </div>
+  );
+}
 /** Public illustration only: no backend, media, learner identity, score or persistence. */
 export function LearningExample({ onPractice }: { onPractice: () => void }) {
   const [step, setStep] = useState<Step>("closed");
@@ -89,15 +104,8 @@ export function LearningExample({ onPractice }: { onPractice: () => void }) {
                 <h3 ref={title} tabIndex={-1}>
                   Example lesson: read the diagram’s key.
                 </h3>
-                <p>
-                  A play diagram’s key explains its symbols. Here, an arrow
-                  shows a player’s planned movement. It doesn’t show speed
-                  or guarantee the result of the play.
-                </p>
-                <p>
-                  This reading example is pending coach review. No physical
-                  activity is needed.
-                </p>
+                <RouteKey />
+                <p className="diagram-review">Reading only. Coach review pending.</p>
                 <details className="position-examples">
                   <summary>See 11 position examples</summary>
                   <p>
@@ -137,6 +145,7 @@ export function LearningExample({ onPractice }: { onPractice: () => void }) {
                 <h3 ref={title} tabIndex={-1}>
                   Sample question
                 </h3>
+                <RouteKey quiz />
                 <fieldset>
                   <legend>
                     In this example’s key, what does the arrow show?
@@ -209,8 +218,7 @@ export function LearningExample({ onPractice }: { onPractice: () => void }) {
                 </p>
                 <ol>
                   <li>
-                    Lesson one → its lesson quiz. You just tried a text-only
-                    illustration.
+                    Lesson one → its lesson quiz. You just read a route diagram.
                   </li>
                   <li>
                     Lesson two → its lesson quiz. This is a preview, so no
