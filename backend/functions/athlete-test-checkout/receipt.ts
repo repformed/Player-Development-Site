@@ -13,6 +13,14 @@ export type SandboxBinding = {
   plan: keyof typeof catalog;
   interval: "month" | "year";
 };
+export type PaidWindow = {
+  binding: SandboxBinding;
+  invoice: string;
+  accessStartedAt: number;
+  periodStart: number;
+  paidAt: number;
+  expiresAt: number;
+};
 type Row = Record<string, unknown>;
 const row = (x: unknown): Row =>
   x && typeof x === "object" && !Array.isArray(x) ? (x as Row) : {};
@@ -36,12 +44,15 @@ export function eligibleReceipt(
   binding: SandboxBinding,
   snapshot: unknown,
   now: number,
+  previous: PaidWindow | null = null,
 ) {
   const b = binding;
   if (
     !Object.hasOwn(catalog, b.plan) ||
     !["month", "year"].includes(b.interval) ||
-    Object.values(b).some((v) => typeof v !== "string" || !v.trim()) ||
+    [b.subscription, b.customer, b.profile, b.parent, b.price, b.product].some(
+      (v) => typeof v !== "string" || !v.trim(),
+    ) ||
     !Number.isSafeInteger(now) ||
     now <= 0
   )
@@ -142,14 +153,50 @@ export function eligibleReceipt(
         now >= s.cancel_at))
   )
     return null;
+  // Only the first paid invoice can establish a new enrollment. A cycle
+  // invoice must follow the stored period for the same trusted binding.
+  const expiresAt =
+    typeof s.cancel_at === "number"
+      ? Math.min(period.end, s.cancel_at)
+      : period.end;
+  if (previous) {
+    if (
+      (Object.keys(b) as (keyof SandboxBinding)[]).some(
+        (key) => b[key] !== previous.binding[key],
+      ) ||
+      ![
+        previous.accessStartedAt,
+        previous.periodStart,
+        previous.paidAt,
+        previous.expiresAt,
+      ].every(Number.isSafeInteger) ||
+      previous.accessStartedAt > previous.paidAt ||
+      previous.periodStart > previous.paidAt ||
+      previous.paidAt >= previous.expiresAt
+    )
+      return null;
+    if (previous.invoice === i.id) {
+      // A repeated decision can shorten the same window, never extend it.
+      if (
+        previous.periodStart !== period.start ||
+        previous.paidAt !== paid ||
+        expiresAt > previous.expiresAt
+      )
+        return null;
+    } else if (
+      i.billing_reason !== "subscription_cycle" ||
+      period.start !== previous.expiresAt
+    )
+      return null;
+  } else if (i.billing_reason !== "subscription_create") return null;
   return {
+    binding: { ...b },
+    accessStartedAt: previous?.accessStartedAt ?? paid,
+    periodStart: period.start,
     profile: b.profile,
     tier: tiers[b.plan],
     invoice: i.id,
     paidAt: paid,
-    expiresAt:
-      typeof s.cancel_at === "number"
-        ? Math.min(period.end, s.cancel_at)
-        : period.end,
+    expiresAt,
   };
 }

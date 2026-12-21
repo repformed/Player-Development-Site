@@ -115,7 +115,7 @@ it("checks the same paid boundary on list, media, quiz, video, resubmission and 
         [a, key(51)],
       );
       await db.query(
-        "insert into paid_iq_staging.enrollments values($1,'foundation','active',now()-interval '9 days',now()-interval '9 days')",
+        "insert into paid_iq_staging.enrollments values($1,'foundation','active',now()-interval '9 days',now()-interval '9 days',now()+interval '21 days')",
         [a],
       );
     }
@@ -299,7 +299,7 @@ it("checks the same paid boundary on list, media, quiz, video, resubmission and 
     // Both grades are effective before Sunday ends, yet neither Week 2
     // resource can open until 06:00 UTC (Monday midnight CST).
     await db.exec(
-      "update paid_iq_staging.enrollments set access_started_at='2027-11-04T17:00:00Z',verified_at='2027-11-04T17:00:00Z'; update lesson_quiz_attempts set submitted_at='2027-11-06T17:00:00Z'",
+      "update paid_iq_staging.enrollments set access_started_at='2027-11-04T17:00:00Z',verified_at='2027-11-04T17:00:00Z',paid_until='2027-12-04T17:00:00Z'; update lesson_quiz_attempts set submitted_at='2027-11-06T17:00:00Z'",
     );
     for (const n of [3, 4]) {
       for (const [clock, expected] of [
@@ -316,9 +316,19 @@ it("checks the same paid boundary on list, media, quiz, video, resubmission and 
       }
     }
     await db.exec(
-      "update paid_iq_staging.enrollments set access_started_at=now()-interval '9 days', verified_at=now()-interval '9 days'; update lesson_quiz_attempts set submitted_at=now()-interval '8 days'",
+      "update paid_iq_staging.enrollments set access_started_at=now()-interval '9 days', verified_at=now()-interval '9 days',paid_until=now()+interval '21 days'; update lesson_quiz_attempts set submitted_at=now()-interval '8 days'",
     );
     const pending = await begin(3);
+    await db.exec("update paid_iq_staging.enrollments set paid_until=now()");
+    expect(await count()).toBe(0);
+    expect(await media(1)).toBe(false);
+    expect(await calendar()).toBeNull();
+    await expect(answer(pending.id, 5)).rejects.toThrow(/unavailable/);
+    await db.exec(
+      "update paid_iq_staging.enrollments set verified_at=now(),paid_until=now()+interval '30 days'",
+    );
+    expect(await count()).toBe(4);
+    expect((await calendar())?.week).toBe(2);
     await db.query("select set_config('test.selected',$1,false)", [sibling]);
     expect(await count()).toBe(0);
     expect(await count(sibling)).toBe(2);

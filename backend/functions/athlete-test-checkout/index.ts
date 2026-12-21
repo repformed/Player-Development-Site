@@ -1,4 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { checkoutAction, matchesSession, type Pending } from "./pending.ts";
 import Stripe from "npm:stripe@17";
 import {
   configured,
@@ -91,24 +92,72 @@ Deno.serve(async (req) => {
       limit: 100,
     });
     if (!regs.data.some(texasSandbox)) return unavailable();
-    const session = await stripe.checkout.sessions.create(
-      sessionParams(choice, user.id),
-      {
-        idempotencyKey: [
-          "rf-tax-test-v1",
-          user.id,
-          profile,
-          choice.plan,
-          choice.interval,
-          Math.floor(Date.now() / 3600000),
-        ].join("-"),
-      },
-    );
+    // The unique athlete row survives concurrent clicks, plan changes,
+    // dropped responses and the hour boundary. No completed session is
+    // cleared by this route. Fulfillment requires separate verification.
+    const table = "fictional_pending_checkout";
+    const pending = () =>
+      reply(409, {
+        error:
+          "This athlete already has a checkout in progress. Return to the original plan or contact support.",
+      });
+    const reserved = await db.from(table).insert({
+      parent_id: user.id,
+      profile_id: profile,
+      plan: choice.plan,
+      cadence: choice.interval,
+    });
+    if (reserved.error && reserved.error.code !== "23505") return unavailable();
+    const { data: row } = await db.from(table).select("*").eq(
+      "profile_id",
+      profile,
+    )
+      .eq("parent_id", user.id).maybeSingle<Pending>().throwOnError();
+    if (!row) return unavailable();
+    const action = checkoutAction(row, choice, user.id, Date.now());
+    if (action.kind === "hold") return pending();
+    const params = sessionParams(choice, user.id);
+    const metadata = { ...params.metadata, intent: row.intent_id };
+    const session = action.kind === "lookup"
+      ? await stripe.checkout.sessions.retrieve(action.id)
+      : await stripe.checkout.sessions.create({
+        ...params,
+        metadata,
+        subscription_data: { metadata },
+      }, { idempotencyKey: action.key });
+    if (!matchesSession(row, session)) return unavailable();
+    if (session.status === "expired") {
+      if (row.session_id === session.id) {
+        await db.from(table).delete().eq("intent_id", row.intent_id)
+          .eq("session_id", session.id).throwOnError();
+        return reply(409, { error: "Checkout expired. Choose a plan again." });
+      }
+      return unavailable();
+    }
     if (
-      session.livemode !== false || !session.automatic_tax.enabled ||
+      !action.same || session.status !== "open" ||
+      session.payment_status !== "unpaid"
+    ) return pending();
+    if (
       !session.url ||
       new URL(session.url).origin !== "https://checkout.stripe.com"
     ) return unavailable();
+    if (action.kind === "create") {
+      const saved = await db.from(table).update({ session_id: session.id }).eq(
+        "intent_id",
+        row.intent_id,
+      )
+        .is("session_id", null).select("session_id").maybeSingle()
+        .throwOnError();
+      if (!saved.data) {
+        const retry = await db.from(table).select("session_id").eq(
+          "intent_id",
+          row.intent_id,
+        )
+          .maybeSingle().throwOnError();
+        if (retry.data?.session_id !== session.id) return unavailable();
+      }
+    }
     return reply(200, { url: session.url });
   } catch {
     return unavailable();

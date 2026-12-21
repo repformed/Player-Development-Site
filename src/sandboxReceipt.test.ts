@@ -4,6 +4,7 @@ import { expect, it } from "vitest";
 import {
   eligibleReceipt,
   type SandboxBinding,
+  type PaidWindow,
 } from "../backend/functions/athlete-test-checkout/receipt";
 import snapshot from "./sandboxReceipt.fixture.json";
 
@@ -24,6 +25,9 @@ const end = snapshot.items.data[0].current_period_end;
 it("rejects stale, mismatched and incomplete sandbox evidence", () => {
   const verify = (r: unknown) => eligibleReceipt(binding, r, now);
   expect(verify(snapshot)).toEqual({
+    binding,
+    accessStartedAt: now,
+    periodStart: now,
     tier: "foundation",
     profile: binding.profile,
     invoice: "in_fixture",
@@ -79,6 +83,69 @@ it("rejects stale, mismatched and incomplete sandbox evidence", () => {
   expect(verify({ url: "#profiles", payment_status: "paid" })).toBeNull();
   expect(eligibleReceipt(binding, snapshot, end)).toBeNull();
   expect(eligibleReceipt(binding, snapshot, now - 1)).toBeNull();
+});
+
+function renewal(start: number) {
+  const copy = structuredClone(snapshot);
+  const next = start + 28 * 86400;
+  const sub = copy.items.data[0],
+    bill = copy.latest_invoice;
+  sub.current_period_start = start;
+  sub.current_period_end = next;
+  bill.billing_reason = "subscription_cycle";
+  bill.status_transitions.paid_at = start + 60;
+  bill.id = "in_second";
+  bill.lines.data[0].invoice = bill.id;
+  bill.lines.data[0].period = { start, end: next };
+  return copy;
+}
+
+it("requires continuous paid periods and independent bindings for synthetic renewals", () => {
+  const first = eligibleReceipt(binding, snapshot, now)!;
+  expect(first).toBeTruthy();
+  const second = renewal(end);
+  const at = end + 60;
+  expect(eligibleReceipt(binding, second, at)).toBeNull();
+  expect(eligibleReceipt(binding, second, at - 1, first)).toBeNull();
+  const next = eligibleReceipt(binding, second, at, first)!;
+  expect(next).toMatchObject({
+    invoice: "in_second",
+    accessStartedAt: now,
+    paidAt: at,
+    expiresAt: end + 28 * 86400,
+  });
+  expect(eligibleReceipt(binding, second, at + 1, next)).toEqual(next);
+  expect(eligibleReceipt(binding, second, next.expiresAt, next)).toBeNull();
+  expect(eligibleReceipt(binding, snapshot, now, next)).toBeNull();
+  for (const gap of [-1, 1, 60 * 86400])
+    expect(
+      eligibleReceipt(binding, renewal(end + gap), at + gap, first),
+    ).toBeNull();
+  for (const diff of [
+    { profile: "sibling" },
+    { parent: "other" },
+    { subscription: "old" },
+    { product: "other" },
+    { price: "other" },
+  ]) {
+    expect(
+      eligibleReceipt(binding, second, at, {
+        ...first,
+        binding: { ...binding, ...diff },
+      }),
+    ).toBeNull();
+  }
+  const ending = { ...snapshot, cancel_at_period_end: true, cancel_at: end };
+  expect(eligibleReceipt(binding, ending, end - 1, first)).toEqual(first);
+  expect(eligibleReceipt(binding, ending, end, first)).toBeNull();
+  const shortened = eligibleReceipt(
+    binding,
+    { ...snapshot, cancel_at: now + 30 },
+    now,
+    first,
+  )!;
+  expect(shortened.expiresAt).toBe(now + 30);
+  expect(eligibleReceipt(binding, snapshot, now + 1, shortened)).toBeNull();
 });
 
 it("replays the sandbox invoice through the disposable paid IQ gate without granting a sibling", async () => {
@@ -149,9 +216,32 @@ it("replays the sandbox invoice through the disposable paid IQ gate without gran
       ]);
     }
     // A disposable test adapter only. The staging server has no grant writer.
+    let previous: PaidWindow | null = null;
+    let terminal = false;
     const replay = async (receipt: unknown, at: number) => {
-      const evidence = eligibleReceipt(binding, receipt, at);
+      if (terminal) return;
+      const evidence = eligibleReceipt(binding, receipt, at, previous);
       if (!evidence) {
+        // Ignore a delayed or incomplete read. It cannot revoke, extend or
+        // revive a paid period. Only an explicit end for this binding can.
+        const ended = receipt as
+          (Partial<typeof snapshot> & { ended_at?: number }) | null;
+        if (
+          !previous ||
+          ended?.object !== "subscription" ||
+          ended.status !== "canceled" ||
+          ended.livemode !== false ||
+          ended.id !== binding.subscription ||
+          ended.customer !== binding.customer ||
+          ended.metadata?.profile !== binding.profile ||
+          ended.metadata?.parent !== binding.parent ||
+          ended.latest_invoice?.id !== previous.invoice ||
+          !Number.isSafeInteger(ended.ended_at) ||
+          ended.ended_at! < previous.paidAt ||
+          ended.ended_at! > at
+        )
+          return;
+        terminal = true;
         await db.query(
           "update paid_iq_staging.enrollments set state='ended' where profile_id=$1",
           [athlete],
@@ -163,20 +253,70 @@ it("replays the sandbox invoice through the disposable paid IQ gate without gran
         ["sibling", sibling],
       ]).get(evidence.profile);
       if (!mapped) throw Error("Unknown fixture");
+      // Translate the recorded sandbox timestamps to the disposable database clock.
       await db.query(
-        "insert into paid_iq_staging.enrollments values($1,$2,'active',now(),now()) on conflict(profile_id) do nothing",
-        [mapped, evidence.tier],
+        `insert into paid_iq_staging.enrollments values($1,$2,'active',
+         now()+make_interval(secs=>$3),now()+make_interval(secs=>$4),now()+make_interval(secs=>$5))
+         on conflict(profile_id) do update set verified_at=excluded.verified_at, paid_until=excluded.paid_until
+         where paid_iq_staging.enrollments.state='active' and paid_iq_staging.enrollments.tier=excluded.tier`,
+        [
+          mapped,
+          evidence.tier,
+          evidence.accessStartedAt - now,
+          evidence.paidAt - now,
+          evidence.expiresAt - now,
+        ],
       );
+      previous = evidence;
     };
     expect(await count(athlete)).toBe(0);
+    // Use a stable transaction clock for duplicate receipt timestamps.
+    await db.exec("begin");
     await replay(snapshot, now);
-    await replay(snapshot, now + 1);
+    await replay(snapshot, now);
     expect(await count(athlete)).toBe(2);
     expect(await count(sibling)).toBe(0);
-    await replay({ ...snapshot, status: "canceled" }, now + 2);
+    const openAt = async (at: number) =>
+      (
+        await db.query<{ allowed: boolean }>(
+          "select paid_iq_staging.lesson_open($1,$2,now()+make_interval(secs=>$3)) as allowed",
+          [athlete, id(11), at - now],
+        )
+      ).rows[0].allowed;
+    expect(await openAt(end - 1)).toBe(true);
+    expect(await openAt(end)).toBe(false);
+    const second = renewal(end);
+    await replay(second, end + 60);
+    expect(await openAt(end + 60)).toBe(true);
+    expect(await openAt(end + 28 * 86400)).toBe(false);
+    expect(
+      (
+        await db.query(
+          "select profile_id from paid_iq_staging.enrollments where access_started_at=now() and verified_at>access_started_at",
+        )
+      ).rows,
+    ).toEqual([{ profile_id: athlete }]);
+    await replay(snapshot, end + 61);
+    await replay(null, end + 62);
+    await replay(
+      { ...snapshot, status: "canceled", ended_at: now + 1 },
+      end + 63,
+    );
+    await replay(
+      { ...second, status: "canceled", ended_at: end + 61, id: "another" },
+      end + 64,
+    );
+    expect(await openAt(end + 65)).toBe(true);
+    await replay(
+      { ...second, status: "canceled", ended_at: end + 66 },
+      end + 66,
+    );
+    expect(await openAt(end + 67)).toBe(false);
     expect(await count(athlete)).toBe(0);
     expect(await count(sibling)).toBe(0);
-    await replay(snapshot, now + 3);
+    await replay(second, end + 68);
+    expect(await openAt(end + 69)).toBe(false);
+    await db.exec("commit");
     expect(await count(athlete)).toBe(0);
   } finally {
     await db.close();
