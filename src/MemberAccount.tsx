@@ -37,11 +37,7 @@ import "./accountLifecycle.css";
 import { ContentInbox } from "./DeliveryWorkspace";
 import { PersonalSettings } from "./PersonalSettings";
 
-async function athleteCredential(password: string) {
-  const bytes = new TextEncoder().encode("repformed-athlete-v1:" + password);
-  const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
-  return "Rf1!" + Array.from(digest, byte => byte.toString(16).padStart(2, "0")).join("");
-}
+import { memberLogin } from "../backend/functions/_shared/athleteLogin";
 
 function authMode(
   signupEnabled: boolean,
@@ -417,12 +413,9 @@ function ConnectedAccount({
           "If an account exists for that email, a reset link has been requested. Open the link in this browser. Check spam, then request a fresh link if needed.",
         );
       } else {
-        const result = await client.auth.signInWithPassword({
-          email: email.includes("@")
-            ? email.trim()
-            : `${email.trim().toLowerCase()}@athletes.repformed.invalid`,
-          password: email.includes("@") ? password : await athleteCredential(password),
-        });
+        const result = await client.auth.signInWithPassword(
+          await memberLogin(email, password),
+        );
         if (result.error)
           throw new Error(
             "Sign-in failed. Check your email, verification and password, then try again.",
@@ -1106,7 +1099,7 @@ function ConnectedAccount({
                               {
                                 body: {
                                   profile: player.id,
-                                  username: fields.get("username"),
+                                  username: String(fields.get("username") ?? "").trim(),
                                   password: fields.get("password"),
                                 },
                               },
@@ -1129,18 +1122,18 @@ function ConnectedAccount({
                           <input
                             name="username"
                             required
-                            pattern="[A-Za-z0-9][A-Za-z0-9_.\\-]{2,29}"
+                            pattern="[A-Za-z0-9][A-Za-z0-9_.\-]{2,29}"
                             autoComplete="off"
                           />
                         </label>
                         <label>
-                          New password (6–72 characters)
+                          New password (12–72 characters)
                           <PasswordField
                             name="password"
                             
                             required
-                            minLength={6}
-                            title="Use any mix of letters, numbers, spaces, or symbols."
+                            minLength={12}
+                            title="Use 12 to 72 characters."
                             maxLength={72}
                             autoComplete="new-password"
                           />
