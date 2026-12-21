@@ -802,10 +802,12 @@ export default function App() {
                 </div>
               </nav>
             </div>
-            <div className="footer-follow">
-              <span>Follow Repformed</span>
-              <SocialLinks compact />
-            </div>
+            {page !== "contact" && (
+              <div className="footer-follow">
+                <span>Follow Repformed</span>
+                <SocialLinks compact />
+              </div>
+            )}
             <div className="footer-bottom">
               <span>© {new Date().getFullYear()} Repformed</span>
               <nav

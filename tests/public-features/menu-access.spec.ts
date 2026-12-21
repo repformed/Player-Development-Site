@@ -123,18 +123,23 @@ test("A visitor can reconstruct the address even when the email link is unavaila
     await context.close();
   }
 });
-test("The two social link groups on Contact have distinct names", async ({
+test("Contact keeps one social navigation group and restores the footer on return home", async ({
   page,
   context,
 }) => {
   await disableBackend(context);
   await page.goto("./#contact");
-  const groups = page.getByRole("navigation", {
-    name: /Official social accounts/,
-  });
-  await expect(groups).toHaveCount(2);
-  const names = await groups.evaluateAll((nodes) =>
-    nodes.map((n) => n.getAttribute("aria-label")),
-  );
-  expect(new Set(names).size).toBe(2);
+  const social = { name: "Official social accounts", exact: true };
+  const footer = page.locator("footer");
+  const main = page.getByRole("main");
+  await expect(
+    main.getByRole("navigation", social).getByRole("link"),
+  ).toHaveCount(5);
+  await expect(footer.locator(".footer-follow")).toHaveCount(0);
+  await expect(page.getByRole("navigation", social)).toHaveCount(1);
+  await footer.getByRole("link", { name: "Home", exact: true }).click();
+  await expect(
+    footer.getByRole("navigation", social).getByRole("link"),
+  ).toHaveCount(5);
+  await expect(page.getByRole("navigation", social)).toHaveCount(1);
 });
