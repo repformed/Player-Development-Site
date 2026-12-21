@@ -75,15 +75,11 @@ export function Membership({
         aria-label="Current availability"
       >
         <strong>Memberships are coming soon.</strong>
-        <p>Try the <a href="#demo-lesson">free lesson and quiz</a> now. Prices are in US dollars per athlete. Expressing interest is free.
-          It does not enroll you or take payment.</p>
-        <p><a href="/service-policies/">Read the planned cancellation, refund, review and retention policies</a>.</p>
-        <button className="text-button" onClick={focusInterest}>
-          Share your interest <ArrowRight size={17} />
-        </button>
+        <p>Try the <a href="#demo-lesson">free lesson and quiz</a> now. Prices are in US dollars per athlete.
+          Both monthly and annual prices exclude applicable sales tax.</p>
       </section>
       <nav className="plan-shortcuts" aria-label="Jump to a proposed package">
-        <p>Compare monthly prices per athlete</p>
+        <p>Compare plans before tax</p>
         {PACKAGE_PROPOSALS.map((plan) => (
           <button key={plan.id} type="button" onClick={() => {
             const title = document.getElementById("package-" + plan.id);
@@ -91,11 +87,21 @@ export function Membership({
             title?.closest("article")?.scrollIntoView({ block: "start", behavior: "instant" });
           }}>
             <span>{plan.name}</span>
-            <strong>${plan.monthly}</strong>
+            <span className="plan-rates"><strong>${plan.monthly}</strong> / month
+              <span>${plan.annual} / year</span>
+            </span>
             <ArrowRight size={16} aria-hidden="true" />
           </button>
         ))}
       </nav>
+      <div className="plan-terms">
+        <p>Each level includes the one before it. Savings compare one annual payment with 12 monthly payments before tax.</p>
+        <p>Sharing interest is free. It does not enroll you or take payment.</p>
+        <p><a href="/service-policies/">Read the planned cancellation, refund, review and retention policies</a>.</p>
+        <button className="text-button" onClick={focusInterest}>
+          Share your interest <ArrowRight size={17} />
+        </button>
+      </div>
       <section
         className="proposed-package-grid"
         aria-label="Compare proposed packages"
@@ -114,6 +120,7 @@ export function Membership({
               </div>
               <p className="proposal-annual">
                 ${p.annual} / year · save ${p.annualSavings}
+                <br />Plus applicable sales tax
               </p>
             </div>
             <p className="proposal-audience">{p.audience}</p>

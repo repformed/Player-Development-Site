@@ -306,6 +306,7 @@
 .sample-week .button { width: 100%; }
 
 /* Reverse tabbing must keep the entire control below the sticky header. */
+html:has(.website-layout:not(.is-private) :focus-visible:not([tabindex="-1"])),
 html:has(.position-examples[open], .learning-example fieldset) {
   scroll-padding-top: calc(96px + env(safe-area-inset-top, 0px));
 }
@@ -326,4 +327,88 @@ html:has(.position-examples[open], .learning-example fieldset) {
   .experience .customer-demo .family-view-tabs > button {
     flex: 1 1 100%;
   }
+}
+
+.experience .customer-demo .sample-practice-link {
+  margin-block: 0.75rem 1.25rem;
+}
+.experience .customer-demo .sample-practice-link p {
+  margin: 0.5rem 0;
+  font-size: 0.9375rem;
+  line-height: 1.45;
+}
+.experience .customer-demo .sample-practice-link .button {
+  min-height: 44px;
+  white-space: normal;
+  text-align: center;
+}
+.experience .customer-demo .family-plan h3 {
+  scroll-margin-block-start: 108px;
+}
+.experience .customer-demo .family-plan h3:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+.experience .customer-demo .demo-walkthrough {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.25rem;
+  margin-block: 1rem;
+}
+.experience .customer-demo .demo-walkthrough li {
+  background: none;
+  border: none;
+  padding: 0;
+  gap: 0.5rem;
+  font-size: 0.9375rem;
+}
+.experience .customer-demo .member-heading > .tag,
+.experience .customer-demo .family-athlete-choice .tag {
+  font-size: 0.875rem;
+}
+@media (max-width: 480px) {
+  .experience .customer-demo .learning-example .route-key {
+    grid-template-columns: 1fr;
+    gap: 0.5rem;
+  }
+  .experience .customer-demo .learning-example .route-key svg {
+    width: min(100%, 178px);
+    margin-inline: auto;
+  }
+  .experience .customer-demo .demo-walkthrough {
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+}
+.experience:has(.customer-demo) .demo-strip,
+.experience:has(.customer-demo) .demo-strip > span:not(.live-dot):not(.strip-divider) {
+  font-size: 0.875rem;
+  letter-spacing: 0;
+  line-height: 1.35;
+}
+.experience:has(.customer-demo) .demo-strip {
+  flex-wrap: wrap;
+  height: auto;
+  min-height: 32px;
+  gap: 0 6px;
+  padding: 5px 8px;
+}
+@media (max-width: 490px) {
+  .experience:has(.customer-demo) .demo-strip .strip-divider { display: none; }
+  .experience:has(.customer-demo) .demo-strip > span:last-child {
+    flex-basis: 100%;
+    text-align: center;
+  }
+}
+.customer-demo .demo-drill-list {
+  margin: 0.75rem 0;
+  padding-left: 1.4rem;
+  line-height: 1.4;
+  font-size: 0.9375rem;
+}
+.customer-demo .demo-drill-list li + li { margin-top: 0.4rem; }
+
+/* The open position list includes its own question button. */
+.learning-example .position-examples[open] + .button {
+  display: none;
 }

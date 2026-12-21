@@ -102,8 +102,13 @@ export function LearningExample({ onPractice }: { onPractice: () => void }) {
   const title = useRef<HTMLHeadingElement>(null);
   const feedback = useRef<HTMLParagraphElement>(null);
   const pointerCheck = useRef(false);
+  const wasChecked = useRef(false);
   useLayoutEffect(() => {
-    if (!checked || step !== "question") return;
+    // Returning from the week keeps the prior answer. Only a fresh check
+    // should move the viewport away from the focused question heading.
+    const newResult = checked && !wasChecked.current;
+    wasChecked.current = checked;
+    if (!newResult || step !== "question") return;
     const reveal = () => feedback.current?.scrollIntoView({ block: "center", behavior: "instant" });
     if (!pointerCheck.current) {
       reveal();
