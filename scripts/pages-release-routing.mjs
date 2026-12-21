@@ -21,7 +21,7 @@ import {
   sameSourceAuthorization,
 } from "./pages-public-evidence.mjs";
 export const operationalBootstrapBase =
-  "54c390a5f828b40baf9344979bddcfc0b1d79360";
+  "9dc7ee95ff287a1d2e6522cb6ba45158deeaca9e";
 const git = (source, args) =>
   execFileSync("git", args, { cwd: source, encoding: "utf8" }).trimEnd();
 const read = (source, ref, path) =>
@@ -164,8 +164,29 @@ export function validateTimingRelease(delta, parents) {
     "Protected timing files require the complete reviewed #71 merge",
   );
 }
+// The shared entry points stay protected. Only the two specific transitions
+// below can accompany the complete, independently reviewed #79 merge.
+const menuProtected = new Map([
+  ["index.html", ["c108cfa8cdde65e63a23415340eba2b20cd07978", "b1cf962273c83d822e276378b5aaff3b47aaa317"]],
+  ["src/App.tsx", ["54f71cad2e8aee6ead3660b832fdda2c5c2707d2", "e3d7d3ff0af8b4a453886a3c0b58fb73ca7fb685"]],
+]);
+const menuRelease = new Map([
+  ...menuProtected,
+  ["src/SocialLinks.tsx", ["251809e5991caab0a12b9e4a669a9ecda9600fdb", "43c083b9b226a4a9658cf64166c447ec348e6e1e"]],
+  ["tests/public-features/menu-access.spec.ts", [null, "ce836602e77e0cf77064112139c630dabf219d87"]],
+]);
+export function validateMenuRelease(delta, parents) {
+  if (!delta.some((change) => matches(change, menuProtected))) return;
+  must(
+    parents.length === 2 &&
+      delta.length === menuRelease.size &&
+      new Set(delta.map((change) => change.path)).size === menuRelease.size &&
+      delta.every((change) => matches(change, menuRelease)),
+    "Protected navigation files require the complete reviewed #79 merge",
+  );
+}
 export function publicChange(change) {
-  return publicPath(change.path) || matches(change, guideTransitions) || matches(change, timingProtected);
+  return publicPath(change.path) || matches(change, guideTransitions) || matches(change, timingProtected) || matches(change, menuProtected);
 }
 export function frozenControls(source, control, selected) {
   const changes = changedPaths(source, control, selected);
@@ -226,6 +247,7 @@ export async function routedScope(
   const delta = changedPaths(source, baselineSha, selected);
   must(delta.length > 0, "No main-source change");
   validateTimingRelease(delta, parents);
+  validateMenuRelease(delta, parents);
   let kind;
   const exactControlTree = inherited.every((x) => x.path === workflowPath);
   if (
