@@ -10,7 +10,7 @@ The integrated test checks both households, revoked athlete links, closing accou
 
 The test matches the IDs from 17 submission requests to 15 distinct saved attempts, with four, four, four and three attempts per athlete. It also expects one video completion from two requests. The only grade inserted outside the app is a perfect score from before the enrollment, which must stay out of the report.
 
-The proposed grade query is internal and has no app grants. The bridge supplies stable resource IDs and lesson numbers to distinguish repeated titles. Existing hosted grade calls lack these fields. Use the existing account and visibility checks when reviewing the proposed integration. No query here should replace the invited or complimentary program by default.
+The proposed grade query is internal and has no app grants. The bridge supplies stable resource IDs and lesson numbers to distinguish repeated titles. The older response lacks these fields. The isolated fictional project supplies both for its two known lessons. Use the existing account and visibility checks when reviewing the proposed integration. No query here should replace the invited or complimentary program by default.
 
 If the checklist request fails, a parent can retry without seeing a false completion. If only one lesson of a new numbered pair arrives, the athlete can retry the read without submitting the quiz again.
 
@@ -25,3 +25,5 @@ A separate local test runs the repository’s invitation, acceptance, removal an
 The fictional staging write functions in backend/review/fictional-athlete-writes.sql require the linked athlete and preserve the existing visibility, recording and assignment checks. They are specific to the four-profile test project. The local integration imports only the procedure definitions and their grants into the temporary database. It runs writes as authenticated and tests that parents, the owner, a different athlete and a revoked link cannot write. The fixture deliberately lets the parent pass the family visibility check so that the role check is exercised separately.
 
 The short browser regression checks the eight scores and their pass or retry labels before scrolling. The weekly timing test includes the spring transition and both occurrences of 1:30 a.m. on the fall transition Sunday in Central time.
+
+The fictional project uses backend/review/fictional-grade-identity.sql for its two known lessons only. It pins the original slots to their existing IDs inside one transaction and keeps the viewer filters and function grants from the original report. A changed definition, caller list, dependent database object or different sample population stops the operation. The change does not map other curricula or enable subscriptions. The local identity regression changes both lesson names to the same title inside a disposable database and compares the four pairs of scores and lesson IDs before and after the rename. The staging data is left intact.
