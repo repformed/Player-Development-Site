@@ -33,10 +33,22 @@ type Calendar = {
 // of showing an old grade, restoring withdrawn access or unlocking a week.
 function consistentCalendar(next: Calendar, athlete: string, prior?: Calendar) {
   if (!Array.isArray(next.lessons)) return false;
-  // The legacy invitation calendar has no enrollment fields and rounds its
-  // attempt history. It must not replace an already identified paid response.
-  if (next.profile_id === undefined && next.access_started_at === undefined)
-    return !prior?.profile_id;
+  const valid = (score: number) => Number.isFinite(score) && score >= 0 && score <= 100;
+  // Invitation calendars round attempt history. Compare exact best grades
+  // by lesson ID within this athlete's mounted calendar, never rounded attempts.
+  if (next.profile_id === undefined && next.access_started_at === undefined) {
+    if (prior?.profile_id) return false;
+    const byLesson = new Map<string, number | null>();
+    for (const row of next.lessons) {
+      if (!row?.id || byLesson.has(row.id) ||
+          (row.best !== null && !valid(row.best))) return false;
+      byLesson.set(row.id, row.best);
+    }
+    return !prior || prior.lessons.every(row => {
+      const best = byLesson.get(row.id);
+      return row.best === null || (best != null && best >= row.best);
+    });
+  }
   if (
     next.profile_id !== athlete ||
     !next.access_started_at ||
@@ -52,7 +64,6 @@ function consistentCalendar(next: Calendar, athlete: string, prior?: Calendar) {
   if (previousStart !== undefined && start < previousStart) return false;
   const earlier = start === previousStart ? prior?.lessons : undefined;
   const ids = new Set<string>();
-  const valid = (score: number) => Number.isFinite(score) && score >= 0 && score <= 100;
   return next.lessons.every((row, index) => {
     if (!row?.id || ids.has(row.id) || row.n !== index + 1) return false;
     ids.add(row.id);

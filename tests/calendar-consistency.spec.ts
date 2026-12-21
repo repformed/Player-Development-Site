@@ -104,3 +104,87 @@ for (const problem of [
     },
   );
 }
+
+for (const problem of [
+  "stale best",
+  "missing result",
+  "cleared best",
+  "duplicate lesson",
+]) {
+  test(
+    "Invitation calendar protects a retake on focus after " + problem,
+    async ({ context, page, baseURL }) => {
+      const origin = new URL(baseURL!);
+      if (origin.hostname !== "127.0.0.1")
+        throw Error("Local fictional data only");
+      await context.route("**/*", (route) =>
+        new URL(route.request().url()).origin === origin.origin
+          ? route.continue()
+          : route.abort(),
+      );
+      await fixture(context, state(), "parent", undefined, false, true);
+      let mode = "first";
+      const ids = new Set<string>();
+      await context.route("**/rest/v1/rpc/parent_iq_calendar", (r) => {
+        ids.add(r.request().postDataJSON().athlete);
+        const bad = mode === "broken";
+        const lower = mode === "first" || (bad && problem === "stale best");
+        const lesson = {
+          id: uid(89),
+          title: "Read the field",
+          n: 1,
+          watched: true,
+          best: bad && problem === "cleared best" ? null : lower ? 40 : 100,
+          attempts: (lower ? [40] : [100, 40]).map((grade) => ({
+            date: "2026-12-16T10:00:00Z",
+            grade,
+          })),
+        };
+        const partner = {
+          id: uid(90),
+          n: 2,
+          title: "Form",
+          watched: true,
+          best: 79.6,
+          attempts: [{ date: "2026-12-15T10:00:00Z", grade: 80 }],
+        };
+        const lessons =
+          bad && problem === "missing result"
+            ? [partner]
+            : bad && problem === "duplicate lesson"
+              ? [lesson, lesson]
+              : [lesson, partner];
+        return r.fulfill({ json: { monday: "2026-12-14", week: 1, lessons } });
+      });
+      let documents = 0;
+      page.on("framenavigated", (f) => {
+        if (f === page.mainFrame()) documents++;
+      });
+      const refresh = () =>
+        page.evaluate(() => window.dispatchEvent(new Event("focus")));
+      const scores = page.locator("article.rf-lesson");
+      await page.goto("./?source=app#workspace");
+      await expect(scores.first()).toContainText("Best grade 40%");
+      mode = "retake";
+      await refresh();
+      await expect(scores.first()).toContainText("Best grade 100%");
+      await expect(scores.last()).toContainText(
+        "Best grade 79.6% · Retry needed",
+      );
+      mode = "broken";
+      await refresh();
+      const retry = page.getByRole("button", {
+        name: "Retry progress",
+        exact: true,
+      });
+      await expect(retry).toBeVisible({ timeout: 4000 });
+      await expect(scores).toHaveCount(0);
+      mode = "recovered";
+      await retry.press("Enter");
+      await expect(scores.first()).toContainText("Best grade 100%");
+      await expect(retry).toHaveCount(0);
+      expect([...ids]).toEqual([profileId]);
+      expect(documents).toBe(1);
+    },
+  );
+}
