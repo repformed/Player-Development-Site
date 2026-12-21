@@ -103,6 +103,7 @@
   border-inline-start: 3px solid #e0bb6b;
   padding: 0.75rem 1rem;
   margin-block: 1rem;
+  scroll-margin-block-end: 16px;
   background: #303026;
   color: #fff9ed;
 }
@@ -162,4 +163,34 @@
   .experience .customer-demo .member-heading {
     margin-bottom: 1rem;
   }
+}
+
+.position-examples {
+  overflow-wrap: anywhere;
+  margin-top: 1.25rem;
+  border-top: 1px solid #666254;
+}
+.position-examples summary {
+  color: #f6d58a;
+  cursor: pointer;
+  padding-block: 1rem;
+  font-weight: 650;
+  scroll-margin-block: 116px 16px;
+}
+.position-examples summary:focus-visible {
+  outline: 2px solid #f6d58a;
+  outline-offset: 4px;
+}
+.position-examples dl {
+  display: grid;
+  gap: 1rem 1.5rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+}
+.position-examples dt {
+  color: #fff9ed;
+  font-weight: 700;
+}
+.position-examples dd {
+  margin: 0.25rem 0 0;
+  line-height: 1.5;
 }
