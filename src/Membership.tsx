@@ -189,8 +189,10 @@ export function Membership({
           <section aria-labelledby="planned-delivery">
             <h3 id="planned-delivery">A planned weekly rhythm</h3>
             <p>
-              The planned packages would deliver the upcoming week’s content on
-              Sundays. This is not an active public delivery schedule.
+              Both Football IQ lessons are planned to open together on Mondays at
+              12:00 a.m. Central Time. The next pair opens after both quizzes
+              reach 80% and the next Monday arrives. A lower retake keeps your
+              best score. This is not an active public delivery schedule.
               Foundation includes football-IQ lessons and quizzes, not drills.
             </p>
             <p>
