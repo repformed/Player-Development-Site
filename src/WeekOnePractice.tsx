@@ -1,4 +1,5 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { PracticePreview } from "./practicePreview";
+import { useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 export interface WeekOneItem {
@@ -30,6 +31,7 @@ function WeekOnePracticeForScope({
   recordingOnly = false,
   onSaved,
 }: WeekOnePracticeProps) {
+  const previewOnly = useContext(PracticePreview);
   const [items, setItems] = useState<WeekOneItem[]>([]);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -50,6 +52,7 @@ function WeekOnePracticeForScope({
     };
   }, [client, athlete]);
   async function finish(row: WeekOneItem, file?: File) {
+    if (previewOnly) return;
     setBusy(true);
     setError("");
     try {
@@ -92,11 +95,13 @@ function WeekOnePracticeForScope({
     (i) => (i.kind === "Sample recording") === recordingOnly,
   );
   if (!rows.length) return null;
+  if (previewOnly && recordingOnly) return <p>Recordings are unavailable in practice preview.</p>;
   return (
     <section
       className="iq-lessons"
       aria-label={recordingOnly ? "Practice upload" : "Week 1 practice"}
     >
+      {previewOnly && <p>Preview only. You can watch these drills, but completion is not saved.</p>}
       {["Movement workout", "Position drill", "Sample recording"].map(
         (kind) => {
           const group = rows.filter((row) => row.kind === kind);
@@ -152,7 +157,7 @@ function WeekOnePracticeForScope({
                       preload="metadata"
                       aria-label={row.title}
                     />
-                    {!row.finished_at && (
+                    {!previewOnly && !row.finished_at && (
                       <button
                         className="button"
                         disabled={busy}

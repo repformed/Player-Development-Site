@@ -37,6 +37,7 @@ export function StaffServiceDashboard({
   role,
   actor,
   enabled,
+  summaryOnly = false,
   monitoring = false,
   operationalEmails = false,
   preview = false,
@@ -46,6 +47,7 @@ export function StaffServiceDashboard({
   role: "owner" | "manager" | "coach";
   actor: string;
   enabled: boolean;
+  summaryOnly?: boolean;
   monitoring?: boolean;
   operationalEmails?: boolean;
   preview?: boolean;
@@ -84,7 +86,8 @@ export function StaffServiceDashboard({
       .roster()
       .then((v) => {
         if (active) {
-          setData(v);
+          // An account without a profile is not another athlete.
+          setData(summaryOnly ? { ...v, rows: v.rows.filter((r) => r.athlete_id) } : v);
           setError("");
           setRefreshing(false);
         }
@@ -99,12 +102,19 @@ export function StaffServiceDashboard({
     return () => {
       active = false;
     };
-  }, [api, enabled, attempt, actor, role]);
+  }, [api, enabled, attempt, actor, role, summaryOnly]);
   useEffect(() => {
     if (!enabled || !target) return;
     let active = true;
-    void api
-      .athlete(target)
+    const read = summaryOnly
+      ? api.roster().then((roster) => {
+          const allowed = roster.rows.filter((row) => row.athlete_id === target);
+          if (allowed.length !== 1)
+            throw new Error("This athlete is unavailable in your current roster.");
+          return allowed[0];
+        })
+      : api.athlete(target);
+    void read
       .then((v) => {
         if (active) {
           setCurrent(v);
@@ -121,7 +131,7 @@ export function StaffServiceDashboard({
     return () => {
       active = false;
     };
-  }, [api, target, attempt, actor, role, enabled]);
+  }, [api, target, attempt, actor, role, enabled, summaryOnly]);
   useEffect(() => {
     function back() {
       setAssigning(false);
@@ -470,7 +480,7 @@ export function StaffServiceDashboard({
               <tbody>
                 {visibleRows.map((r, n) => {
                   const state = serviceState(r),
-                    action = serviceAction(r, role);
+                    action = summaryOnly ? "View summary" : serviceAction(r, role);
                   return (
                     <tr key={r.athlete_id || `${r.client_id}:${n}`}>
                       <td className="staff-athlete-cell">
@@ -614,11 +624,20 @@ export function StaffServiceDashboard({
           }}
         >
           <div className="staff-detail">
+            {summaryOnly && <p>Read-only roster summary</p>}
             {detailError && <p role="alert">{detailError}</p>}
             {!current && !detailError && (
               <p role="status">Loading authorized athlete details…</p>
             )}
-            {current && (
+            {current && summaryOnly && (
+              <section aria-label="Athlete summary">
+                <p>{current.age_group} · {current.position}</p>
+                <p>{current.client_label}</p>
+                <p>{current.workout_title || "No workout assigned"}</p>
+                <p>{current.coach_label || "No service coach assigned"}</p>
+              </section>
+            )}
+            {current && !summaryOnly && (
               <>
                 <div className="staff-detail-meta">
                   <span className={`staff-state ${serviceState(current)}`}>

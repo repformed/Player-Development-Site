@@ -350,6 +350,8 @@ export function previewShared(
     accountLifecycleEnabled: true,
     serviceTrackingEnabled: false,
     staffRosterEnabled: true,
+    rosterSummaryOnly: false,
+    practicePreviewOnly: false,
     staffNotificationEmailsEnabled: false,
     deliveryMonitoringEnabled: false,
     accountNotice: "",

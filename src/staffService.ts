@@ -14,7 +14,7 @@ export const staffAthleteSchema = z.object({
   coach_label: z.string().nullable().optional(),
   coach_version: z.number().optional(),
   workout_id: z.string().uuid().nullable().optional(),
-  workout_title: z.string().optional(),
+  workout_title: z.string().nullable().optional(),
   workout_version: z.number().nullable().optional(),
   assignment_updated_at: z.string().nullable().optional(),
   eligible_access: z.boolean().optional(),

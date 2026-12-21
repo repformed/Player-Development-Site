@@ -1,3 +1,4 @@
+import { PracticePreview } from "./practicePreview";
 import {
   TrainingWorkspace,
   AssignTrainingWorkspace,
@@ -422,6 +423,7 @@ export default function App() {
       : nav;
   const headerHref = (id: string) => id === "free-guides" ? "/learn/" : `#${id}`;
   return (
+    <PracticePreview.Provider value={shared.practicePreviewOnly}>
     <MotionShell>
       <div
         className={`${mobile ? "mobile-layout" : "website-layout"}${privatePage ? " is-private" : ""}`}
@@ -906,6 +908,7 @@ export default function App() {
         </Modal>
       )}
     </MotionShell>
+    </PracticePreview.Provider>
   );
 }
 function Onboarding({

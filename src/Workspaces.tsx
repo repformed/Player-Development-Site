@@ -45,6 +45,7 @@ function StaffDashboard({
         actor={shared.session!.user.id}
         role={role}
         enabled={shared.staffRosterEnabled}
+        summaryOnly={shared.rosterSummaryOnly}
         monitoring={shared.deliveryMonitoringEnabled}
         operationalEmails={shared.staffNotificationEmailsEnabled}
       />

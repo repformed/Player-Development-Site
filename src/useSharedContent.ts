@@ -15,6 +15,8 @@ export function useSharedContent() {
   const [interestEndpoint, setInterestEndpoint] = useState<string | null>(null);
   const [interestLoading, setInterestLoading] = useState(true);
   const [serviceTrackingEnabled, setServiceTrackingEnabled] = useState(false);
+  const [rosterSummaryOnly, setRosterSummaryOnly] = useState(false);
+  const [practicePreviewOnly, setPracticePreviewOnly] = useState(false);
   const [staffRosterEnabled, setStaffRosterEnabled] = useState(false);
   const [staffNotificationEmailsEnabled, setStaffNotificationEmailsEnabled] =
     useState(false);
@@ -77,6 +79,8 @@ export function useSharedContent() {
         setService(connection);
         setAccountLifecycleEnabled(raw.accountLifecycleEnabled === true);
         setServiceTrackingEnabled(raw.serviceTrackingEnabled === true);
+        setRosterSummaryOnly(raw.rosterSummaryOnly === true);
+        setPracticePreviewOnly(raw.practicePreviewOnly === true);
         setStaffRosterEnabled(raw.staffRosterEnabled === true);
         setStaffNotificationEmailsEnabled(
           raw.staffNotificationEmailsEnabled === true,
@@ -252,6 +256,8 @@ export function useSharedContent() {
     accountLifecycleEnabled,
     serviceTrackingEnabled,
     staffRosterEnabled,
+    rosterSummaryOnly,
+    practicePreviewOnly,
     staffNotificationEmailsEnabled,
     deliveryMonitoringEnabled,
     accountNotice,
