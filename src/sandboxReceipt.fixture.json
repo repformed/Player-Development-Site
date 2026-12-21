@@ -1,0 +1,96 @@
+{
+  "object": "subscription",
+  "livemode": false,
+  "status": "active",
+  "pause_collection": null,
+  "cancel_at": null,
+  "metadata": {
+    "fixture": "test_subscription_cycle",
+    "interval": "month",
+    "parent": "fictional-parent-a",
+    "plan": "Foundation",
+    "profile": "fictional-adult-sandbox-1",
+    "source": "repformed_family_sandbox"
+  },
+  "id": "sub_fixture",
+  "customer": "cus_fixture",
+  "automatic_tax": { "enabled": true },
+  "items": {
+    "has_more": false,
+    "data": [
+      {
+        "id": "si_fixture",
+        "quantity": 1,
+        "subscription": "sub_fixture",
+        "current_period_start": 1797888480,
+        "current_period_end": 1800566880,
+        "price": {
+          "currency": "usd",
+          "livemode": false,
+          "tax_behavior": "exclusive",
+          "unit_amount": 999,
+          "id": "price_fixture",
+          "product": "prod_fixture",
+          "recurring": { "interval": "month", "interval_count": 1 }
+        }
+      }
+    ]
+  },
+  "latest_invoice": {
+    "object": "invoice",
+    "livemode": false,
+    "status": "paid",
+    "currency": "usd",
+    "billing_reason": "subscription_create",
+    "subtotal": 999,
+    "total_excluding_tax": 999,
+    "amount_remaining": 0,
+    "total": 1081,
+    "amount_paid": 1081,
+    "amount_due": 1081,
+    "post_payment_credit_notes_amount": 0,
+    "status_transitions": { "paid_at": 1797888480 },
+    "total_taxes": [{ "amount": 82, "tax_behavior": "exclusive" }],
+    "id": "in_fixture",
+    "customer": "cus_fixture",
+    "parent": {
+      "subscription_details": {
+        "metadata": {
+          "fixture": "test_subscription_cycle",
+          "interval": "month",
+          "parent": "fictional-parent-a",
+          "plan": "Foundation",
+          "profile": "fictional-adult-sandbox-1",
+          "source": "repformed_family_sandbox"
+        },
+        "subscription": "sub_fixture"
+      }
+    },
+    "automatic_tax": { "enabled": true, "status": "complete" },
+    "lines": {
+      "has_more": false,
+      "data": [
+        {
+          "livemode": false,
+          "quantity": 1,
+          "amount": 999,
+          "currency": "usd",
+          "period": { "end": 1800566880, "start": 1797888480 },
+          "invoice": "in_fixture",
+          "pricing": {
+            "price_details": {
+              "price": "price_fixture",
+              "product": "prod_fixture"
+            }
+          },
+          "parent": {
+            "subscription_item_details": {
+              "proration": false,
+              "subscription_item": "si_fixture"
+            }
+          }
+        }
+      ]
+    }
+  }
+}
