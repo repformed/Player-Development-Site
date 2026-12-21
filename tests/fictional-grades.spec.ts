@@ -303,3 +303,52 @@ test("The app shows all eight grades and statuses above the navigation on a shor
     )
     .toBe(true);
 });
+
+test("Short browser view shows all four results before search even with wrapped lesson titles", async ({
+  context,
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await fixture(context, state(), "owner");
+  let reads = 0;
+  await context.route("**/rest/v1/rpc/lesson_quiz_grades", (r) => {
+    reads++;
+    return r.fulfill({
+      json: results.map((row, i) => ({
+        ...row,
+        title:
+          "Repformed Football IQ | " +
+          (i % 2 ? "Lesson 2: Stage Leverage" : "Lesson 1: Stage Footwork"),
+      })),
+    });
+  });
+  await page.goto("./#workspace");
+  const report = page.getByRole("region", { name: "Athlete grades" });
+  await expect(report.locator(".owner-grade-row")).toHaveCount(4);
+  await page.evaluate(() => document.fonts.ready);
+  const cells = report.locator(".owner-grade-scores :is(b,small)");
+  await expect(cells).toHaveCount(16);
+  await expect
+    .poll(() =>
+      cells.evaluateAll((els) =>
+        els.every((el) => {
+          const b = el.getBoundingClientRect();
+          return (
+            b.top >= 0 &&
+            b.bottom <= innerHeight &&
+            el.contains(
+              document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2),
+            )
+          );
+        }),
+      ),
+    )
+    .toBe(true);
+  const search = report.getByRole("searchbox");
+  await search.fill("Fictional 3");
+  await expect(report.locator(".owner-grade-row")).toHaveCount(1);
+  await expect(search).toBeFocused();
+  await search.clear();
+  await expect(report.locator(".owner-grade-row")).toHaveCount(4);
+  expect(reads).toBe(1);
+});

@@ -3,11 +3,11 @@ import { PGlite } from "@electric-sql/pglite";
 import { readFileSync } from "node:fs";
 import { fixture, state, uid, profileId } from "./workoutFixture";
 const sql = (name: string) => readFileSync("backend/" + name, "utf8");
-test("lost response, persisted best, sibling isolation and weekly pair across three roles", async ({
+test("four athlete submissions, two households, owner first load, retry and weekly unlocks", async ({
   browser,
   baseURL,
 }, info) => {
-  test.setTimeout(150000);
+  test.setTimeout(240000);
   if (new URL(baseURL!).hostname !== "127.0.0.1") throw Error("Loopback only");
   const db = new PGlite();
   const data = state();
@@ -60,7 +60,9 @@ test("lost response, persisted best, sibling isolation and weekly pair across th
  INSERT INTO family_athlete_links VALUES ('${profileId}','${uid(88)}',null);
  CREATE TABLE account_closures(user_id uuid,state text);
  CREATE TABLE account_roles(user_id uuid, role text);
- INSERT INTO account_roles VALUES ('${uid(1)}','owner');
+ INSERT INTO account_roles VALUES ('${uid(1)}','owner'),
+ ('${uid(2)}','parent'),('${uid(9)}','parent'),('${uid(88)}','athlete'),
+ ('${uid(89)}','athlete'),('${uid(90)}','athlete'),('${uid(91)}','athlete');
  CREATE FUNCTION public.operational_staff_eligible(a uuid,p uuid) RETURNS boolean LANGUAGE sql STABLE AS $$ SELECT false $$;
  INSERT INTO auth.users VALUES ('${uid(1)}',now());
 
@@ -91,7 +93,7 @@ test("lost response, persisted best, sibling isolation and weekly pair across th
     }
     // Parent control and media signing remain simulated.
     await db.exec(`CREATE FUNCTION public.family_profile_state(a uuid) RETURNS jsonb LANGUAGE sql STABLE AS $$
-      SELECT jsonb_build_object('can_record',public.can_view_athlete(a) AND auth.uid()='${uid(88)}') $$;`);
+      SELECT jsonb_build_object('can_record',public.can_view_athlete(a)) $$;`);
     const q = sql("020-lesson-quiz-attempts.sql"),
       v = sql("021-lesson-quiz-progress.sql");
     await db.exec(
@@ -110,6 +112,11 @@ test("lost response, persisted best, sibling isolation and weekly pair across th
     await db.exec(
       v.slice(0, v.indexOf("create function public.lesson_quiz_roster")),
     );
+    // Load the same three protected procedures as the fictional stage.
+    const procedures = sql("review/fictional-athlete-writes.sql")
+      .split("-- Isolated test definitions begin")[1]
+      .split("-- Isolated test definitions end")[0];
+    await db.exec(procedures);
     await db.exec(sql("024-owner-showcase-grades.sql"));
     await db.exec(sql("review/paid-iq-calendar.sql"));
     await db.exec(sql("review/paid-iq-grade-identity.sql"));
@@ -173,12 +180,6 @@ test("lost response, persisted best, sibling isolation and weekly pair across th
         i + 1,
         row.id,
       ]);
-      if (i < 2)
-        for (const [j, a] of people.slice(1).entries())
-          await db.query(
-            "insert into lesson_quiz_attempts(profile_id,resource_id,questions,correct,submitted_at) values($1,$2,$3::jsonb,$4,now())",
-            [a.id, row.id, questions, j + 1 + i],
-          );
     }
     await db.transaction(async (tx) => {
       await tx.query("select set_config('fixture.actor',$1,true)", [uid(2)]);
@@ -236,7 +237,25 @@ test("lost response, persisted best, sibling isolation and weekly pair across th
         ).rows,
       ).toEqual([]);
     });
-    const ledger = { saves: 0, videos: 0 };
+    // No current attempts are seeded. Every one must originate in an athlete tab.
+    expect(
+      (await db.query("select id from lesson_quiz_attempts")).rows,
+    ).toEqual([]);
+    const ledger = { saves: 0, videos: 0, ownerReads: 0 };
+    const submitted = new Map<string, { attempt: string; picks: number[] }[]>();
+    const athleteTabs: Page[] = [];
+    const initial = [
+      [80, 100],
+      [20, 40],
+      [40, 60],
+      [60, 80],
+    ];
+    const final = [
+      [80, 100],
+      [100, 80],
+      [80, 80],
+      [100, 80],
+    ];
     async function open(role: string, id: string, targetId = profileId) {
       const context = await browser.newContext({
         baseURL,
@@ -291,6 +310,23 @@ test("lost response, persisted best, sibling isolation and weekly pair across th
         if (name === "showcase_week_one") return r.fulfill({ json: [] });
         if (name === "athlete_has_recording") return r.fulfill({ json: false });
         if (!names.includes(name)) return r.fallback();
+        if (name === "lesson_quiz_grades") {
+          expect(role).toBe("owner");
+          expect(body).toEqual({ athlete: null, lesson: null });
+          ledger.ownerReads++;
+        }
+        if (name === "submit_lesson_quiz") {
+          expect(role).toBe("athlete");
+          const calls = submitted.get(id) ?? [];
+          calls.push({ attempt: body.attempt, picks: body.picks });
+          submitted.set(id, calls);
+          // A second failure occurs before the first sibling's write.
+          if (id === uid(89) && calls.length === 1)
+            return r.fulfill({
+              status: 503,
+              json: { message: "Fictional interrupted request before commit" },
+            });
+        }
         const response = await db.transaction(async (tx) => {
           await tx.query("select set_config('fixture.actor',$1,true)", [id]);
           const get = async (q: string, args: unknown[]) =>
@@ -313,6 +349,14 @@ test("lost response, persisted best, sibling isolation and weekly pair across th
             return (
               await get("select public.parent_iq_calendar($1) v", [actor])
             )[0].v;
+          if (
+            [
+              "finish_lesson_video",
+              "start_lesson_quiz",
+              "submit_lesson_quiz",
+            ].includes(name)
+          )
+            await tx.query("set local role authenticated");
           if (name === "finish_lesson_video")
             return get("select public.finish_lesson_video($1,$2)", [
               actor,
@@ -352,6 +396,7 @@ test("lost response, persisted best, sibling isolation and weekly pair across th
       return page;
     }
     const page = await open("athlete", uid(88));
+    athleteTabs.push(page);
     const lessons = page.getByRole("region", { name: "Lessons", exact: true });
     const a = lessons
       .locator("details")
@@ -399,6 +444,42 @@ test("lost response, persisted best, sibling isolation and weekly pair across th
     }
     await attempt(a, 4, false, true);
     await expect(a).toContainText("Best 80%");
+    const sampleAttemptId = (
+      await db.query<{ id: string }>(
+        "select id from lesson_quiz_attempts where submitted_at is not null",
+      )
+    ).rows[0].id;
+    const rejectWrites = async (actor: string, revoked = false) => {
+      for (const [query, params] of [
+        [
+          "select public.finish_lesson_video($1,$2)",
+          [profileId, data.resources[0].id],
+        ],
+        [
+          "select public.start_lesson_quiz($1,$2)",
+          [profileId, data.resources[0].id],
+        ],
+        ["select public.submit_lesson_quiz($1,'[]'::jsonb)", [sampleAttemptId]],
+      ] as const) {
+        await expect(
+          db.transaction(async (tx) => {
+            await tx.query("select set_config('fixture.actor',$1,true)", [
+              actor,
+            ]);
+            if (revoked)
+              await tx.query(
+                "update family_athlete_links set revoked_at=now() where profile_id=$1",
+                [profileId],
+              );
+            await tx.query("set local role authenticated");
+            await tx.query(query, [...params]);
+          }),
+        ).rejects.toThrow("Linked athlete required");
+      }
+    };
+    for (const caller of [1, 2, 9, 89, 90, 91]) await rejectWrites(uid(caller));
+    await rejectWrites(uid(88), true);
+
     await attempt(a, 1, true);
     await expect(a.getByText("1 of 5 correct")).toBeVisible();
     await expect(a).toContainText("Best 80%");
@@ -406,6 +487,55 @@ test("lost response, persisted best, sibling isolation and weekly pair across th
     await attempt(b, 3);
     await expect(b).toContainText("Best 60%");
     await expect(lessons).toContainText("Week 1");
+    // Keep all four athlete sessions open against the same fictional database.
+    for (const [idx, person] of people.slice(1).entries()) {
+      const actor = uid(89 + idx);
+      await db.query("insert into family_athlete_links values ($1,$2,null)", [
+        person.id,
+        actor,
+      ]);
+      await db.transaction(async (tx) => {
+        await tx.query("select set_config('fixture.actor',$1,true)", [actor]);
+        for (const p of people) {
+          const available = (
+            await tx.query("select * from public.athlete_iq_progress($1)", [
+              p.id,
+            ])
+          ).rows;
+          expect(available.length).toBe(p.id === person.id ? 2 : 0);
+        }
+      });
+      const separate = await open("athlete", actor, person.id);
+      const content = separate.getByRole("region", {
+        name: "Lessons",
+        exact: true,
+      });
+      athleteTabs.push(separate);
+      await expect(content).toContainText("0 of 2 quizzes passed");
+      await expect(content).not.toContainText("Best ");
+      for (const [n, percent] of initial[idx + 1].entries()) {
+        const card = content
+          .locator("details")
+          .filter({ hasText: "Lesson " + (n + 1) + ":" })
+          .first();
+        await card.locator("summary").first().click();
+        await attempt(card, percent / 20, false, idx === 0 && n === 0);
+        await expect(card).toContainText("Best " + percent + "%");
+      }
+      await separate.reload();
+      await expect(content).toContainText("Week 1");
+      await expect(content).not.toContainText("Lesson 3:");
+      for (const [n, percent] of initial[idx + 1].entries()) {
+        await expect(content.locator("summary").nth(n)).toContainText(
+          "Best " + percent + "%",
+        );
+      }
+    }
+    for (const id of [uid(88), uid(89)]) {
+      const calls = submitted.get(id)!;
+      expect(calls[0]).toEqual(calls[1]);
+      expect(calls[0].picks).toHaveLength(5);
+    }
     const parent = await open("parent", uid(2));
     const picker = parent.getByLabel("Switch athlete");
     await expect(picker.locator("option")).toHaveCount(2);
@@ -470,41 +600,6 @@ test("lost response, persisted best, sibling isolation and weekly pair across th
     ).toHaveCount(0);
     await expect(parent.getByText(/Best grade 100%/)).toBeVisible();
 
-    // Keep all four athlete sessions open against the same fictional database.
-    for (const [idx, person] of people.slice(1).entries()) {
-      const actor = uid(89 + idx);
-      await db.query("insert into family_athlete_links values ($1,$2,null)", [
-        person.id,
-        actor,
-      ]);
-      await db.transaction(async (tx) => {
-        await tx.query("select set_config('fixture.actor',$1,true)", [actor]);
-        for (const p of people) {
-          const available = (
-            await tx.query("select * from public.athlete_iq_progress($1)", [
-              p.id,
-            ])
-          ).rows;
-          expect(available.length).toBe(p.id === person.id ? 2 : 0);
-        }
-      });
-      const separate = await open("athlete", actor, person.id);
-      const content = separate.getByRole("region", {
-        name: "Lessons",
-        exact: true,
-      });
-      for (const type of ["start", "reload"]) {
-        if (type === "reload") await separate.reload();
-        await expect(content).toContainText("Week 1");
-        const titles = content.locator("summary");
-        await expect(titles.nth(0)).toContainText(
-          "Best " + (idx + 1) * 20 + "%",
-        );
-        await expect(titles.nth(1)).toContainText(
-          "Best " + (idx + 2) * 20 + "%",
-        );
-      }
-    }
     await expect(lessons).toContainText("Week 2");
     // The two titles become identical. A stale perfect attempt belongs to
     // a previous enrollment and must not replace the current 80 percent.
@@ -520,6 +615,9 @@ test("lost response, persisted best, sibling isolation and weekly pair across th
         [uid(2), [profileId, other]],
         [uid(9), [outside, fourth]],
         [uid(88), [profileId]],
+        [uid(89), [other]],
+        [uid(90), [outside]],
+        [uid(91), [fourth]],
         [uid(1), [profileId, other, outside, fourth]],
         [uid(55), []],
       ] as const) {
@@ -544,26 +642,123 @@ test("lost response, persisted best, sibling isolation and weekly pair across th
     const owner = await open("owner", uid(1));
     const groups = owner.locator(".owner-report-list .owner-grade-row");
     const rows = groups.locator(".owner-grade-scores li");
-    const pilot = groups
-      .filter({ hasText: "Fictional Pilot" })
-      .locator(".owner-grade-scores li");
-    await expect(groups).toHaveCount(4);
-    await expect(rows).toHaveCount(8);
-    for (const person of people)
-      await expect(
-        groups.getByRole("heading", { name: person.nickname, exact: true }),
-      ).toBeVisible();
-    await expect(pilot).toHaveCount(2);
-    await expect(pilot.first()).toContainText("80%");
-    await expect(pilot.last()).toContainText("100%");
-    for (const ordinal of [1, 2]) {
-      await expect(
-        rows.filter({ hasText: "Lesson " + ordinal + ": Reading space" }),
-      ).toHaveCount(4);
+    async function checkOwner(expected: number[][], reads: number) {
+      await expect(groups).toHaveCount(4);
+      await expect(rows).toHaveCount(8);
+      for (const [i, person] of people.entries()) {
+        const group = groups.filter({
+          has: owner.getByRole("heading", {
+            name: person.nickname,
+            exact: true,
+          }),
+        });
+        await expect(group).toBeVisible();
+        for (const [n, percent] of expected[i].entries()) {
+          const score = group.locator(".owner-grade-scores li").nth(n);
+          await expect(score).toBeVisible();
+          await expect(score).toContainText(
+            "Lesson " + (n + 1) + ": Reading space",
+          );
+          await expect(score.locator("b")).toHaveText(percent + "%");
+          await expect(score.locator("small")).toContainText(
+            percent >= 80 ? "Passed" : "Retry",
+          );
+        }
+      }
+      expect(ledger.ownerReads).toBe(reads);
+    }
+    await checkOwner(initial, 1);
+    await owner.reload();
+    await checkOwner(initial, 2);
+    // Bring every remaining athlete through the same gate in their original tab.
+    for (const [i, separate] of athleteTabs.entries()) {
+      const content = separate.getByRole("region", {
+        name: "Lessons",
+        exact: true,
+      });
+      if (i > 0) {
+        for (const [n, percent] of initial[i].entries()) {
+          if (percent >= 80) continue;
+          const card = content
+            .locator("details")
+            .filter({ hasText: "Lesson " + (n + 1) + ":" })
+            .first();
+          await card.locator("summary").first().click();
+          await attempt(card, final[i][n] / 20, true);
+          if (n === 0 && initial[i][1] < 80) {
+            await expect(card).toContainText("Best " + final[i][n] + "%");
+            await expect(content).toContainText("Week 1");
+            await expect(content).not.toContainText("Lesson 3:");
+          }
+        }
+        await expect(content).toContainText("Week 2 is now open.");
+        await separate.reload();
+      }
+      await expect(content).toContainText("Week 2");
+      await expect(content).toContainText("0 of 2 quizzes passed");
+      for (const n of [3, 4])
+        await expect(
+          content.locator("summary").filter({ hasText: "Lesson " + n + ":" }),
+        ).toBeVisible();
+      await content
+        .getByText("Other available lessons (2)", { exact: true })
+        .click();
+      for (const [n, percent] of final[i].entries()) {
+        const summary = content
+          .locator("summary")
+          .filter({ hasText: "Lesson " + (n + 1) + ":" });
+        await expect(summary).toBeVisible();
+        await expect(summary).toContainText("Best " + percent + "%");
+      }
+    }
+    for (const [household, guardian] of [parent, familyB].entries()) {
+      const selector = guardian.getByLabel("Switch athlete");
+      const allowed = people.slice(household * 2, household * 2 + 2);
+      expect(
+        (
+          await selector
+            .locator("option")
+            .evaluateAll((options) =>
+              options.map((o) => (o as HTMLOptionElement).value),
+            )
+        ).sort(),
+      ).toEqual(allowed.map((p) => p.id).sort());
+      for (const [idx, person] of allowed.entries()) {
+        await selector.selectOption(person.id);
+        await guardian.reload();
+        await expect(selector).toHaveValue(person.id);
+        await expect(
+          guardian.getByRole("region", { name: "Week 2", exact: true }),
+        ).toBeVisible();
+        await guardian.getByText("Earlier weeks (1)", { exact: true }).click();
+        const weekOne = guardian.getByRole("region", {
+          name: "Week 1",
+          exact: true,
+        });
+        for (const [lesson, percent] of final[household * 2 + idx].entries()) {
+          await expect(
+            weekOne.locator("article.rf-lesson").nth(lesson),
+          ).toContainText("Best grade " + percent + "%");
+        }
+      }
     }
     await owner.reload();
-    await expect(rows).toHaveCount(8);
-    await expect(pilot.first()).toContainText("80%");
+    await checkOwner(final, 3);
+    expect(new Set(tabs.map((p) => p.context())).size).toBe(7);
+    expect(submitted.size).toBe(4);
+    for (const [i, person] of people.entries()) {
+      const calls = submitted.get(uid(88 + i))!;
+      expect(calls).toHaveLength([5, 5, 4, 3][i]);
+      const attempts = [...new Set(calls.map((c) => c.attempt))].sort();
+      const persisted = (
+        await db.query<{ id: string }>(
+          "select a.id from lesson_quiz_attempts a join paid_iq_staging.enrollments e on e.profile_id=a.profile_id where a.profile_id=$1 and a.submitted_at>=e.access_started_at order by a.id",
+          [person.id],
+        )
+      ).rows.map((row) => row.id);
+      expect(attempts).toHaveLength(i === 3 ? 3 : 4);
+      expect(persisted).toEqual(attempts);
+    }
     // The old perfect attempt remains recorded but outside this enrollment.
     expect(
       (
@@ -572,7 +767,7 @@ test("lost response, persisted best, sibling isolation and weekly pair across th
         )
       ).rows,
     ).toEqual([{ n: 1 }]);
-    expect(ledger).toEqual({ saves: 5, videos: 2 });
+    expect(ledger).toEqual({ saves: 16, videos: 2, ownerReads: 3 });
     expect(
       (
         await db.query<{ n: number }>(
@@ -586,7 +781,7 @@ test("lost response, persisted best, sibling isolation and weekly pair across th
           "select count(*)::int n from lesson_quiz_attempts a join paid_iq_staging.enrollments e on e.profile_id=a.profile_id where a.submitted_at>=e.access_started_at",
         )
       ).rows[0].n,
-    ).toBe(10);
+    ).toBe(15);
   } finally {
     for (const p of tabs) await p.context().close();
     await db.close();

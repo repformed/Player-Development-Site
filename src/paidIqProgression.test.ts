@@ -126,6 +126,25 @@ it("uses one paid progression rule across four tiers and leaves invited profiles
     );
     expect(await gate(8, 2, monday)).toBe(true);
     expect(await gate(8, 3, monday)).toBe(false);
+    // The fall-back week has 169 hours. Both local 01:30 occurrences
+    // on Sunday and the last second before Monday must stay locked.
+    await db.query("insert into player_profiles(id) values($1)", [id(9)]);
+    await db.query(
+      "insert into paid_iq_staging.enrollments values($1,'foundation','active',$2,$2)",
+      [id(9), "2027-11-01T05:00:00Z"],
+    );
+    await save(9, 1, 4, "2027-11-02T19:00:00Z");
+    await save(9, 2, 5, "2027-11-02T19:05:00Z");
+    for (const t of [
+      "2027-11-07T06:30:00Z",
+      "2027-11-07T07:30:00Z",
+      "2027-11-08T05:59:59Z",
+    ]) {
+      expect(await gate(9, 3, t)).toBe(false);
+      expect(await gate(9, 4, t)).toBe(false);
+    }
+    expect(await gate(9, 3, "2027-11-08T06:00:00Z")).toBe(true);
+    expect(await gate(9, 4, "2027-11-08T06:00:00Z")).toBe(true);
     expect(await gate(5, 1, monday)).toBe(false);
     expect(await gate(6, 1, monday)).toBe(false);
     expect(await gate(7, 1, monday)).toBe(false);

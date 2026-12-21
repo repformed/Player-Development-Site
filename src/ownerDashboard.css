@@ -141,3 +141,14 @@
     white-space: nowrap;
   }
 }
+
+/* On short phones the web header has two extra navigation rows. In a
+   compact report, show the four results before the only control, search. */
+@media (max-height: 650px) and (max-width: 480px) {
+  .owner-grades:has(> .owner-grade-columns):not(:has(.owner-grade-row:nth-child(5))) {
+    display: flex;
+    flex-direction: column;
+  }
+  .owner-grades > input[type="search"] { order: 1; }
+  .owner-grade-heading { margin-bottom: 5px; }
+}
