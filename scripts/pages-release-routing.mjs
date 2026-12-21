@@ -21,7 +21,7 @@ import {
   sameSourceAuthorization,
 } from "./pages-public-evidence.mjs";
 export const operationalBootstrapBase =
-  "9dc7ee95ff287a1d2e6522cb6ba45158deeaca9e";
+  "138e9d2bcda4d82dd8b0bc1014ef9dd993b5ef13";
 const git = (source, args) =>
   execFileSync("git", args, { cwd: source, encoding: "utf8" }).trimEnd();
 const read = (source, ref, path) =>
@@ -168,11 +168,16 @@ export function validateTimingRelease(delta, parents) {
 // below can accompany the complete, independently reviewed #79 merge.
 const menuProtected = new Map([
   ["index.html", ["c108cfa8cdde65e63a23415340eba2b20cd07978", "b1cf962273c83d822e276378b5aaff3b47aaa317"]],
-  ["src/App.tsx", ["54f71cad2e8aee6ead3660b832fdda2c5c2707d2", "3264398ddfa011fd640bd54af9cfa1b6ae7d9c81"]],
+  ["src/App.tsx", ["54f71cad2e8aee6ead3660b832fdda2c5c2707d2", "00df0795fe3765a7a380be74cd828c22bafa1481"]],
 ]);
 const menuRelease = new Map([
   ...menuProtected,
-  ["tests/public-features/menu-access.spec.ts", [null, "3850fa18847fe8c391075d01b9f6b7beb80380da"]],
+  ["src/AthleteScene.tsx", ["a63895cf39fa9f43e58178e98c6d0b444c4dbfcb", "21f652097952797ec46c3940e62f54d072af9310"]],
+  ["src/LearningExample.tsx", ["10b9519480be29ec35cee02356d48f62565efcdc", "f0332d22a34619668f6406a0b434d54cdb4a8273"]],
+  ["src/learningExample.css", ["b20d6b88476d462a93981c6e552ef828a36bce15", "6c3567804d94c12acc8e365a581b7bf70e5f603d"]],
+  ["tests/public-features/hero-priority.spec.ts", [null, "d62a1301be2e4b9c90aadf61a3e43eee635d179b"]],
+  ["tests/public-features/lesson-visibility.spec.ts", [null, "fdf2b432fcd1d8bc1daca9fc301bd158e7cdcbf1"]],
+  ["tests/public-features/menu-access.spec.ts", [null, "ba2a19f5a5ced81daa2922d437ed3895accc3ea2"]],
 ]);
 export function validateMenuRelease(delta, parents) {
   if (!delta.some((change) => matches(change, menuProtected))) return;
