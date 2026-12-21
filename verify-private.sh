@@ -4,7 +4,7 @@ set -eu
 test -e ./backend/review/paid-iq-calendar.sql
 test -e ./tests/quiz-week-result.spec.ts
 test -e ./tests/isolated-week.spec.ts
-node_modules/.bin/vitest run src/athleteLogin.test.ts src/fictionalGradeIdentity.test.ts src/fictionalFamilyLink.test.ts src/lessonIdentity.test.ts src/paidIqAccess.test.ts src/paidIqProgression.test.ts --maxWorkers=1
+node_modules/.bin/vitest run src/athleteLogin.test.ts src/fictionalGradeIdentity.test.ts src/fictionalCalendarIdentity.test.ts src/fictionalFamilyLink.test.ts src/lessonIdentity.test.ts src/paidIqAccess.test.ts src/paidIqProgression.test.ts --maxWorkers=1
 node_modules/.bin/vite build --base=./
 export DEMO_BASE_URL=http://127.0.0.1:5107
 node_modules/.bin/vite preview --host 127.0.0.1 --port 5107 --strictPort &
