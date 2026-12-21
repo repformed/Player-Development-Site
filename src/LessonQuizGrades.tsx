@@ -1,3 +1,4 @@
+import { athleteNames } from "./athleteNames";
 import { gradePercent, lessonLabel, lessonSlot } from "./lessonIdentity";
 import { useEffect, useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -276,7 +277,8 @@ function ScopedQuizGrades({
     )
       best.set(key, row);
   }
-  const grades = [...best.values()].sort(
+  const names = athleteNames([...rows, ...roster].map(({profile_id, nickname})=>({id:profile_id,nickname})));
+  const grades = [...best.values()].map(row=>({...row, nickname:names.get(row.profile_id) ?? row.nickname})).sort(
     (a, b) =>
       a.nickname.localeCompare(b.nickname) ||
       a.profile_id.localeCompare(b.profile_id) ||
@@ -341,7 +343,7 @@ function ScopedQuizGrades({
           {roster
             .filter((p) => !grades.some((r) => r.profile_id === p.profile_id))
             .map((p) => (
-              <p key={p.profile_id}>{p.nickname} · Awaiting submission</p>
+              <p key={p.profile_id}>{names.get(p.profile_id) ?? p.nickname} · Awaiting submission</p>
             ))}
           {missed.size > 0 && (
             <details>

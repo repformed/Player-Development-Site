@@ -1,3 +1,4 @@
+import { athleteNames } from "./athleteNames";
 import { useEffect, useMemo, useState } from "react";
 import { ArrowRight, RefreshCw, Users } from "lucide-react";
 import { Accounts } from "./accounts";
@@ -111,6 +112,7 @@ function ConnectedTraining({ shared, screen, selection, onSelect }: Props) {
           .filter((player) => player.owner_id === userId)
           .slice(0, parent ? undefined : 1)
       : [];
+  const names = athleteNames(eligible);
   const player =
     eligible.find(
       (p) =>
@@ -194,7 +196,7 @@ function ConnectedTraining({ shared, screen, selection, onSelect }: Props) {
                 >
                   {eligible.map((p) => (
                     <option key={p.id} value={p.id}>
-                      {p.nickname}
+                      {names.get(p.id) ?? p.nickname}
                     </option>
                   ))}
                 </select>

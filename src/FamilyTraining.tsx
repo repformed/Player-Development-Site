@@ -193,7 +193,7 @@ export function AthleteTraining({
     : planFor(profile, available);
   if (state && client && !demo && !controlsOnly && state.is_family && !state.is_parent && !assigned?.eligible && !plan.length && !state.workouts.length && !savedPractice && !session) {
     return <section className="family-training panel member-panel" aria-label={player.nickname + " training"}>
-      <AssignedLessonQuizzes key={player.id} client={client} athlete={player.id} player={player} drills={available} progress={view === "progress"} />
+      <AssignedLessonQuizzes showEmpty key={player.id} client={client} athlete={player.id} player={player} drills={available} progress={view === "progress"} />
     </section>;
   }
   return (

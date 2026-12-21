@@ -111,12 +111,14 @@ export function AssignedLessonQuizzes({
   player,
   drills,
   progress,
+  showEmpty = false,
 }: {
   client: SupabaseClient;
   athlete: string;
   player: PrivatePlayer;
   drills: Drill[];
   progress: boolean;
+  showEmpty?: boolean;
 }) {
   const [recordingSource, setRecordingSource] = useState(() => ({ client, athlete }));
   const [recording, setRecording] = useState(false);
@@ -135,6 +137,7 @@ export function AssignedLessonQuizzes({
       active = false;
     };
   }, [client, athlete]);
+  const [checked, setChecked] = useState(false);
   const [lessons, setLessons] = useState<Drill[]>([]);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -213,7 +216,32 @@ export function AssignedLessonQuizzes({
         const numbered = [...nextScores.values()].some((row) => row.ordinal != null);
         if (numbered && (combined.size > 1 || ids.size > 1 || nextScores.size > 1))
           pairedCurriculum.current = true;
-        let incomplete = false;
+        // A multi-lesson release needs matching assignments even before the
+        // first progress rows arrive. Unnumbered single invitations still work.
+        let incomplete = included.length > 1 && included.some(item=>!ids.has(item.id));
+        if (!pairedCurriculum.current) {
+          // Legacy progress can omit untouched lessons. Never advance a multiweek
+          // list unless both earlier results are present and passing.
+          const weeks = new Map<number, Drill[]>();
+          for (const item of combined.values()) {
+            const week = lessonWeek(item.title);
+            if (week) weeks.set(week, [...(weeks.get(week) ?? []), item]);
+          }
+          if (combined.size > 1 && Math.max(0, ...weeks.keys()) > 1) {
+            for (let week = 1; week <= weeks.size; week++) {
+              const pair = weeks.get(week);
+              if (pair?.length !== 2 ||
+                  (week < weeks.size && pair.some(item =>
+                    !((nextScores.get(item.id)?.best_percent ?? -1) >= 80)))) {
+                incomplete = true;
+                break;
+              }
+            }
+          }
+          if (incomplete) {
+            for (const id of combined.keys()) if (!ids.has(id)) combined.delete(id);
+          }
+        }
         if (pairedCurriculum.current) {
           const slots = new Map<number, ProgressRow>();
           for (const row of nextScores.values()) {
@@ -251,6 +279,7 @@ export function AssignedLessonQuizzes({
           : "");
         // A partial response cannot announce another week or restore a
         // revoked lesson. Retry the read without repeating a save.
+        setChecked(true);
         setLessons((previous) =>
           [...combined.values()].filter((item) =>
             !lagged || previous.some((lesson) => item.id === lesson.id),
@@ -413,6 +442,19 @@ export function AssignedLessonQuizzes({
             Retry
           </button>
         </p>
+      )}
+      {showEmpty && !error && lessons.length === 0 && (
+        <div role="status">
+          {checked ? (
+            <>
+              <p>No lessons are available yet. When your coach releases a lesson, it will appear here.</p>
+              <button type="button" className="text-button" onClick={() => {
+                setChecked(false);
+                setRefresh(value=>value+1);
+              }}>Check for lessons</button>
+            </>
+          ) : <p>Checking for lessons…</p>}
+        </div>
       )}
       {lessons.length > 0 && (
         <section

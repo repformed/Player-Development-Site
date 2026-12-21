@@ -1329,3 +1329,9 @@
   font-weight: 600;
   text-underline-offset: 4px;
 }
+
+/* Keep keyboard focus above the fixed app navigation, including on short phones. */
+html:has(.mobile-layout .app-tabs),
+body:has(.mobile-layout .app-tabs) {
+  scroll-padding-bottom: calc(104px + env(safe-area-inset-bottom, 0px));
+}
