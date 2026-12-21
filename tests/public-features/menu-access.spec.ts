@@ -143,3 +143,50 @@ test("Contact keeps one social navigation group and restores the footer on retur
   ).toHaveCount(5);
   await expect(page.getByRole("navigation", social)).toHaveCount(1);
 });
+
+test.describe("Pointer navigation with the menu open", () => {
+  test.use({
+    hasTouch: true,
+    viewport: { width: 820, height: 1180 },
+    reducedMotion: "reduce",
+  });
+  for (const method of ["tap", "click"] as const) {
+    test(
+      "The free demo opens on the first " + method,
+      async ({ page, context }) => {
+        await disableBackend(context);
+        await page.goto("./");
+        await page.getByRole("button", { name: "Open navigation" })[method]();
+        const menu = page.getByRole("navigation", {
+          name: "Mobile navigation",
+        });
+        await expect(menu).toBeVisible();
+        await page.evaluate(() => document.fonts.ready);
+        const demo = page
+          .getByRole("link", { name: "Try the free demo", exact: true })
+          .first();
+        await demo[method]();
+        await expect(page).toHaveURL(/#demo$/);
+        await expect(menu).toHaveCount(0);
+        await expect(page).toHaveTitle("Free football demo | Repformed");
+      },
+    );
+  }
+});
+test("A direct public route and browser history restore the right title", async ({
+  page,
+  context,
+}) => {
+  await disableBackend(context);
+  await page.goto("./#contact");
+  await expect(page).toHaveTitle("Contact | Repformed");
+  await page
+    .locator("footer")
+    .getByRole("link", { name: "Home", exact: true })
+    .click();
+  await expect(page).toHaveTitle(
+    "Football Training for Every Position | Repformed",
+  );
+  await page.goBack();
+  await expect(page).toHaveTitle("Contact | Repformed");
+});

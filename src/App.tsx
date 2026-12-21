@@ -177,6 +177,21 @@ export default function App() {
   const stateSnapshot = useRef<State>(initial.state);
   const [warning, setWarning] = useState(initial.warning);
   const [page, setPage] = useState(safeHash);
+  useEffect(() => {
+    const titles: Record<string, string> = {
+      contact: "Contact",
+      demo: "Free football demo",
+      staff: "Meet the staff",
+      membership: "Proposed packages",
+      install: "Install the app",
+    };
+    if (!Object.hasOwn(titles, page)) return;
+    const original = document.title;
+    document.title = titles[page] + " | Repformed";
+    return () => {
+      document.title = original;
+    };
+  }, [page]);
   const pageSnapshot = useRef(page);
   const [menu, setMenu] = useState(false);
   const menuToggle = useRef<HTMLButtonElement>(null);
@@ -491,28 +506,35 @@ export default function App() {
             )}
             <header
               className="header"
-              onBlur={(event) => {
-                const header = event.currentTarget;
-                const next = event.relatedTarget;
-                if (
-                  !menu ||
-                  !(next instanceof HTMLElement) ||
-                  header.contains(next)
-                )
-                  return;
-                setMenu(false);
-                // Leave Tab's destination focused and clear of the sticky header.
-                requestAnimationFrame(() => {
-                  if (document.activeElement !== next) return;
-                  const bounds = next.getBoundingClientRect();
-                  if (
-                    bounds.top < header.getBoundingClientRect().bottom ||
-                    bounds.bottom > window.innerHeight
-                  )
-                    next.scrollIntoView({ block: "center", behavior: "instant" });
-                });
-              }}
               onKeyDown={(event) => {
+                if (menu && event.key === "Tab") {
+                  const header = event.currentTarget;
+                  // Wait for native Tab navigation. Collapsing on blur would
+                  // move a pointer target between pointerdown and click.
+                  requestAnimationFrame(() => {
+                    const next = document.activeElement;
+                    if (
+                      !header.isConnected ||
+                      !(next instanceof HTMLElement) ||
+                      header.contains(next) ||
+                      next === document.body
+                    )
+                      return;
+                    setMenu(false);
+                    requestAnimationFrame(() => {
+                      if (document.activeElement !== next) return;
+                      const bounds = next.getBoundingClientRect();
+                      if (
+                        bounds.top < header.getBoundingClientRect().bottom ||
+                        bounds.bottom > window.innerHeight
+                      )
+                        next.scrollIntoView({
+                          block: "center",
+                          behavior: "instant",
+                        });
+                    });
+                  });
+                }
                 if (menu && event.key === "Escape") {
                   event.preventDefault();
                   setMenu(false);

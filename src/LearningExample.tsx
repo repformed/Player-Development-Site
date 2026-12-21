@@ -8,6 +8,7 @@ export function LearningExample({ onPractice }: { onPractice: () => void }) {
   const [answer, setAnswer] = useState("");
   const [checked, setChecked] = useState(false);
   const opener = useRef<HTMLButtonElement>(null);
+  const steps = useRef<HTMLOListElement>(null);
   const title = useRef<HTMLHeadingElement>(null);
   const feedback = useRef<HTMLParagraphElement>(null);
   useLayoutEffect(() => {
@@ -30,7 +31,11 @@ export function LearningExample({ onPractice }: { onPractice: () => void }) {
     const target = step === "closed" ? opener.current : title.current;
     restoreOpener.current = false;
     target?.focus({ preventScroll: true });
-    target?.scrollIntoView({ block: "start", behavior: "instant" });
+    // Keep keyboard focus on the heading, with the step indicator above it.
+    (steps.current ?? target)?.scrollIntoView({
+      block: "start",
+      behavior: "instant",
+    });
   }, [step]);
   function move(next: Step) {
     setStep(next);
@@ -55,7 +60,11 @@ export function LearningExample({ onPractice }: { onPractice: () => void }) {
         </button>
       ) : (
         <>
-          <ol className="learning-example-steps" aria-label="Example journey">
+          <ol
+            ref={steps}
+            className="learning-example-steps"
+            aria-label="Example journey"
+          >
             {[
               "Read the example",
               "Try a question",
@@ -81,20 +90,16 @@ export function LearningExample({ onPractice }: { onPractice: () => void }) {
                   Example lesson: read the diagram’s key.
                 </h3>
                 <p>
-                  A football play diagram uses a key to explain its symbols. For
-                  this example, the key says an arrow shows a player’s planned
-                  movement. It does not tell you how fast to move or guarantee
-                  the result of a play.
+                  A play diagram’s key explains its symbols. Here, an arrow
+                  shows a player’s planned movement. It doesn’t show speed
+                  or guarantee the result of the play.
                 </p>
                 <p>
                   This reading example is pending coach review. No physical
                   activity is needed.
                 </p>
-                <button className="button" onClick={() => move("question")}>
-                  Try the sample question
-                </button>
                 <details className="position-examples">
-                  <summary>What would the arrow mean at my position?</summary>
+                  <summary>See 11 position examples</summary>
                   <p>
                     Start at your symbol and follow the arrow. These examples
                     use the same key on different plays.
@@ -123,6 +128,9 @@ export function LearningExample({ onPractice }: { onPractice: () => void }) {
                     Try the question now
                   </button>
                 </details>
+                <button className="button" onClick={() => move("question")}>
+                  Try the sample question
+                </button>
               </>
             ) : step === "question" ? (
               <>
