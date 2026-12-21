@@ -68,3 +68,54 @@ test("An open athlete screen asks the server again after Central midnight", asyn
   await expect(page.getByRole("heading",{name:"Football IQ · Week 2"})).toBeVisible();
   expect(reads).toBe(2);
 });
+
+test("A late start for a withdrawn lesson cannot replace the current quiz", async ({page,context,baseURL}) => {
+  const origin = new URL(baseURL!).origin;
+  if (new URL(origin).hostname !== "127.0.0.1") throw Error("Loopback only");
+  await context.route("**/*",r=>new URL(r.request().url()).origin===origin?r.continue():r.abort());
+  const data=state();
+  const [first,second]=data.resources;
+  first.content.title="Original lesson";
+  second.content.title="Replacement lesson";
+  let offered = first;
+  let resume!: () => void;
+  const hold = new Promise<void>(resolve => { resume = resolve; });
+  await fixture(context,data,"athlete",uid(88),true,profileId);
+  await context.route("**/rest/v1/rpc/*",async r=>{
+    const send=(json:unknown)=>r.fulfill({json});
+    switch(new URL(r.request().url()).pathname.split("/").pop()){
+      case "package_iq_lessons": return send([offered]);
+      case "profile_lesson_quizzes": return send([{resource_id:offered.id}]);
+      case "athlete_iq_progress": return send([{resource_id:offered.id,watched:true,best_percent:null}]);
+      case "showcase_week_one": return send([]);
+      case "athlete_has_recording": return send(false);
+      case "start_lesson_quiz": {
+        const item = offered;
+        if (item === first) await hold;
+        return send({id:item.id,questions:[{prompt:item.content.title+" question",choices:["Left","Right"],diagram:"right"}]});
+      }
+      default: return r.fallback();
+    }
+  });
+  await page.goto("./?source=app#workspace");
+  const start = page.getByRole("button",{name:"Take quiz",exact:true});
+  const opening = page.waitForRequest(r=>r.url().endsWith("/start_lesson_quiz"));
+  await start.click();
+  await opening;
+  try {
+    offered=second;
+    await page.evaluate(()=>window.dispatchEvent(new Event("focus")));
+    await expect(page.getByText("Replacement lesson",{exact:false}).first()).toBeVisible();
+    await start.click();
+    await page.getByRole("button",{name:"40-yard line on the right"}).click();
+    const done=page.waitForResponse(r=>r.url().endsWith("/start_lesson_quiz"));
+    resume();
+    await done;
+    await page.evaluate(()=>new Promise<void>(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
+    await expect(page.getByRole("heading",{name:"Replacement lesson question"})).toBeVisible();
+    await expect(page.getByRole("button",{name:"40-yard line on the right"})).toHaveAttribute("aria-pressed","true");
+    await expect(page.getByRole("button",{name:"40-yard line on the left"})).toHaveAttribute("aria-pressed","false");
+  } finally {
+    resume();
+  }
+});

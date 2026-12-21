@@ -168,6 +168,7 @@ export function AssignedLessonQuizzes({
     lesson: string;
     questions: QuizQuestion[];
   } | null>(null);
+  const opening = useRef<{ lesson: string } | null>(null);
   const finished = result !== null && result.id === attempt?.id;
   const lastDay = useRef(central.format(new Date()));
   useEffect(() => {
@@ -304,10 +305,13 @@ export function AssignedLessonQuizzes({
         // A partial response cannot announce another week or restore a
         // revoked lesson. Retry the read without repeating a save.
         setChecked(true);
-        if (!lagged) {
-          // Never preserve a quiz after its assignment has been removed.
-          setAttempt(current => current && !combined.has(current.lesson) ? null : current);
+        // A withdrawn lesson must also invalidate a start still in flight.
+        // Its eventual reply cannot replace a newer quiz, even on reassignment.
+        if (opening.current && !combined.has(opening.current.lesson)) {
+          opening.current = null;
+          setBusy(false);
         }
+        setAttempt(current => current && !combined.has(current.lesson) ? null : current);
         setLessons((previous) =>
           [...combined.values()].filter((item) =>
             !lagged || previous.some((lesson) => item.id === lesson.id),
@@ -346,7 +350,9 @@ export function AssignedLessonQuizzes({
     setRefresh((value) => value + 1);
   }
   async function start(lesson: string) {
-    if (busy || (attempt && !finished)) return;
+    if (busy || opening.current || (attempt && !finished)) return;
+    const request = { lesson };
+    opening.current = request;
     setBusy(true);
     setError("");
     try {
@@ -355,12 +361,17 @@ export function AssignedLessonQuizzes({
         lesson,
       });
       if (error) throw error;
+      if (opening.current !== request) return;
       setAttempt({ ...data, lesson });
       setResult(null);
     } catch {
-      setError("This quiz could not be opened for this athlete.");
+      if (opening.current === request)
+        setError("This quiz could not be opened for this athlete.");
     } finally {
-      setBusy(false);
+      if (opening.current === request) {
+        opening.current = null;
+        setBusy(false);
+      }
     }
   }
   // Stable curriculum slots win over editable titles. Legacy, unnumbered
