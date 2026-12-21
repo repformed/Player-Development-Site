@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { nativeApp } from "./mobile";
+import { appSurface, nativeApp } from "./mobile";
 
 type InstallPrompt = Event & {
   prompt: () => Promise<void>;
@@ -38,6 +38,7 @@ export function usePwa() {
       setPrompt(event as InstallPrompt);
     };
     const installedEvent = () => {
+      startOfflineSetup(true);
       setInstalled(true);
       setPrompt(null);
     };
@@ -93,6 +94,34 @@ export function usePwa() {
         "controllerchange",
         controllerChange,
       );
+      window.addEventListener("hashchange", checkRoute);
+      window.addEventListener("online", checkRoute);
+    }
+    let starting = false;
+    function checkRoute() {
+      startOfflineSetup(false);
+    }
+    function startOfflineSetup(justInstalled: boolean) {
+      if (
+        stopped ||
+        starting ||
+        nativeApp() ||
+        !import.meta.env.PROD ||
+        !("serviceWorker" in navigator)
+      )
+        return;
+      // Keep the full offline experience for existing installs and for
+      // visitors opening the app or installation instructions. A first
+      // public visit should not fetch the full offline app shell.
+      if (
+        !justInstalled &&
+        !appSurface() &&
+        !navigator.serviceWorker.controller &&
+        location.hash !== "#install" &&
+        location.hash !== "#app"
+      )
+        return;
+      starting = true;
       void navigator.serviceWorker
         .register(`${import.meta.env.BASE_URL}sw.js`, {
           scope: import.meta.env.BASE_URL,
@@ -107,14 +136,18 @@ export function usePwa() {
           updateFound();
         })
         .catch(() => {
+          starting = false;
           if (!stopped && !navigator.serviceWorker.controller)
             setMessage(
               "Offline setup could not finish. The website still works while connected; reopen it online to try again.",
             );
         });
     }
+    checkRoute();
     return () => {
       stopped = true;
+      window.removeEventListener("hashchange", checkRoute);
+      window.removeEventListener("online", checkRoute);
       window.removeEventListener("online", connection);
       window.removeEventListener("offline", connection);
       window.removeEventListener("beforeinstallprompt", installPrompt);

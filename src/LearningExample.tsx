@@ -84,7 +84,8 @@ function ExampleWeek() {
           {["Try an 80% retake", "Try a lower retake", "Reset sample scores"][attempt]}
         </button>
       </section>
-      <p>This is a preview, so no second lesson is supplied here. This example does not schedule or deliver anything.</p>
+      <p>Need help with downs? <a className="downs-guide" href="/football-iq/#downs">Practice downs and distance in the free guide</a>.</p>
+      <p>This preview covers one membership topic, so no second lesson is supplied here. This example does not schedule or deliver anything.</p>
     </>
   );
 }
