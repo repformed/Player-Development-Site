@@ -285,7 +285,7 @@ test("parent training, family profiles and credentials have separate screens wit
 test("public homepage retains its existing header, hero and footer", async ({
   page,
   context,
-}, info) => {
+}) => {
   await staffFixture(context, staffState());
   await page.goto("./#home");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
@@ -293,13 +293,17 @@ test("public homepage retains its existing header, hero and footer", async ({
   );
   await expect(page.locator(".private-header")).toHaveCount(0);
   await expect(page.locator(".website-footer")).toBeVisible();
-  if (info.project.name === "phone") {
+  // The navigation breakpoint applies to portrait tablets too.
+  if ((page.viewportSize()?.width ?? 1440) <= 900) {
+    await expect(page.getByRole("navigation", { name: "Main navigation" })).toBeHidden();
     await page.getByRole("button", { name: "Open navigation" }).click();
     await expect(
       page.getByRole("navigation", { name: "Mobile navigation" }),
     ).toBeVisible();
-  } else
+  } else {
+    await expect(page.getByRole("button", { name: "Open navigation" })).toBeHidden();
     await expect(
       page.getByRole("navigation", { name: "Main navigation" }),
     ).toBeVisible();
+  }
 });
