@@ -46,11 +46,26 @@ function FieldIllustration() {
 
 export function Home() {
   const { enabled } = useMotion();
+  // Start on the same still as reduced-motion visitors when bandwidth is scarce.
+  // A deliberate play request only applies to this visit.
+  const [waitForPlay, setWaitForPlay] = useState(() => {
+    const network = (navigator as Navigator & {
+      connection?: { saveData?: boolean; effectiveType?: string };
+    }).connection;
+    return (
+      network?.saveData === true ||
+      ["slow-2g", "2g", "3g"].includes(network?.effectiveType ?? "") ||
+      window.matchMedia("(prefers-reduced-data: reduce)").matches
+    );
+  });
   const [videoPaused, setVideoPaused] = useState(false);
+  const filmLabel = waitForPlay
+    ? "Play background video"
+    : videoPaused ? "Resume background video" : "Pause background video";
   return (
     <main className="home home-package-journey">
       <section className="hero">
-        <AthleteScene paused={videoPaused} />
+        <AthleteScene paused={videoPaused} waitForPlay={waitForPlay} />
         <div className="hero-copy">
           <div className="sport-tag">
             <span /> FOOTBALL · PLAYER DEVELOPMENT
@@ -81,16 +96,15 @@ export function Home() {
           <button
             className="hero-motion-control"
             type="button"
-            aria-label={
-              videoPaused ? "Resume background video" : "Pause background video"
-            }
-            title={
-              videoPaused ? "Resume background video" : "Pause background video"
-            }
-            aria-pressed={videoPaused}
-            onClick={() => setVideoPaused((value) => !value)}
+            aria-label={filmLabel}
+            title={filmLabel}
+            aria-pressed={waitForPlay ? undefined : videoPaused}
+            onClick={() => {
+              if (waitForPlay) setWaitForPlay(false);
+              else setVideoPaused((value) => !value);
+            }}
           >
-            {videoPaused ? (
+            {waitForPlay || videoPaused ? (
               <Play size={16} aria-hidden="true" />
             ) : (
               <Pause size={16} aria-hidden="true" />

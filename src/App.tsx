@@ -5,7 +5,7 @@ import {
   StaffDeliveryWorkspace,
 } from "./StaffTraining";
 import { StaffSettingsWorkspace } from "./Workspaces";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   ArrowLeft,
   ArrowRight,
@@ -91,7 +91,8 @@ import {
 import { navigationFor, isDemoPage } from "./views";
 import { PrivateHeader, PrivateFooter } from "./PrivateShell";
 const safeHash = () => {
-  const value = window.location.hash.slice(1);
+  const hash = window.location.hash.slice(1);
+  const value = hash === "demo-lesson" ? "demo" : hash;
   if (appSurface() && isDemoPage(value)) {
     window.history.replaceState(null, "", "#app");
     return "app";
@@ -195,6 +196,28 @@ export default function App() {
   const pageSnapshot = useRef(page);
   const [menu, setMenu] = useState(false);
   const menuToggle = useRef<HTMLButtonElement>(null);
+  const afterMenu = useRef<HTMLElement | null>(null);
+  useLayoutEffect(() => {
+    if (menu || !afterMenu.current) return;
+    // Measure only once React has actually removed the open navigation.
+    const next = afterMenu.current;
+    afterMenu.current = null;
+    const reveal = () => {
+      if (!next.isConnected || next !== document.activeElement) return;
+      const header = menuToggle.current?.closest("header");
+      const top = header?.getBoundingClientRect().bottom ?? 0;
+      const bounds = next.getBoundingClientRect();
+      if (bounds.top < top + 6 || bounds.bottom > window.innerHeight - 6) {
+        window.scrollBy({
+          top: bounds.top - top - Math.max(6, (innerHeight - top - bounds.height) / 2),
+          behavior: "instant",
+        });
+      }
+    };
+    reveal();
+    const frame = requestAnimationFrame(reveal);
+    return () => cancelAnimationFrame(frame);
+  }, [menu]);
   useEffect(() => {
     if (!menu) return;
     const phone = window.matchMedia("(max-width: 900px)");
@@ -257,9 +280,12 @@ export default function App() {
       setMenu(false);
       if (changed) {
         window.scrollTo(0, 0);
-        requestAnimationFrame(() =>
-          mainRef.current?.querySelector<HTMLElement>("h1")?.focus(),
-        );
+        requestAnimationFrame(() => {
+          const main = mainRef.current;
+          // The lesson manages its own initial keyboard focus.
+          if (location.hash === "#demo-lesson" && main?.querySelector(".learning-example-panel")) return;
+          main?.querySelector<HTMLElement>("h1")?.focus();
+        });
       }
     };
     window.addEventListener("hashchange", fn);
@@ -520,19 +546,8 @@ export default function App() {
                       next === document.body
                     )
                       return;
+                    afterMenu.current = next;
                     setMenu(false);
-                    requestAnimationFrame(() => {
-                      if (document.activeElement !== next) return;
-                      const bounds = next.getBoundingClientRect();
-                      if (
-                        bounds.top < header.getBoundingClientRect().bottom ||
-                        bounds.bottom > window.innerHeight
-                      )
-                        next.scrollIntoView({
-                          block: "center",
-                          behavior: "instant",
-                        });
-                    });
                   });
                 }
                 if (menu && event.key === "Escape") {

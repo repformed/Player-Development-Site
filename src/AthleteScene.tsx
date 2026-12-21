@@ -1,7 +1,7 @@
 import { FootballPhoto } from "./publicFeatures/FootballPhoto";
 import { useEffect, useRef, useState } from "react";
 import { useMotion } from "./motion";
-export function AthleteScene({ paused = false }: { paused?: boolean }) {
+export function AthleteScene({ paused = false, waitForPlay = false }: { paused?: boolean; waitForPlay?: boolean }) {
   const { enabled } = useMotion();
   const [posterReady, setPosterReady] = useState(false);
   const video = useRef<HTMLVideoElement>(null);
@@ -10,10 +10,10 @@ export function AthleteScene({ paused = false }: { paused?: boolean }) {
   // Give the existing high-priority still a head start on slow connections.
   // Never hold playback indefinitely if both versions of the poster fail.
   useEffect(() => {
-    if (!enabled || posterReady) return;
+    if (waitForPlay || !enabled || posterReady) return;
     const timeout = window.setTimeout(() => setPosterReady(true), 2500);
     return () => window.clearTimeout(timeout);
-  }, [enabled, posterReady]);
+  }, [enabled, posterReady, waitForPlay]);
   useEffect(() => {
     const element = video.current;
     if (!element || !enabled || failed) return;
@@ -53,7 +53,7 @@ export function AthleteScene({ paused = false }: { paused?: boolean }) {
       element.removeEventListener("seeked", update);
       element.pause();
     };
-  }, [enabled, failed, paused, posterReady]);
+  }, [enabled, failed, paused, posterReady, waitForPlay]);
   const media = `${import.meta.env.BASE_URL}media/`;
   return (
     <figure className="real-athlete-scene">
@@ -69,7 +69,7 @@ export function AthleteScene({ paused = false }: { paused?: boolean }) {
           alt="Licensed stock image of an adult football player running with the ball."
           fetchPriority="high"
         />
-        {enabled && posterReady && !failed && (
+        {enabled && !waitForPlay && posterReady && !failed && (
           <video
             ref={video}
             className={`hero-training-video ${playing ? "is-playing" : ""}`}
