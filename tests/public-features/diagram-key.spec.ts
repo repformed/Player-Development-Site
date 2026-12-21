@@ -28,6 +28,11 @@ test("All 11 position buttons show a distinct path by keyboard", async ({page, c
     await expect(row).toHaveAttribute("aria-expanded","true");
     const path=page.locator(".position-path");
     await expect(path).toHaveCount(1);
+    await expect(path).toBeInViewport({ratio:1});
+    await expect(row).toBeInViewport({ratio:1});
+    if ((await row.textContent())?.startsWith("Running back")) {
+      await expect(path.locator("text")).toHaveText(["C","G","P"]);
+    }
     await expect(path).toHaveAccessibleName((await row.textContent())+" example path from P");
     paths.add((await path.locator("path").nth(1).getAttribute("d"))!);
     expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);

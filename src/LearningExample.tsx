@@ -18,10 +18,24 @@ const assignments = [
 
 function PositionPath({ index, position }: { index: number; position: string }) {
   const [x,y,path,tip,angle] = assignments[index];
+  const diagram = useRef<SVGSVGElement>(null);
+  useLayoutEffect(() => {
+    const row = diagram.current?.closest("dd")?.parentElement;
+    if (!row) return;
+    const {top, bottom} = row.getBoundingClientRect();
+    if (top < 90 || bottom > window.innerHeight - 12)
+      row.scrollIntoView({ block: "center", behavior: "instant" });
+  }, [index]);
   return (
-    <svg className="position-path" viewBox="0 0 128 72" role="img" aria-label={position + " example path from P"}>
+    <svg ref={diagram} className="position-path" viewBox="0 0 128 72" role="img" aria-label={position + " example path from P"}>
       <rect width="128" height="72" rx="7" fill="#15392d" />
       <path d="M0 36H128" stroke="#b3d4be" strokeDasharray="5 5" />
+      {index === 1 && (
+        <g fill="#fff9ed" fontSize="15" fontWeight="800" textAnchor="middle">
+          <text x="43" y="30">C</text>
+          <text x="85" y="30">G</text>
+        </g>
+      )}
       <path d={path} fill="none" stroke="#ffcf66" strokeWidth="4" strokeLinejoin="round" />
       <path transform={"translate("+tip+") rotate("+angle+")"} d="M-9 -7L0 0L-9 7" stroke="#ffcf66" strokeWidth="4" strokeLinejoin="round" fill="none" />
       <circle cx={x} cy={y} r="13" fill="#fff9ed" />
@@ -145,7 +159,7 @@ export function LearningExample({ onPractice }: { onPractice: () => void }) {
                   <dl>
                     {[
                       ["Quarterback", "A curved arrow to the right shows a rollout toward that sideline."],
-                      ["Running back or fullback", "An arrow between the center and guard points through the A gap."],
+                      ["Running back or fullback", "The arrow runs between the center (C) and guard (G). That space is the A gap."],
                       ["Wide receiver", "An arrow straight upfield that turns inside shows where the route breaks."],
                       ["Tight end", "An arrow across the formation shows the path to the other side."],
                       ["Offensive line", "An arrow from a guard behind the center shows a pull across the formation."],
