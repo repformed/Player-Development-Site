@@ -711,3 +711,61 @@
   text-decoration: underline;
   text-underline-offset: .18em;
 }
+
+/* Show each rate before the detailed comparison, including on short laptops. */
+@media (min-width: 761px) {
+  .experience .memberships.proposed-memberships { padding-top: 2rem; }
+  .experience .proposed-memberships .page-intro { margin-bottom: 1rem; max-width: 62rem; }
+  .experience .proposed-memberships .page-intro h1 { font-size: clamp(2rem, 3.4vw, 3rem); margin-block: .5rem; }
+  .experience .proposed-memberships .page-intro p { margin: .5rem auto; font-size: 1rem; line-height: 1.5; }
+  .experience .proposed-memberships .membership-availability { margin-bottom: 1rem; padding: .875rem 1.25rem; }
+  .experience .proposed-memberships .membership-availability p { margin: .25rem 0 0; line-height: 1.5; }
+  .proposed-memberships .plan-shortcuts {
+    display: grid;
+    max-width: 60rem;
+    margin: 0 auto 1.25rem;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: .625rem;
+  }
+  .plan-shortcuts p { grid-column: 1 / -1; margin: 0; font-weight: 600; }
+  .plan-shortcuts button {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    text-align: left;
+    font: inherit;
+    font-size: 1rem;
+    line-height: 1.4;
+    color: #fff9ed;
+    border: 1px solid #877754;
+    background: #22231f;
+    padding: .875rem;
+    border-radius: .4rem;
+    gap: .5rem;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+    position: relative;
+  }
+  .plan-shortcuts button:hover { border-color: #ffe09b; }
+  .plan-shortcuts button:focus-visible, .proposed-package h2:focus-visible { outline: 2px solid #ffe09b; outline-offset: 3px; }
+  .plan-shortcuts button > span:first-child { font-weight: 600; }
+  .plan-shortcuts .plan-rates { margin-top: auto; font-size: .9375rem; font-variant-numeric: tabular-nums; }
+  .plan-shortcuts strong { font-size: 1.25rem; color: #f5d693; }
+  .plan-shortcuts .plan-rates span { display: block; padding-right: 1.25rem; }
+  .plan-shortcuts svg { position: absolute; bottom: 1rem; right: .875rem; }
+  .proposed-memberships .proposed-package { scroll-margin-top: 7rem; }
+}
+@media (min-width: 761px) and (max-width: 980px) {
+  .proposed-memberships .plan-shortcuts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 760px) {
+  .experience .memberships.proposed-memberships { padding-top: 1rem; }
+  .experience .proposed-memberships .page-intro h1 { font-size: 2rem; margin-block: .5rem; }
+  .experience .proposed-memberships .page-intro p { margin: .25rem auto 0; line-height: 1.45; }
+  .experience .proposed-memberships .membership-availability { padding: .625rem .75rem; margin-bottom: .75rem; }
+  .experience .proposed-memberships .membership-availability p { margin-top: .25rem; }
+}
+@media (max-width: 760px) {
+  .experience .memberships.proposed-memberships .page-intro { margin-top: 0; margin-bottom: .5rem; }
+  .experience .proposed-memberships .page-intro .tag { display: none; }
+}
