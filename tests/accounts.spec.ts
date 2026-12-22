@@ -580,6 +580,9 @@ test("parent profiles support private create, edit, cancel, repeated clicks, ref
     page.locator("main").getByText("Fictional Comet", { exact: true }),
   ).toBeVisible();
   expect(backend.counts.writes).toBe(1);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await page.getByRole("button", { name: "Profile privacy details" }).click();
+  await page.getByRole("button", { name: "Close privacy details" }).click();
   await page.locator("summary").filter({ has: page.getByText("Fictional Comet", { exact: true }) }).click();
   await page.getByRole("link", { name: "Open Fictional Comet profile", exact: true }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Fictional Comet", exact: true })).toBeVisible();
