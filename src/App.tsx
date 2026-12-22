@@ -1,11 +1,10 @@
-import {
-  TrainingWorkspace,
-  AssignTrainingWorkspace,
-  IndividualTrainingAccess,
-  StaffDeliveryWorkspace,
-} from "./StaffTraining";
-import { StaffSettingsWorkspace } from "./Workspaces";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+// Keep public layout rules ahead of the responsive overrides when screens load asynchronously.
+import "./memberships.css";
+import "./meetTheStaff.css";
+import "./contact.css";
+import "./customerHelp.css";
+import "./learningExample.css";
+import { Component, lazy, Suspense, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   ArrowLeft,
   ArrowRight,
@@ -52,19 +51,11 @@ import {
   Notice,
   Tag,
 } from "./components";
-import { ContentStudio } from "./ContentStudio";
 import { useSharedContent } from "./useSharedContent";
 import { AccountInvitationGate } from "./AccountInvitationGate";
 import { MotionShell } from "./Experience";
 import { usePwa } from "./pwa";
-import { InstallApp } from "./InstallApp";
-import { MemberAccountPage } from "./MemberAccount";
-import { FamilyDemo } from "./FamilyDemo";
 import { Home } from "./Home";
-import { Membership } from "./Membership";
-import { Contact } from "./Contact";
-import { MeetTheStaff } from "./MeetTheStaff";
-import { CustomerHelp } from "./CustomerHelp";
 import { SocialLinks } from "./SocialLinks";
 import { QuickHelp } from "./QuickHelp";
 import { appSurface, nativeApp } from "./mobile";
@@ -75,21 +66,119 @@ import {
   MobileWelcome,
 } from "./MobileApp";
 import { useNativeApp } from "./useNativeApp";
-import { MobileTraining } from "./MobileTraining";
-import { MobileStaffHome } from "./MobileStaffHome";
-import { CoachVideoReviews } from "./VideoReview";
 import { isStaff } from "./roles";
-import { ContentApprovals } from "./ContentApprovals";
-import { WorkoutBuilder } from "./WorkoutBuilder";
-import {
-  Workspace,
-  AccessWorkspace,
-  WorkspaceLibrary,
-  LaunchReadiness,
-  InterestWorkspace,
-} from "./Workspaces";
 import { navigationFor, isDemoPage } from "./views";
 import { PrivateHeader, PrivateFooter } from "./PrivateShell";
+
+// Keep the workspace tools off the public home page.
+const TrainingWorkspace = lazy(() =>
+  import("./StaffTraining").then((m) => ({ default: m.TrainingWorkspace })),
+);
+const AssignTrainingWorkspace = lazy(() =>
+  import("./StaffTraining").then((m) => ({
+    default: m.AssignTrainingWorkspace,
+  })),
+);
+const IndividualTrainingAccess = lazy(() =>
+  import("./StaffTraining").then((m) => ({
+    default: m.IndividualTrainingAccess,
+  })),
+);
+const StaffDeliveryWorkspace = lazy(() =>
+  import("./StaffTraining").then((m) => ({
+    default: m.StaffDeliveryWorkspace,
+  })),
+);
+const StaffSettingsWorkspace = lazy(() =>
+  import("./Workspaces").then((m) => ({ default: m.StaffSettingsWorkspace })),
+);
+const ContentStudio = lazy(() =>
+  import("./ContentStudio").then((m) => ({ default: m.ContentStudio })),
+);
+const MemberAccountPage = lazy(() =>
+  import("./MemberAccount").then((m) => ({ default: m.MemberAccountPage })),
+);
+const MobileTraining = lazy(() =>
+  import("./MobileTraining").then((m) => ({ default: m.MobileTraining })),
+);
+const MobileStaffHome = lazy(() =>
+  import("./MobileStaffHome").then((m) => ({ default: m.MobileStaffHome })),
+);
+const CoachVideoReviews = lazy(() =>
+  import("./VideoReview").then((m) => ({ default: m.CoachVideoReviews })),
+);
+const ContentApprovals = lazy(() =>
+  import("./ContentApprovals").then((m) => ({ default: m.ContentApprovals })),
+);
+const WorkoutBuilder = lazy(() =>
+  import("./WorkoutBuilder").then((m) => ({ default: m.WorkoutBuilder })),
+);
+const Workspace = lazy(() =>
+  import("./Workspaces").then((m) => ({ default: m.Workspace })),
+);
+const AccessWorkspace = lazy(() =>
+  import("./Workspaces").then((m) => ({ default: m.AccessWorkspace })),
+);
+const WorkspaceLibrary = lazy(() =>
+  import("./Workspaces").then((m) => ({ default: m.WorkspaceLibrary })),
+);
+const LaunchReadiness = lazy(() =>
+  import("./Workspaces").then((m) => ({ default: m.LaunchReadiness })),
+);
+const InterestWorkspace = lazy(() =>
+  import("./Workspaces").then((m) => ({ default: m.InterestWorkspace })),
+);
+
+const FamilyDemo = lazy(() =>
+  import("./FamilyDemo").then((m) => ({ default: m.FamilyDemo })),
+);
+const InstallApp = lazy(() =>
+  import("./InstallApp").then((m) => ({ default: m.InstallApp })),
+);
+const CustomerHelp = lazy(() =>
+  import("./CustomerHelp").then((m) => ({ default: m.CustomerHelp })),
+);
+const MeetTheStaff = lazy(() =>
+  import("./MeetTheStaff").then((m) => ({ default: m.MeetTheStaff })),
+);
+const Membership = lazy(() =>
+  import("./Membership").then((m) => ({ default: m.Membership })),
+);
+const Contact = lazy(() =>
+  import("./Contact").then((m) => ({ default: m.Contact })),
+);
+
+// The account gate stays outside the boundary. A missing route chunk must
+// leave a usable recovery action, without replaying an operation.
+class RouteBoundary extends Component<{ children: ReactNode }> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  render() {
+    return this.state.failed ? (
+      <section className="page" role="alert">
+        <h1 tabIndex={-1}>This page could not load.</h1>
+        <p>Check your connection and reload this page to try again.</p>
+        <button className="button" onClick={() => location.reload()}>
+          Reload page
+        </button>
+      </section>
+    ) : (
+      <Suspense
+        fallback={
+          <p role="status" className="page">
+            Loading your view…
+          </p>
+        }
+      >
+        {this.props.children}
+      </Suspense>
+    );
+  }
+}
+
+
 const safeHash = () => {
   const hash = window.location.hash.slice(1);
   const value = hash === "demo-lesson" ? "demo" : hash;
@@ -284,7 +373,24 @@ export default function App() {
           const main = mainRef.current;
           // The lesson manages its own initial keyboard focus.
           if (location.hash === "#demo-lesson" && main?.querySelector(".learning-example-panel")) return;
-          main?.querySelector<HTMLElement>("h1")?.focus();
+          // A new page may already have a focused field by the first frame.
+          if (!main || main.contains(document.activeElement) && document.activeElement !== main) return;
+          const heading = main.querySelector<HTMLElement>("h1");
+          if (heading) {
+            heading.focus();
+            return;
+          }
+          // The previous page may still be fetching this route. Do not move
+          // focus if the visitor already selected another control.
+          const active = document.activeElement;
+          const observer = new MutationObserver(() => {
+            const target = main.querySelector<HTMLElement>("h1");
+            if (!target) return;
+            observer.disconnect();
+            if (main.isConnected && document.activeElement === active &&
+                !main.querySelector(".learning-example-panel")) target.focus();
+          });
+          observer.observe(main, { childList: true, subtree: true });
         });
       }
     };
@@ -662,6 +768,7 @@ export default function App() {
                 ["app", "home", "app-workouts", "app-progress"].includes(page))
             }
           >
+            <RouteBoundary>
             {onboarding ? (
               <Onboarding
                 current={profile}
@@ -800,6 +907,7 @@ export default function App() {
                 interestLoading={shared.interestLoading}
               />
             )}
+            </RouteBoundary>
           </AccountInvitationGate>
         </div>
         {mobile ? (
