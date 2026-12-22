@@ -223,10 +223,18 @@ async function comparison(
     "Dependency producer/deployment/artifact changed",
   );
 }
+import { incident, verifyRecoveryBase } from "./pages-incident-50717892181.mjs";
+import { completeGuideUpdate } from "./pages-release-routing.mjs";
 export async function baselineChain(source, route, identity, read, graph) {
+  if (route.kind==="controller-bootstrap" && route.baselineSha===incident.failed){
+    verifyRecoveryBase(source,route,identity);
+    return [];
+  }
   const cumulative = changedPaths(source, identity.sourceSha, route.sourceSha);
   if (route.kind !== "controller-bootstrap")
     must(
+      (route.kind==="public-feature" && route.parents?.length===2 &&
+        route.baselineSha===identity.sourceSha && completeGuideUpdate(cumulative)) ||
       cumulative.every(
         (x) =>
           readerDocuments.has(x.path) ||
@@ -313,7 +321,7 @@ export async function routedProviderOperation(
     proofs.preview || null,
     proofs.hosted || null,
     proofs.fixture || null,
-    ports,
+    { ...ports,source },
   );
 }
 async function main() {
@@ -364,6 +372,12 @@ async function main() {
       route.attempt === 1,
     "Same-run trusted route required",
   );
+  if (command === "check-ci") {
+    must(!env.CLOUDFLARE_API_TOKEN && !env.PAGES_CLI,
+      "The CI preflight cannot receive a provider credential or CLI");
+    await ordinaryCI(env.GITHUB_SHA, gh(env), { wait: true, attempts: 16 });
+    return;
+  }
   if (command === "docs") {
     must(route.kind === "reader-documentation", "Documentation route only");
     await ordinaryCI(env.GITHUB_SHA, gh(env), { wait: true });
@@ -384,7 +398,7 @@ async function main() {
   );
   if (command === "baseline") {
     await revalidate(route, {}, env, source);
-    const ports = { read: automaticRead };
+    const ports = { read: automaticRead, source };
     const deploymentId = await providerPreflight(route, env, ports);
     const identity = await baselineIdentity(
       await cf(env)(project),
