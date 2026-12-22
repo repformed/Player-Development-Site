@@ -52,7 +52,7 @@ export function QuizPreview({
     return (
       <section>
         <h4>{submit ? "Quiz result" : "Practice result"}</h4>
-        <p>
+        <p role="status" aria-atomic="true">
           {score} of {questions.length} correct
         </p>
         {!submit &&
@@ -69,11 +69,12 @@ export function QuizPreview({
   // this attempt. Reusing the attempt with different picks would be misleading.
   const locked = busy || (!!submit && !!error);
   const q = questions[page];
-  function choice(i: number, text: string) {
+  function choice(i: number, text: string, label?: string) {
     return (
       <button
         type="button"
         disabled={locked}
+        aria-label={label}
         aria-pressed={answers[page] === i}
         className={answers[page] === i ? "button" : "button secondary"}
         onClick={() => setAnswers({ ...answers, [page]: i })}
@@ -84,10 +85,10 @@ export function QuizPreview({
   }
   return (
     <section aria-label="Athlete quiz preview">
-      <p>
-        Question {page + 1} of {questions.length}
-      </p>
-      <h4>{q.prompt}</h4>
+      <div aria-live="polite" aria-atomic="true">
+        <p>Question {page + 1} of {questions.length}</p>
+        <h4>{q.prompt}</h4>
+      </div>
       {q.diagram === "choices" ? (
         <div className="actions">
           {orders[page].map((i) => (
@@ -136,9 +137,9 @@ export function QuizPreview({
                   borderBlock: "2px solid white",
                 }}
               >
-                {choice(0, "40")}
+                {choice(0, "40", "40-yard line on the left")}
                 <strong>50</strong>
-                {choice(1, "40")}
+                {choice(1, "40", "40-yard line on the right")}
               </div>
             </>
           )}

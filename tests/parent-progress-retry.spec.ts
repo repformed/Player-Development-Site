@@ -1,3 +1,4 @@
+import { stallProgress } from "./stallProgress";
 import { expect, test } from "@playwright/test";
 import { fixture, profileId, state, uid } from "./workoutFixture";
 
@@ -44,3 +45,28 @@ test("parent retries a failed progress read without refreshing or changing athle
   expect(documentLoads).toBe(1);
   expect(backend.counts.reports).toBe(0);
 });
+
+for (const phase of ["headers", "body"] as const) {
+  test("Parent recovers after stalled progress " + phase, async ({ context, page, baseURL }) => {
+    if (new URL(baseURL!).hostname !== "127.0.0.1") throw Error("Local fixtures only");
+    await context.route("**/*", r =>
+      new URL(r.request().url()).origin === new URL(baseURL!).origin ? r.continue() : r.abort());
+    await fixture(context, state(), "parent");
+    const stall = await stallProgress(page, "parent_iq_calendar", phase);
+    let reads = 0;
+    page.on("request", request => {
+      if (request.url().endsWith("/rpc/parent_iq_calendar")) reads++;
+    });
+    await page.goto("./?source=app#workspace");
+    await stall.timeout();
+    const retry = page.getByRole("button", { name: "Retry progress" });
+    await expect(retry).toBeVisible();
+    await retry.click();
+    const calendar = page.getByRole("heading", { name: "Progress calendar" });
+    await expect(calendar).toBeVisible();
+    await stall.release();
+    await expect(calendar).toBeVisible();
+    await expect(retry).toHaveCount(0);
+    expect(reads).toBe(2);
+  });
+}

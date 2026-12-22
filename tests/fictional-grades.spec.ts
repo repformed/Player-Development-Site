@@ -352,3 +352,119 @@ test("Short browser view shows all four results before search even with wrapped 
   await expect(report.locator(".owner-grade-row")).toHaveCount(4);
   expect(reads).toBe(1);
 });
+
+test("An open owner report picks up retakes, clears revoked data and recovers without reloading", async ({
+  page, context,
+}) => {
+  await fixture(context, state(), "owner");
+  let reads = 0;
+  await context.route("**/rest/v1/rpc/lesson_quiz_grades", async route => {
+    reads++;
+    if (reads === 3)
+      return route.fulfill({status:403, json:{message:"Fictional revoked access"}});
+    return route.fulfill({json:reads === 1 ? results : [...results, {...results[0], correct:5}]});
+  });
+  await page.clock.install();
+  await page.goto("./#workspace");
+  const report = page.getByRole("region", {name:"Athlete grades"});
+  const scores = report.locator(".owner-grade-scores li");
+  await expect(scores).toHaveCount(8);
+  await expect(scores.first().locator("b")).toHaveText("20%");
+  const filter = report.getByRole("searchbox");
+  await filter.fill("Fictional 0");
+  await expect(scores).toHaveCount(2);
+  await page.clock.fastForward(31000);
+  await expect(scores.first().locator("b")).toHaveText("100%");
+  await expect(filter).toHaveValue("Fictional 0");
+  await filter.fill("");
+  await expect(scores).toHaveCount(8);
+  await page.clock.fastForward(31000);
+  await expect(report.getByRole("alert")).toContainText("Results could not be loaded");
+  await expect(scores).toHaveCount(0);
+  await page.clock.fastForward(31000);
+  await expect(scores).toHaveCount(8);
+  await expect(scores.first().locator("b")).toHaveText("100%");
+  expect(reads).toBe(4);
+});
+
+for (const phase of ["initial load", "automatic refresh"]) {
+  test("Owner grades recover from a stalled " + phase + " without reloading", async ({page,context}) => {
+    await fixture(context, state(), "owner");
+    const blocked = phase === "initial load" ? 1 : 2;
+    let reads = 0, documents = 0;
+    let release!: () => void;
+    const stall = new Promise<void>(resolve => { release = resolve; });
+    page.on("request", request => { if(request.resourceType()==="document") documents++; });
+    await context.route("**/rest/v1/rpc/lesson_quiz_grades", async route => {
+      const attempt = ++reads;
+      if (attempt === blocked) await stall;
+      await route.fulfill({json:attempt > blocked ? [...results,{...results[0],correct:5}] : results});
+    });
+    await page.clock.install();
+    const report = page.getByRole("region", { name:"Athlete grades" });
+    const scores = report.locator(".owner-grade-scores li");
+    try {
+      await page.goto("./#workspace");
+      if (blocked===2) {
+        await expect(scores).toHaveCount(8);
+        await page.clock.fastForward(31000);
+      }
+      await expect.poll(()=>reads).toBe(blocked);
+      await page.clock.fastForward(12500);
+      await expect(report.getByRole("alert")).toContainText("too long");
+      await expect(scores).toHaveCount(0);
+      const retry=report.getByRole("button",{name:"Retry grades"});
+      await expect(retry).toBeVisible();
+      if (blocked===1) await retry.click();
+      else await page.evaluate(()=>window.dispatchEvent(new Event("online")));
+      await expect(report.locator(".owner-grade-row")).toHaveCount(4);
+      await expect(scores).toHaveCount(8);
+      await expect(scores.first().locator("b")).toHaveText("100%");
+      release();
+      await page.clock.runFor(500);
+      await expect(scores.first().locator("b")).toHaveText("100%");
+      expect(reads).toBe(blocked+1);
+      expect(documents).toBe(1);
+    } finally {
+      release();
+    }
+  });
+}
+
+for (const changed of [false, true]) {
+  test("Owner grade pages " + (changed ? "retry a changing roster" : "include lower scores beyond the first response"), async ({ context, page }) => {
+    await fixture(context, state(), "owner");
+    // The server returns high scores first. A capped response can hide an
+    // entire athlete and all of the attempts that still need coaching.
+    const sorted = [...results].sort((a, b) => b.correct - a.correct);
+    let changeOnce = changed;
+    const offsets: number[] = [];
+    await context.route("**/rest/v1/rpc/lesson_quiz_grades*", async route => {
+      const request = route.request();
+      const start = Number(new URL(request.url()).searchParams.get("offset"));
+      offsets.push(start);
+      const count = start && changeOnce ? 9 : sorted.length;
+      if (start) changeOnce = false;
+      const rows = sorted.slice(start, start + 3);
+      const headers: Record<string, string> = {};
+      if (request.headers().prefer?.includes("count=exact")) {
+        headers["access-control-expose-headers"] = "Content-Range";
+        headers["content-range"] = start + "-" + (start + rows.length - 1) + "/" + count;
+      }
+      await route.fulfill({ status: 206, headers, json: rows });
+    });
+    await page.goto("./#workspace");
+    const report = page.getByRole("region", { name: "Athlete grades" });
+    const rows = report.locator(".owner-grade-row");
+    if (changed) {
+      const retry = report.getByRole("button", { name: "Retry grades" });
+      await expect(retry).toBeVisible();
+      await expect(rows).toHaveCount(0);
+      await retry.click();
+    }
+    await expect(rows).toHaveCount(4);
+    await expect(rows.locator(".owner-grade-scores li")).toHaveCount(8);
+    await expect(rows.first()).toContainText("20%");
+    expect(offsets).toEqual(changed ? [0, 3, 0, 3, 6] : [0, 3, 6]);
+  });
+}

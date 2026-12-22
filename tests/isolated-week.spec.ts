@@ -439,6 +439,15 @@ test("four athlete submissions, two households, owner first load, retry and week
       }
       if (lost) {
         await expect(card.getByRole("alert")).toContainText("Could not save");
+        if (card === a) {
+          await a.locator("summary").first().click();
+          await b.locator("summary").first().click();
+          await expect(b.getByRole("button", { name: "Take quiz" })).toHaveCount(0);
+          await b.getByRole("button", { name: "Return to your open quiz" }).click();
+          await expect(a.getByRole("alert")).toContainText("Could not save");
+          await expect(a.getByRole("button", { name: "Beta" })).toHaveAttribute("aria-pressed", "true");
+          await b.locator("summary").first().click();
+        }
         await card.getByRole("button", { name: "Submit quiz" }).click();
       }
     }
@@ -668,8 +677,7 @@ test("four athlete submissions, two households, owner first load, retry and week
       expect(ledger.ownerReads).toBe(reads);
     }
     await checkOwner(initial, 1);
-    await owner.reload();
-    await checkOwner(initial, 2);
+    await owner.evaluate(() => { document.documentElement.dataset.samePage = "initial"; });
     // Bring every remaining athlete through the same gate in their original tab.
     for (const [i, separate] of athleteTabs.entries()) {
       const content = separate.getByRole("region", {
@@ -742,8 +750,11 @@ test("four athlete submissions, two households, owner first load, retry and week
         }
       }
     }
-    await owner.reload();
-    await checkOwner(final, 3);
+    await owner.bringToFront();
+    await owner.evaluate(() => window.dispatchEvent(new Event("focus")));
+    await expect.poll(() => ledger.ownerReads).toBeGreaterThan(1);
+    await checkOwner(final, ledger.ownerReads);
+    await expect(owner.locator("html")).toHaveAttribute("data-same-page", "initial");
     expect(new Set(tabs.map((p) => p.context())).size).toBe(7);
     expect(submitted.size).toBe(4);
     for (const [i, person] of people.entries()) {
@@ -767,7 +778,7 @@ test("four athlete submissions, two households, owner first load, retry and week
         )
       ).rows,
     ).toEqual([{ n: 1 }]);
-    expect(ledger).toEqual({ saves: 16, videos: 2, ownerReads: 3 });
+    expect(ledger).toMatchObject({ saves: 16, videos: 2 });
     expect(
       (
         await db.query<{ n: number }>(

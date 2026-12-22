@@ -13,6 +13,38 @@ type Grade = {
   total: number;
   review: { prompt: string; correct: boolean; feedback: string }[];
 };
+
+// A capped first response is sorted by score, so treating it as the whole
+// report can hide athletes who need help. Keep one deadline for every page.
+async function loadGrades(
+  client: SupabaseClient,
+  athlete: string | undefined,
+  lesson: string | undefined,
+  signal: AbortSignal,
+) {
+  const query = () => client.rpc(
+    "lesson_quiz_grades",
+    { athlete: athlete || null, lesson: lesson || null },
+    { count: "exact" },
+  );
+  const first = await query().abortSignal(signal);
+  if (first.error || first.count === null) return first;
+  const rows: Grade[] = [...first.data];
+  const total = first.count;
+  if (!Number.isSafeInteger(total) || total < rows.length)
+    throw new Error("Invalid grade count");
+  while (rows.length < total) {
+    signal.throwIfAborted();
+    const page = await query().range(rows.length, total - 1).abortSignal(signal);
+    if (page.error) return page;
+    // Retakes can reorder the whole report. Never display a partial roster.
+    if (page.count !== total || !page.data.length || rows.length + page.data.length > total)
+      throw new Error("Grade list changed while loading");
+    rows.push(...page.data);
+  }
+  return { ...first, data: rows };
+}
+
 function gradeKey(row: Grade) {
   // Older grade responses did not identify the resource. Preserve their
   // existing best-attempt behavior without blending them with new responses.
@@ -235,36 +267,88 @@ function ScopedQuizGrades({
   const [retry, setRetry] = useState(0);
   useEffect(() => {
     let active = true;
-    // A late grades response must never clear an earlier roster failure.
-    void Promise.all([
-      client.rpc("lesson_quiz_grades", {
-        athlete: athlete || null,
-        lesson: lesson || null,
-      }),
-      lesson ? client.rpc("lesson_quiz_roster", { lesson }) : null,
-    ])
-      .then(([results, members]) => {
+    const dashboard = !athlete && !lesson;
+    let inFlight: AbortController | undefined;
+    let deadline: number | undefined;
+    let failed = false;
+    let timer: number | undefined;
+    let completedAt = 0;
+    // Only the open dashboard follows new results. Never overlap reads, use
+    // cached permissions or mix a reply from an older account into this one.
+    async function read() {
+      if (!active || inFlight) return;
+      const request = new AbortController();
+      inFlight = request;
+      window.clearTimeout(timer);
+      try {
+        const pending = Promise.all([
+          loadGrades(client, athlete, lesson, request.signal),
+          lesson ? client.rpc("lesson_quiz_roster", { lesson }).abortSignal(request.signal) : null,
+        ]);
+        // Cover the body read as well as connection setup. A transport can
+        // ignore cancellation, so a late response must lose the race too.
+        const timeout = new Promise<never>((_, reject) => {
+          deadline = window.setTimeout(() => {
+            reject(new Error("Grade request timed out"));
+            request.abort();
+          }, 12000);
+        });
+        const [results, members] = await Promise.race([pending, timeout]);
         if (!active) return;
+        failed = !!(results.error || members?.error);
         if (results.error || members?.error) {
-          setError(
-            results.error
-              ? "Results could not be loaded."
-              : "Roster could not be loaded.",
-          );
+          setError(results.error ? "Results could not be loaded." : "Roster could not be loaded.");
+          setRows([]);
+          setRoster([]);
         } else {
+          setError("");
           setRows(results.data || []);
           setRoster(members?.data || []);
         }
-        setLoading(false);
-      })
-      .catch(() => {
+      } catch {
         if (active) {
-          setError("Results could not be loaded.");
-          setLoading(false);
+          setRows([]);
+          setRoster([]);
+          failed = true;
+          setError(request.signal.aborted
+            ? "Grades took too long to load. Check your connection and retry."
+            : "Results could not be loaded.");
         }
-      });
+      } finally {
+        window.clearTimeout(deadline);
+        inFlight = undefined;
+        if (active) {
+          setLoading(false);
+          completedAt = Date.now();
+          if (dashboard && !document.hidden)
+            timer = window.setTimeout(() => void read(), 30000);
+        }
+      }
+    }
+    function resume() {
+      if (document.hidden) {
+        window.clearTimeout(timer);
+      } else if (failed || Date.now() - completedAt > 1500) {
+        void read();
+      } else if (!inFlight) {
+        window.clearTimeout(timer);
+        timer = window.setTimeout(() => void read(), 30000);
+      }
+    }
+    void read();
+    if (dashboard) {
+      document.addEventListener("visibilitychange", resume);
+      window.addEventListener("focus", resume);
+      window.addEventListener("online", resume);
+    }
     return () => {
       active = false;
+      inFlight?.abort();
+      window.clearTimeout(deadline);
+      window.clearTimeout(timer);
+      document.removeEventListener("visibilitychange", resume);
+      window.removeEventListener("focus", resume);
+      window.removeEventListener("online", resume);
     };
   }, [client, athlete, lesson, retry]);
   const best = new Map<string, Grade>();

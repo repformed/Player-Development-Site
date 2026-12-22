@@ -580,6 +580,9 @@ test("parent profiles support private create, edit, cancel, repeated clicks, ref
     page.locator("main").getByText("Fictional Comet", { exact: true }),
   ).toBeVisible();
   expect(backend.counts.writes).toBe(1);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await page.getByRole("button", { name: "Profile privacy details" }).click();
+  await page.getByRole("button", { name: "Close privacy details" }).click();
   await page.locator("summary").filter({ has: page.getByText("Fictional Comet", { exact: true }) }).click();
   await page.getByRole("link", { name: "Open Fictional Comet profile", exact: true }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Fictional Comet", exact: true })).toBeVisible();
@@ -806,10 +809,26 @@ test("expired email callbacks recover safely and the closed under-18 gate is ref
   );
   await expect(page.getByRole("alert")).toContainText("invalid or expired");
   await expect(page).not.toHaveURL(/error=/);
+  // Delay the transition frame until the parent has started entering an email.
+  await page.evaluate(() => {
+    const frame = window.requestAnimationFrame.bind(window);
+    const pending = new Map<number, FrameRequestCallback>();
+    window.requestAnimationFrame = (fn) => {
+      const id = frame(() => {});
+      pending.set(id, fn);
+      return id;
+    };
+    window.addEventListener("resume-account-frame", () => {
+      window.requestAnimationFrame = frame;
+      pending.forEach(fn => fn(performance.now()));
+    }, { once: true });
+  });
   await page.getByRole("button", { name: "Resend verification email" }).click();
   await page
     .getByLabel(/^(Adult|Account) email$/)
     .fill("fictional-parent@example.test");
+  await page.evaluate(() => window.dispatchEvent(new Event("resume-account-frame")));
+  await expect(page.getByLabel("Account email", { exact: true })).toBeFocused();
   await page
     .getByRole("button", { name: "Resend verification link", exact: true })
     .click();
@@ -887,7 +906,9 @@ test("Owner manages five levels with protected self access, confirmation, cancel
     name: "All accounts",
     exact: true,
   });
-  if (await allAccounts.isVisible()) await allAccounts.click();
+  await allAccounts.click();
+  await expect(allAccounts).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("details.access-person > summary").filter({hasText:"fictional-adult@example.test"})).toBeVisible();
   for (const summary of await page
     .locator("details.access-person > summary")
     .all())
@@ -1010,7 +1031,10 @@ test("a private family athlete joins with a parent code, reports practice withou
   await page.getByRole("button", { name: "Close access code" }).click();
   await signOut(page);
   await signIn(page, "fictional-adult@example.test");
-  await page.getByLabel("Parent’s private athlete access code").fill(code);
+  const join = page.getByLabel("Parent’s private athlete access code");
+  await join.fill(code);
+  await expect(join).toHaveValue(code);
+  await expect(page.getByRole("button", { name: "Connect my athlete profile" })).toBeEnabled();
   await page
     .getByRole("button", { name: "Connect my athlete profile" })
     .click();
