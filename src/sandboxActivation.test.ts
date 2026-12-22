@@ -35,6 +35,7 @@ it("settles an isolated purchase once, survives response loss and never revives 
       "030-paid-iq-progression-staging",
       "paid-iq-access",
       "fictional-pending-checkout",
+      "fictional-checkout-eligibility",
       "fictional-activation",
     ])
       await db.exec(sql(file));
@@ -98,6 +99,22 @@ it("settles an isolated purchase once, survives response loss and never revives 
  insert into lesson_quiz_releases values('${id(n + 10)}');
  insert into paid_iq_staging.curriculum values(${n},'${id(n + 10)}')`);
     }
+    const eligible = async (buyer = parent, athlete = profile) =>
+      (await db.query<{ ok: boolean }>(
+        "select public.fictional_checkout_eligible($1,$2) ok",
+        [buyer, athlete],
+      )).rows[0].ok;
+    for (const role of ["anon", "authenticated"]) {
+      await db.exec("set role " + role);
+      await expect(eligible()).rejects.toThrow(/permission denied/);
+      await db.exec("reset role");
+    }
+    await db.exec("set role service_role");
+    await expect(db.query("select * from player_profiles")).rejects.toThrow(/permission denied/);
+    expect(await eligible()).toBe(true);
+    expect(await eligible(sibling)).toBe(false);
+    expect(await eligible(parent, sibling)).toBe(false);
+    await db.exec("reset role");
     const start = new Date(Date.now() - 3000);
     const args = [
       receipt.intent,
@@ -142,6 +159,7 @@ it("settles an isolated purchase once, survives response loss and never revives 
       await expect(apply(wrong)).rejects.toThrow(/Reservation mismatch/);
     }
     await db.exec("update family_athlete_links set revoked_at=now()");
+    expect(await eligible()).toBe(false);
     await expect(apply()).rejects.toThrow(/no rows/);
     await db.exec(
       "update family_athlete_links set revoked_at=null,linked_at=now()",
@@ -151,12 +169,15 @@ it("settles an isolated purchase once, survives response loss and never revives 
       "update family_athlete_links set linked_at=now()-interval '1 hour'",
     );
     await db.exec("update delivery_client_settings set state='paused'");
+    expect(await eligible()).toBe(false);
     await expect(apply()).rejects.toThrow(/no rows/);
     await db.exec("update delivery_client_settings set state='active'");
     await db.exec("update player_profiles set age_group='ineligible'");
+    expect(await eligible()).toBe(false);
     await expect(apply()).rejects.toThrow(/no rows/);
     await db.exec("update player_profiles set age_group='18+'");
     await db.query("insert into showcase_profiles values ($1)", [profile]);
+    expect(await eligible()).toBe(false);
     await expect(apply()).rejects.toThrow(/no rows/);
     await db.exec("delete from showcase_profiles");
     await expect(
@@ -176,6 +197,7 @@ it("settles an isolated purchase once, survives response loss and never revives 
       "activated",
       "already applied",
     ]);
+    expect(await eligible()).toBe(false);
     expect(await count(profile)).toBe(2);
     expect(await count(sibling)).toBe(0);
     expect(
@@ -291,6 +313,7 @@ it("settles an isolated purchase once, survives response loss and never revives 
       );
     }
     await db.exec("update family_athlete_links set revoked_at=now()");
+    expect(await eligible()).toBe(false);
     await expect(renew()).rejects.toThrow(/Eligibility changed/);
     await db.exec("update family_athlete_links set revoked_at=null");
     expect(await count(profile)).toBe(0);

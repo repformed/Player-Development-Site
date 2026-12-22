@@ -51,36 +51,11 @@ Deno.serve(async (req) => {
       )
     ) return denied();
     const { profile } = choice;
-    const [parent, athlete, link] = await Promise.all([
-      db.from("member_accounts").select("user_id").eq("user_id", user.id).eq(
-        "account_type",
-        "parent",
-      ).maybeSingle().throwOnError(),
-      db.from("player_profiles").select("id").eq("id", profile).eq(
-        "owner_id",
-        user.id,
-      ).eq("age_group", "18+").maybeSingle().throwOnError(),
-      db.from("family_athlete_links").select("profile_id").eq(
-        "profile_id",
-        profile,
-      ).is("revoked_at", null).maybeSingle().throwOnError(),
-    ]);
-    if (!parent.data || !athlete.data || !link.data) return denied();
-    const demo = await db.from("showcase_profiles").select("id").eq(
-      "id",
-      profile,
-    ).maybeSingle().throwOnError();
-    if (demo.data) {
-      return reply(409, {
-        error: "This athlete already has complimentary access.",
-      });
-    }
-    const eligibility = await db.from("delivery_athlete_settings").select(
-      "profile_id",
-    )
-      .eq("profile_id", profile).eq("state", "paused").is("package_id", null)
-      .maybeSingle().throwOnError();
-    if (!eligibility.data) return denied();
+    const eligibility = await db.rpc("fictional_checkout_eligible", {
+      buyer: user.id,
+      athlete: profile,
+    }).throwOnError();
+    if (eligibility.data !== true) return denied();
     const stripe = new Stripe(key);
     if ((await stripe.accounts.retrieve()).id !== account) return unavailable();
     const settings = await stripe.tax.settings.retrieve();
