@@ -412,3 +412,13 @@ html:has(.position-examples[open], .learning-example fieldset) {
 .learning-example .position-examples[open] + .button {
   display: none;
 }
+
+.learning-example .downs-guide {
+  color: #ffe09b;
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+.learning-example .downs-guide:focus-visible {
+  outline: 3px solid #ffe09b;
+  outline-offset: 3px;
+}

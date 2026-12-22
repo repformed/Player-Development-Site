@@ -225,11 +225,10 @@ export function FamilyDemo({ app = false, signedIn = false }: { app?: boolean; s
       </a>
       <div className="member-heading">
         <Tag>FOOTBALL DEMO · SAMPLE DATA</Tag>
-        <h1 ref={demoHeading} tabIndex={-1}>Explore fictional practice.</h1>
+        <h1 ref={demoHeading} tabIndex={-1}>Try Football IQ.</h1>
         <p>
-          Try a diagram lesson, a sample question and an example weekly
-          learning pattern, then explore fictional family controls and guided
-          practice.
+          Read a play, answer one question and see how a training week works.
+          You can also try a practice session with a fictional athlete.
         </p>
       </div>
       <LearningExample

@@ -26,8 +26,8 @@ test("Keyboard lesson, quiz, week and practice focus stay clear of the header", 
     })).toBe(true);
   };
   await expect(page.locator(".customer-demo h1")).toBeInViewport();
-  await expect(page.getByRole("button", { name: "Open learning example" })).toBeInViewport();
-  await enter("Open learning example");
+  await expect(page.getByRole("button", { name: "Start the free lesson" })).toBeInViewport();
+  await enter("Start the free lesson");
   await clear(".learning-example h3");
   await enter("Try the sample question");
   await clear(".learning-example h3");

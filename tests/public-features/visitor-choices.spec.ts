@@ -91,7 +91,7 @@ test("Retaking a sample quiz explains the weekly rule and keeps the higher score
 }) => {
   await page.goto("./#demo");
   const btn = (name: string) => page.getByRole("button", { name, exact: true });
-  await btn("Open learning example").click();
+  await btn("Start the free lesson").click();
   await btn("Try the sample question").click();
   await page
     .getByRole("radio", { name: "A player’s planned movement" })
@@ -152,7 +152,7 @@ for (const width of [320, 390]) {
       await page.setViewportSize({ width, height: width === 320 ? 568 : 844 });
       await page.emulateMedia({ reducedMotion: "reduce" });
       await page.goto("./#demo");
-      await page.getByRole("button", { name: "Open learning example" }).click();
+      await page.getByRole("button", { name: "Start the free lesson" }).click();
       await page.locator(".position-examples summary").press("Enter");
       const rows = page.locator(".position-examples dt button");
       const close = page.getByRole("button", {
@@ -195,7 +195,7 @@ for (const width of [320, 390]) {
       await page.setViewportSize({ width, height: width === 320 ? 568 : 844 });
       await page.emulateMedia({ reducedMotion: "reduce" });
       await page.goto("./#demo");
-      await page.getByRole("button", { name: "Open learning example" }).click();
+      await page.getByRole("button", { name: "Start the free lesson" }).click();
       await page
         .getByRole("button", { name: "Try the sample question" })
         .click();

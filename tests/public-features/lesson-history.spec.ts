@@ -9,9 +9,9 @@ test("Guided demo and lesson history restore the matching page and keyboard focu
   await page.goto("./#demo-lesson");
   const lesson = page.getByRole("heading", { name: /Example lesson:/ });
   const intro = page.getByRole("heading", {
-    name: "Explore fictional practice.",
+    name: "Try Football IQ.",
   });
-  const open = page.getByRole("button", { name: "Open learning example" });
+  const open = page.getByRole("button", { name: "Start the free lesson" });
   await expect(lesson).toBeFocused();
   await page.getByRole("button", { name: "Try the sample question" }).click();
   await expect(

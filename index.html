@@ -43,63 +43,87 @@
       content="black-translucent"
     />
     <style>
+      body:has(.startup-fallback) { margin:0; background:#111; }
       .startup-fallback {
-        max-width: 42rem;
-        margin: 10vh auto;
-        padding: 2rem;
-        background: #181818;
-        color: #f5f1e8;
-        border-top: 3px solid #c7a45c;
-        font:
-          1rem/1.6 system-ui,
-          sans-serif;
+        box-sizing:border-box;
+        max-width:76rem;
+        min-height:100vh;
+        margin:0 auto;
+        padding:0 clamp(1.25rem, 5vw, 4rem) 4rem;
+        color:#faf5eb;
+        background:#111;
+        font:1rem/1.55 "DM Sans", system-ui, sans-serif;
+        overflow-wrap:anywhere;
       }
-      .startup-fallback h1 {
-        margin: 0 0 1rem;
-        color: #f5f1e8;
-        font:
-          700 2rem/1.2 system-ui,
-          sans-serif;
+      .startup-fallback .startup-brand {
+        display:flex;
+        align-items:center;
+        gap:.75rem;
+        min-height:4.5rem;
+        border-bottom:1px solid #48453e;
+        font:700 1.4rem/1 "Barlow Condensed", system-ui, sans-serif;
+        letter-spacing:.04em;
       }
-      .startup-fallback p {
-        margin: 0.75rem 0;
-        color: inherit;
-        font: inherit;
+      .startup-fallback .startup-intro { padding:clamp(2rem,8vh,6rem) 0 2rem; }
+      .startup-fallback h1, .startup-fallback h2 {
+        margin:0 0 1rem;
+        color:inherit;
+        font:700 clamp(2.6rem, 9vw, 5.6rem)/.99 "Barlow Condensed", system-ui, sans-serif;
+        letter-spacing:-.02em;
+        text-transform:uppercase;
+        max-width:14ch;
       }
-      .startup-fallback a {
-        color: #e5c978;
-        text-decoration: underline;
-        text-underline-offset: 3px;
-        overflow-wrap: anywhere;
+      .startup-fallback h1 span { color:#dec07a; display:block; }
+      .startup-fallback h2 { font-size:1.55rem; max-width:none; line-height:1.15; }
+      .startup-fallback section { padding:1.5rem 0 .6rem; border-top:1px solid #48453e; }
+      .startup-fallback p { margin:.75rem 0 1rem; color:inherit; font:inherit; max-width:55ch; }
+      .startup-fallback a { color:#f5d895; text-decoration:underline; text-underline-offset:4px; }
+      .startup-fallback .startup-intro a { display:inline-block; }
+      .startup-fallback .startup-intro a:not(.startup-lesson) { padding:.6rem 0; }
+      .startup-fallback a.startup-lesson {
+        padding:.85rem 1rem;
+        margin:0 1.25rem .8rem 0;
+        font-weight:700;
+        background:#e1c27e;
+        color:#141414;
+        border-radius:4px;
+        text-decoration:none;
       }
-      .startup-fallback a:focus-visible {
-        outline: 3px solid #e5c978;
-        outline-offset: 4px;
-      }
+      .startup-fallback a:focus-visible { outline:3px solid #ffe19e; outline-offset:4px; }
+      .startup-fallback .startup-plans { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr)); gap:1.2rem; }
+      .startup-fallback .startup-plans dt { color:#f5d895; font-weight:700; }
+      .startup-fallback .startup-plans dd { margin:.25rem 0 0; }
+      @media (max-width:360px) { .startup-fallback h1 {font-size:2rem;} }
     </style>
     <noscript><style>.interactive-loading { display: none; }</style></noscript>
   </head>
   <body>
     <div id="root">
       <main class="startup-fallback" aria-label="Repformed website information">
-        <h1>Football Training for Every Position</h1>
-        <h2>Learn the game by position</h2>
-        <p>Football IQ. Purposeful practice. A clearer next step. We’re building
-          a learning and training path for families and adult athletes.</p>
-        <p>Prelaunch. Membership enrollment is not open; explore the proposed
-          plans and express interest. The existing private adult pilot is separate.</p>
-        <h2 id="membership">Explore the proposed packages</h2>
-        <p>Football-IQ lessons and quizzes, guided practice and position development
-          form the proposed training path. Membership enrollment is not open.</p>
-        <p>Enable JavaScript to compare the four proposed packages.</p>
-        <h2 id="demo">Try a free Football IQ lesson</h2>
-        <p>The fictional interactive demo needs JavaScript. You can still read a
-          <a href="/football-iq/">free Football IQ lesson</a> without an account.</p>
-        <p>Read our <a href="/learn/">free football guides</a> without JavaScript.</p>
-        <h2 id="staff">About the Repformed team</h2>
-        <p>Enable JavaScript to see the team profiles, or contact us with questions.</p>
-        <h2 id="contact">Contact Repformed</h2>
-        <p role="status" class="interactive-loading">Loading the interactive website…</p>
+        <div class="startup-brand">
+          <img src="./brand/repformed-mark.svg" width="38" height="26" alt="" />
+          REPFORMED
+        </div>
+        <div class="startup-intro" id="demo">
+          <h1>Football Training <span>for Every Position</span></h1>
+          <p>See how your position fits the play. Try a free Football IQ lesson and check your answer without an account.</p>
+          <a class="startup-lesson" href="/football-iq/#diagram">Try the free lesson</a>
+          <a href="/learn/">Browse free guides</a>
+          <p>Membership enrollment is not open. The invited adult pilot is separate.</p>
+        </div>
+        <section id="membership" aria-labelledby="startup-packages">
+          <h2 id="startup-packages">Compare proposed packages</h2>
+          <p>Prices are in USD per athlete before applicable sales tax. Each level includes the previous one.</p>
+          <dl class="startup-plans">
+            <div><dt>Foundation</dt><dd>$9.99 / month or $99 / year</dd><dd>Football IQ lessons and quizzes</dd></div>
+            <div><dt>Fundamentals</dt><dd>$19.99 / month or $199 / year</dd><dd>Guided movement practice</dd></div>
+            <div><dt>Position Development</dt><dd>$39.99 / month or $399 / year</dd><dd>Position-specific drills</dd></div>
+            <div><dt>Elite Coaching</dt><dd>$69.99 / month or $699 / year</dd><dd>Two coaching corrections per month</dd></div>
+          </dl>
+          <p><a href="/service-policies/">Read the proposed service policies</a></p>
+        </section>
+        <section id="staff" aria-labelledby="contact">
+          <h2 id="contact">Contact Repformed</h2>
         <p>
           JavaScript is needed to use the interest form and account pages. To
           contact the team without JavaScript, type Repformed, then the @ sign,
@@ -110,6 +134,7 @@
           <a href="mailto:Repformed@gmail.com">email Repformed@gmail.com</a>.
         </p>
         <p>Opening an email link does not send a message or submit interest.</p>
+        </section>
       </main>
     </div>
     <script type="module" src="/src/main.tsx"></script>

@@ -84,7 +84,8 @@ function ExampleWeek() {
           {["Try an 80% retake", "Try a lower retake", "Reset sample scores"][attempt]}
         </button>
       </section>
-      <p>This is a preview, so no second lesson is supplied here. This example does not schedule or deliver anything.</p>
+      <p>Want to practice downs? <a className="downs-guide" href="/football-iq/#downs">Practice downs and distance in the free guide</a>.</p>
+      <p>This preview covers one membership topic, so no second lesson is supplied here. This example does not schedule or deliver anything.</p>
     </>
   );
 }
@@ -132,9 +133,16 @@ export function LearningExample({ onPractice }: { onPractice: () => void }) {
   // A direct link can leave the old static #demo anchor scrolled into view.
   // Reset only on initial entry, never when closing the lesson for practice.
   useLayoutEffect(() => {
-    if (location.hash === "#demo" && window.scrollY > 0) {
-      window.scrollTo({ top: 0, behavior: "instant" });
-    }
+    if (location.hash !== "#demo") return;
+    const resetEntry = () => {
+      if (location.hash === "#demo" && opener.current && window.scrollY > 0)
+        window.scrollTo({ top: 0, behavior: "instant" });
+    };
+    resetEntry();
+    // History can restore the old quiz's scroll position after popstate.
+    // The cleared lesson is shorter, so that offset now lands in family setup.
+    const frame = requestAnimationFrame(resetEntry);
+    return () => cancelAnimationFrame(frame);
   }, []);
   const restoreOpener = useRef(false);
   useLayoutEffect(() => {
@@ -161,14 +169,14 @@ export function LearningExample({ onPractice }: { onPractice: () => void }) {
   return (
     <section className="learning-example" aria-label="Lesson and quiz example">
       <Tag>LESSON → QUIZ → WEEKLY PLAN</Tag>
-      <h2>Read a play diagram’s key.</h2>
+      <h2>Read a play diagram</h2>
       <p>
         No account needed. Your quiz answers stay on this page.
         Membership videos and public enrollment are not available.
       </p>
       {step === "closed" ? (
         <button ref={opener} className="button" onClick={() => move("lesson")}>
-          Open learning example
+          Start the free lesson
         </button>
       ) : (
         <>
