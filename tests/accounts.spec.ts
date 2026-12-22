@@ -1031,7 +1031,10 @@ test("a private family athlete joins with a parent code, reports practice withou
   await page.getByRole("button", { name: "Close access code" }).click();
   await signOut(page);
   await signIn(page, "fictional-adult@example.test");
-  await page.getByLabel("Parent’s private athlete access code").fill(code);
+  const join = page.getByLabel("Parent’s private athlete access code");
+  await join.fill(code);
+  await expect(join).toHaveValue(code);
+  await expect(page.getByRole("button", { name: "Connect my athlete profile" })).toBeEnabled();
   await page
     .getByRole("button", { name: "Connect my athlete profile" })
     .click();

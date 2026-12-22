@@ -373,7 +373,8 @@ export default function App() {
           const main = mainRef.current;
           // The lesson manages its own initial keyboard focus.
           if (location.hash === "#demo-lesson" && main?.querySelector(".learning-example-panel")) return;
-          if (!main) return;
+          // A new page may already have a focused field by the first frame.
+          if (!main || main.contains(document.activeElement) && document.activeElement !== main) return;
           const heading = main.querySelector<HTMLElement>("h1");
           if (heading) {
             heading.focus();

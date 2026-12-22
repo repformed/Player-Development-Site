@@ -581,6 +581,7 @@ function ConnectedAccount({
       )}
       {userId &&
         !recovery &&
+        loaded &&
         !linkedPlayer &&
         (shared.role === null || shared.role === "athlete") &&
         !ownedPlayers.length && (
