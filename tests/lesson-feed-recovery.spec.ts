@@ -90,7 +90,11 @@ test("A late start for a withdrawn lesson cannot replace the current quiz", asyn
       case "showcase_week_one": return send([]);
       case "athlete_has_recording": return send(false);
       case "start_lesson_quiz": {
-        const item = offered;
+        // Playwright may publish the request before this handler runs.
+        // Freeze the lesson by its submitted ID, even after the feed changes.
+        const id = r.request().postDataJSON().lesson;
+        if (id !== first.id && id !== second.id) return r.abort();
+        const item = id === first.id ? first : second;
         if (item === first) await hold;
         return send({id:item.id,questions:[{prompt:item.content.title+" question",choices:["Left","Right"],diagram:"right"}]});
       }
@@ -108,7 +112,8 @@ test("A late start for a withdrawn lesson cannot replace the current quiz", asyn
     await expect(page.getByText("Replacement lesson",{exact:false}).first()).toBeVisible();
     await start.click();
     await page.getByRole("button",{name:"40-yard line on the right"}).click();
-    const done=page.waitForResponse(r=>r.url().endsWith("/start_lesson_quiz"));
+    const done=page.waitForResponse(r=>r.url().endsWith("/start_lesson_quiz") &&
+      r.request().postDataJSON().lesson === first.id);
     resume();
     await done;
     await page.evaluate(()=>new Promise<void>(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
