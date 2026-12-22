@@ -133,9 +133,16 @@ export function LearningExample({ onPractice }: { onPractice: () => void }) {
   // A direct link can leave the old static #demo anchor scrolled into view.
   // Reset only on initial entry, never when closing the lesson for practice.
   useLayoutEffect(() => {
-    if (location.hash === "#demo" && window.scrollY > 0) {
-      window.scrollTo({ top: 0, behavior: "instant" });
-    }
+    if (location.hash !== "#demo") return;
+    const resetEntry = () => {
+      if (location.hash === "#demo" && opener.current && window.scrollY > 0)
+        window.scrollTo({ top: 0, behavior: "instant" });
+    };
+    resetEntry();
+    // History can restore the old quiz's scroll position after popstate.
+    // The cleared lesson is shorter, so that offset now lands in family setup.
+    const frame = requestAnimationFrame(resetEntry);
+    return () => cancelAnimationFrame(frame);
   }, []);
   const restoreOpener = useRef(false);
   useLayoutEffect(() => {
@@ -162,7 +169,7 @@ export function LearningExample({ onPractice }: { onPractice: () => void }) {
   return (
     <section className="learning-example" aria-label="Lesson and quiz example">
       <Tag>LESSON → QUIZ → WEEKLY PLAN</Tag>
-      <h2>What does the arrow mean?</h2>
+      <h2>Read a play diagram</h2>
       <p>
         No account needed. Your quiz answers stay on this page.
         Membership videos and public enrollment are not available.
