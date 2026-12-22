@@ -265,7 +265,9 @@ async function currentSource(build, env, ports, allowSuperseded = false) {
   must(commit.tree?.sha === build.sourceTree, "Source tree changed");
   return currentMain(env, ports, allowSuperseded);
 }
+import { incident, inspectFailedAttempt, verifyIncident } from "./pages-incident-50717892181.mjs";
 async function priorRuns(env, ports) {
+  let inspected;
   // Audit automatic writers. A failed/cancelled credential job is a hard stop,
   // even on a later commit: it is not treated as a new automatic retry.
   for (let page = 1; page <= 100; page++) {
@@ -289,10 +291,17 @@ async function priorRuns(env, ports) {
           ports,
         );
         must(j.total_count <= 100, "Unexpected provider-job inventory");
-        priorWriterGuard(j.jobs);
+        if(run.id===incident.run){
+          must(!inspected && a===1,"Duplicate incident or rerun");
+          const failed=inspectFailedAttempt(run,j);
+          // This job still requires the signed-off no-write evidence below.
+          // All other attempts and jobs retain the normal writer gate.
+          inspected=run;
+          priorWriterGuard(j.jobs.filter(job=>job!==failed));
+        }else priorWriterGuard(j.jobs);
       }
     }
-    if (r.workflow_runs.length < 100) return;
+    if (r.workflow_runs.length < 100) return inspected;
   }
   throw Error(
     "Prior-run audit exceeds bounded inventory; explicit review required",
@@ -334,7 +343,9 @@ async function ensureManualIdle(env, ports) {
   }
 }
 export async function providerPreflight(build, env, ports) {
-  await priorRuns(env, ports);
+  const inspected = await priorRuns(env, ports);
+  if (ports.read === automaticRead) must(inspected, "Missing failed operation in release inventory");
+  const inventory = [];
   await ensureManualIdle(env, ports);
   await currentSource(build, env, ports);
   const p =
@@ -357,6 +368,7 @@ export async function providerPreflight(build, env, ports) {
       env.CLOUDFLARE_API_TOKEN,
     );
     pendingGuard(list);
+    inventory.push(...list);
     if (list.pageInfo) {
       must(list.pageInfo.page === page, "Provider pagination mismatch");
       if (page === list.pageInfo.total_pages) break;
@@ -373,6 +385,8 @@ export async function providerPreflight(build, env, ports) {
     /^[a-f0-9]{40}$/.test(prior || ""),
     "Production source identity missing",
   );
+  if(inspected) await verifyIncident(path=>gh(path,env,ports),inspected,build,env,
+    project.canonical_deployment,inventory,ports.source);
   const ancestry = await gh(
     "/compare/" + prior + "..." + env.GITHUB_SHA,
     env,

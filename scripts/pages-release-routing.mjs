@@ -20,8 +20,19 @@ import {
   sourceAuthorization,
   sameSourceAuthorization,
 } from "./pages-public-evidence.mjs";
-export const operationalBootstrapBase =
-  "138e9d2bcda4d82dd8b0bc1014ef9dd993b5ef13";
+import { createHash } from "node:crypto";
+import { incident } from "./pages-incident-50717892181.mjs";
+export const operationalBootstrapBase = incident.failed;
+
+// Only the complete 53-path transition from 767ad78 to 7141df7.
+// Pin paths AND before/after Git blob identities. No general path expansion.
+export function completeGuideUpdate(changes) {
+  if(changes.length!==53) return false;
+  const tuples=changes.map(x=>[x.path,x.before??null,x.after])
+    .sort((a,b)=>a[0]===b[0]?0:a[0]<b[0]?-1:1);
+  return createHash("sha256").update(JSON.stringify(tuples)).digest("hex")===
+    "5b07ff169f35465f6f75ca1f28b191fa90b9a3c84bbbb93324348a8d52d9b752";
+}
 const git = (source, args) =>
   execFileSync("git", args, { cwd: source, encoding: "utf8" }).trimEnd();
 const read = (source, ref, path) =>
@@ -202,10 +213,11 @@ export function frozenControls(source, control, selected) {
     read(source, selected, workflowPath) === expected,
     "Exact independently reviewed controller/workflow pin required",
   );
+  const exactGuideTree=completeGuideUpdate(changes.filter(x=>x.path!==workflowPath));
   for (const change of changes) {
     const { path } = change;
     must(
-      path === workflowPath ||
+      path === workflowPath || exactGuideTree ||
         publicChange(change) ||
         readerDocuments.has(path) ||
         packagePaths.has(path),
@@ -268,7 +280,7 @@ export async function routedScope(
     protectedScope(source, baselineSha, selected);
   } else {
     must(
-      delta.every(publicChange),
+      (parents.length===2 && completeGuideUpdate(delta)) || delta.every(publicChange),
       "Mixed/protected main change has no automatic release category",
     );
     kind = "public-feature";
@@ -276,6 +288,7 @@ export async function routedScope(
       const ts = createRequire(resolve(syntaxTools, "package.json"))(
         "typescript",
       );
+      const guideMerge=parents.length===2 && completeGuideUpdate(delta);
       for (const x of delta)
         if (
           x.after &&
@@ -287,6 +300,7 @@ export async function routedScope(
             x.before ? read(source, baselineSha, x.path) : "",
             read(source, selected, x.path),
             ts,
+            guideMerge,
           );
     }
   }

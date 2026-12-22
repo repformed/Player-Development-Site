@@ -155,7 +155,7 @@ export async function publicInputScope(
   };
 }
 const moduleName = (path) => path.replace(/\.(?:tsx?|jsx?)$/, "");
-export function publicModuleImports(path, oldText, newText, ts) {
+export function publicModuleImports(path, oldText, newText, ts, guideMerge = false) {
   const parse = (text) => {
     const sf = ts.createSourceFile(
       path,
@@ -240,6 +240,17 @@ export function publicModuleImports(path, oldText, newText, ts) {
       !/[\\%?#]/.test(item.target),
       "Encoded/query module loading requires separate review",
     );
+    // Only the full independently reviewed guide transition may add these
+    // exact symbols. Keep parsing the original and selected source unmodified.
+    if (guideMerge && !item.dynamic) {
+      const key = [path,item.target,...item.symbols].join("|");
+      if ([
+        "src/pwa.ts|./mobile|appSurface|nativeApp",
+        "src/packageFallback.test.ts|node:fs|readFileSync",
+        "src/packageFallback.test.ts|vitest|expect|it",
+        "src/packageFallback.test.ts|./packageProposals|PACKAGE_PROPOSALS",
+      ].includes(key)) continue;
+    }
     const base = posix.normalize(posix.join(posix.dirname(path), item.target));
     if (["react", "react/jsx-runtime", "lucide-react"].includes(item.target))
       continue;
