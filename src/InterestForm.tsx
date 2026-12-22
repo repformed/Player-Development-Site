@@ -127,6 +127,18 @@ export function InterestForm({
           Adult email
           <input
             id="adult-interest-email"
+            onInvalid={(event) => {
+              // WebKit can ignore scroll-margin during native form validation.
+              // Keep validation and its focus intact, then reveal the email.
+              const field = event.currentTarget;
+              requestAnimationFrame(() => {
+                if (!field.isConnected || document.activeElement !== field) return;
+                const header = document.querySelector(".header")?.getBoundingClientRect();
+                const rect = field.getBoundingClientRect();
+                if (rect.top < (header?.bottom ?? 0) + 8 || rect.bottom > innerHeight)
+                  field.scrollIntoView({ block: "center", behavior: "instant" });
+              });
+            }}
             type="email"
             autoComplete="email"
             maxLength={254}

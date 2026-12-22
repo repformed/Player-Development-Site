@@ -45,7 +45,7 @@ for (const width of [390, 1440])
       const initialHistory = await page.evaluate(() => history.length);
       await page.keyboard.press("Enter");
       await expect(page).toHaveURL(/#demo$/);
-      const heading = page.getByRole("heading", { name: "Explore fictional practice.", level: 1 });
+      const heading = page.getByRole("heading", { name: "Try Football IQ.", level: 1 });
       await expect(heading).toBeFocused();
       await expect(heading).toHaveAttribute("tabindex", "-1");
       await expect(heading).toBeVisible();

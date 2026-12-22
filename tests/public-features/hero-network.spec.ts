@@ -29,7 +29,7 @@ test("MP4 remains a fallback and an unsupported player keeps the football still"
   context,
   page,
 }) => {
-  await context.route("**/media/training-loop.webm", (r) => r.abort("failed"));
+  await context.route(/\/media\/(?:phone\/)?training-loop\.webm$/, (r) => r.abort("failed"));
   await page.goto("./");
   const still = page.locator(".hero .training-poster");
   await expect.poll(() => still.evaluate((el: HTMLImageElement) => el.naturalWidth)).toBeGreaterThan(0);
@@ -45,3 +45,25 @@ test("MP4 remains a fallback and an unsupported player keeps the football still"
     await expect(page.locator(".hero-training-video.is-playing")).toHaveCount(0);
   }
 });
+
+for (const width of [390, 640, 641, 1280]) {
+  test(`The ${width}px player downloads only the matching loop even after rotation`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    const clips = new Set<string>();
+    page.on("request", (request) => {
+      const path = new URL(request.url()).pathname;
+      if (/training-loop\.(webm|mp4)$/.test(path)) clips.add(path);
+    });
+    await page.goto("./");
+    const video = page.locator(".hero-training-video");
+    await expect(video).toHaveClass(/is-playing/);
+    await expect(video).toHaveJSProperty("videoWidth", width <= 640 ? 640 : 1080);
+    await expect(video).toHaveJSProperty("videoHeight", width <= 640 ? 800 : 1350);
+    const original = await video.evaluate((el: HTMLVideoElement) => el.currentSrc);
+    expect(original.includes("/media/phone/")).toBe(width <= 640);
+    await page.setViewportSize({ width: width > 640 ? 390 : 844, height: 640 });
+    await expect(video).toHaveClass(/is-playing/);
+    await expect(video).toHaveJSProperty("currentSrc", original);
+    expect([...clips]).toEqual([new URL(original).pathname]);
+  });
+}

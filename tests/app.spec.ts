@@ -381,3 +381,85 @@ test("another tab's update preserves unsaved work and offers a working confirmed
     await server.close();
   }
 });
+
+test("Public browsing waits for app setup and the install link prepares offline access", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("./");
+  await expect(page.locator(".hero .training-poster")).toBeVisible();
+  await page.goto("./#membership");
+  await expect(page.locator(".proposed-package")).toHaveCount(4);
+  expect(
+    await page.evaluate(
+      async () => (await navigator.serviceWorker.getRegistrations()).length,
+    ),
+  ).toBe(0);
+  await page.locator('a[href="#install"]').last().click();
+  await expect(page.locator(".app-cache-status")).toContainText(
+    "ready for offline use",
+    { timeout: 20000 },
+  );
+  expect(
+    await page.evaluate(
+      async () => (await navigator.serviceWorker.getRegistrations()).length,
+    ),
+  ).toBe(1);
+});
+
+test("A direct demo link skips the home portrait and offline cache", async ({
+  page,
+}) => {
+  const portraits: string[] = [];
+  page.on("request", (request) => {
+    if (request.url().endsWith("/assets/solo-football.webp"))
+      portraits.push(request.url());
+  });
+  await page.goto("./#demo-lesson");
+  await expect(page.locator(".learning-example-panel h3")).toBeVisible();
+  expect(portraits).toHaveLength(0);
+  expect(
+    await page.evaluate(
+      async () => (await navigator.serviceWorker.getRegistrations()).length,
+    ),
+  ).toBe(0);
+});
+
+test("The installed shell survives an origin outage and keeps the approved field", async ({
+  page,
+}) => {
+  const server = await updateServer();
+  try {
+    await page.goto(server.url);
+    await expect(page.locator(".app-cache-status")).toContainText(
+      "ready for offline use",
+      { timeout: 20000 },
+    );
+    await expect
+      .poll(() =>
+        page.evaluate(() => Boolean(navigator.serviceWorker.controller)),
+      )
+      .toBe(true);
+    await page.evaluate(() =>
+      localStorage.setItem("pd-offline-sample", "fictional"),
+    );
+    await page.goto(server.url.replace("#install", "#home"));
+    await expect(page.locator(".hero h1")).toBeVisible();
+  } finally {
+    await server.close();
+  }
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await expect(page.locator(".hero h1")).toBeVisible();
+  const field = page.getByRole("img", {
+    name: "Repformed-branded football field illustration",
+    exact: true,
+  });
+  await expect(field).toBeAttached();
+  await field.scrollIntoViewIfNeeded();
+  await expect
+    .poll(() => field.evaluate((image: HTMLImageElement) => image.naturalWidth))
+    .toBe(1672);
+  expect(
+    await page.evaluate(() => localStorage.getItem("pd-offline-sample")),
+  ).toBe("fictional");
+});

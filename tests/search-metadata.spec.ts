@@ -29,7 +29,7 @@ test("client replaces static fallback once and keeps account/sample routes exclu
   await expect(robots).toHaveAttribute("content", "index,follow");
   await page.evaluate(() => location.hash = "demo");
   await expect(robots).toHaveAttribute("content", "noindex,nofollow");
-  await expect(page.getByRole("button", { name: "Open learning example" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Start the free lesson" })).toBeVisible();
   await page.goBack();
   await expect(robots).toHaveAttribute("content", "index,follow");
   await page.goto("./?source=app#app");

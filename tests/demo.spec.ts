@@ -78,7 +78,7 @@ test("homepage is responsive and sample demo is obvious", async ({
   await expect(page.getByText(/\bbasketball\b|\bsoccer\b/i)).toHaveCount(0);
   await primaryDemo.click();
   await expect(page).toHaveURL(/#demo$/);
-  await expect(page.getByRole("heading", { name: "Explore fictional practice.", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Try Football IQ.", exact: true })).toBeVisible();
   await page.goBack();
   const weekly = page.getByRole("heading", { name: "A week with a clear next step.", exact: true });
   await weekly.scrollIntoViewIfNeeded();

@@ -9,7 +9,7 @@ test("Short phone keeps the lesson button visible even with the diagram heading 
   await page.setViewportSize({ width: 320, height: 568 });
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("./#demo");
-  const start = page.getByRole("button", { name: "Open learning example" });
+  const start = page.getByRole("button", { name: "Start the free lesson" });
   await expect(start).toBeVisible();
   await page.evaluate(() => document.fonts.ready);
   // WebKit wraps the heading on this viewport. Reproduce that wrap in Chromium.

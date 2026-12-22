@@ -38,7 +38,7 @@ test("signed-out visitors can reach the free demo from Guides and answer the sam
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Free Football Guides");
   await page.getByRole("link", { name: "Try the free demo" }).click();
   await expect(page).toHaveURL(/\/#demo$/);
-  await page.getByRole("button", { name: "Open learning example" }).click();
+  await page.getByRole("button", { name: "Start the free lesson" }).click();
   await page.getByRole("button", { name: "Try the sample question" }).click();
   await page.getByRole("radio", { name: "A player’s planned movement" }).check();
   await page.getByRole("button", { name: "Check example answer" }).click();

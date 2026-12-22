@@ -66,9 +66,8 @@ export function Membership({
         <Tag>FOUR LEVELS OF SUPPORT</Tag>
         <h1 tabIndex={-1}>Choose the support your athlete needs.</h1>
         <p>
-          Football IQ means learning and understanding football: the rules,
-          positions, terminology, reading plays and each player’s job. Start
-          there, then add practice and coaching support as needed.
+          Football IQ means learning and understanding football. It covers the
+          rules, positions, terminology, reading plays and each player’s job.
         </p>
       </div>
       <section
@@ -76,13 +75,33 @@ export function Membership({
         aria-label="Current availability"
       >
         <strong>Memberships are coming soon.</strong>
-        <p>Try the <a href="#demo">free lesson and quiz</a> now. Prices are in US dollars per athlete. Expressing interest is free.
-          It does not enroll you or take payment.</p>
+        <p>Try the <a href="#demo-lesson">free lesson and quiz</a> now. Prices are in US dollars per athlete.
+          Both monthly and annual prices exclude applicable sales tax.</p>
+      </section>
+      <nav className="plan-shortcuts" aria-label="Jump to a proposed package">
+        <p>Compare plans before tax</p>
+        {PACKAGE_PROPOSALS.map((plan) => (
+          <button key={plan.id} type="button" onClick={() => {
+            const title = document.getElementById("package-" + plan.id);
+            title?.focus({ preventScroll: true });
+            title?.closest("article")?.scrollIntoView({ block: "start", behavior: "instant" });
+          }}>
+            <span>{plan.name}</span>
+            <span className="plan-rates"><strong>${plan.monthly}</strong> / month
+              <span>${plan.annual} / year</span>
+            </span>
+            <ArrowRight size={16} aria-hidden="true" />
+          </button>
+        ))}
+      </nav>
+      <div className="plan-terms">
+        <p>Each level includes the one before it. Savings compare one annual payment with 12 monthly payments before tax.</p>
+        <p>Sharing interest is free. It does not enroll you or take payment.</p>
         <p><a href="/service-policies/">Read the planned cancellation, refund, review and retention policies</a>.</p>
         <button className="text-button" onClick={focusInterest}>
           Share your interest <ArrowRight size={17} />
         </button>
-      </section>
+      </div>
       <section
         className="proposed-package-grid"
         aria-label="Compare proposed packages"
@@ -94,13 +113,14 @@ export function Membership({
             key={p.id}
           >
             <div className="proposal-identity">
-              <h2 id={`package-${p.id}`}>{p.name}</h2>
+              <h2 tabIndex={-1} id={`package-${p.id}`}>{p.name}</h2>
               <div className="proposal-price">
                 <strong>${p.monthly}</strong>
                 <span>USD / athlete / month</span>
               </div>
               <p className="proposal-annual">
                 ${p.annual} / year · save ${p.annualSavings}
+                <br />Plus applicable sales tax
               </p>
             </div>
             <p className="proposal-audience">{p.audience}</p>

@@ -5,7 +5,7 @@ import {
   StaffDeliveryWorkspace,
 } from "./StaffTraining";
 import { StaffSettingsWorkspace } from "./Workspaces";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   ArrowLeft,
   ArrowRight,
@@ -91,7 +91,8 @@ import {
 import { navigationFor, isDemoPage } from "./views";
 import { PrivateHeader, PrivateFooter } from "./PrivateShell";
 const safeHash = () => {
-  const value = window.location.hash.slice(1);
+  const hash = window.location.hash.slice(1);
+  const value = hash === "demo-lesson" ? "demo" : hash;
   if (appSurface() && isDemoPage(value)) {
     window.history.replaceState(null, "", "#app");
     return "app";
@@ -177,8 +178,76 @@ export default function App() {
   const stateSnapshot = useRef<State>(initial.state);
   const [warning, setWarning] = useState(initial.warning);
   const [page, setPage] = useState(safeHash);
+  useEffect(() => {
+    const titles: Record<string, string> = {
+      contact: "Contact",
+      demo: "Free football demo",
+      staff: "Meet the staff",
+      membership: "Proposed packages",
+      install: "Install the app",
+    };
+    if (!Object.hasOwn(titles, page)) return;
+    const original = document.title;
+    document.title = titles[page] + " | Repformed";
+    return () => {
+      document.title = original;
+    };
+  }, [page]);
   const pageSnapshot = useRef(page);
   const [menu, setMenu] = useState(false);
+  const menuToggle = useRef<HTMLButtonElement>(null);
+  const afterMenu = useRef<HTMLElement | null>(null);
+  useLayoutEffect(() => {
+    if (menu || !afterMenu.current) return;
+    // Measure only once React has actually removed the open navigation.
+    const next = afterMenu.current;
+    afterMenu.current = null;
+    const reveal = () => {
+      if (!next.isConnected || next !== document.activeElement) return;
+      const header = menuToggle.current?.closest("header");
+      const top = header?.getBoundingClientRect().bottom ?? 0;
+      const bounds = next.getBoundingClientRect();
+      if (bounds.top < top + 6 || bounds.bottom > window.innerHeight - 6) {
+        window.scrollBy({
+          top: bounds.top - top - Math.max(6, (innerHeight - top - bounds.height) / 2),
+          behavior: "instant",
+        });
+      }
+    };
+    reveal();
+    const frame = requestAnimationFrame(reveal);
+    return () => cancelAnimationFrame(frame);
+  }, [menu]);
+  useEffect(() => {
+    if (!menu) return;
+    const phone = window.matchMedia("(max-width: 900px)");
+    const switchToDesktop = () => {
+      if (phone.matches) return;
+      const header = menuToggle.current?.closest("header");
+      const active = document.activeElement;
+      setMenu(false);
+      // The browser can blur the toggle as soon as desktop CSS hides it.
+      if (
+        !header ||
+        (active !== document.body &&
+          active !== menuToggle.current &&
+          !active?.closest(".mobile-nav"))
+      )
+        return;
+      const links = Array.from(
+        header.querySelectorAll<HTMLAnchorElement>(".desktop-nav a"),
+      );
+      const destination =
+        links.find(
+          (link) => link.getAttribute("href") === active?.getAttribute("href"),
+        ) ??
+        links.find((link) => link.hasAttribute("aria-current")) ??
+        links[0];
+      destination?.focus({ preventScroll: true });
+    };
+    phone.addEventListener("change", switchToDesktop);
+    return () => phone.removeEventListener("change", switchToDesktop);
+  }, [menu]);
   const [detail, setDetail] = useState<Drill | null>(null);
   const [ready, setReady] = useState<string[] | null>(null);
   const [ack, setAck] = useState(false);
@@ -211,9 +280,12 @@ export default function App() {
       setMenu(false);
       if (changed) {
         window.scrollTo(0, 0);
-        requestAnimationFrame(() =>
-          mainRef.current?.querySelector<HTMLElement>("h1")?.focus(),
-        );
+        requestAnimationFrame(() => {
+          const main = mainRef.current;
+          // The lesson manages its own initial keyboard focus.
+          if (location.hash === "#demo-lesson" && main?.querySelector(".learning-example-panel")) return;
+          main?.querySelector<HTMLElement>("h1")?.focus();
+        });
       }
     };
     window.addEventListener("hashchange", fn);
@@ -415,7 +487,7 @@ export default function App() {
   ].includes(page);
   const demoPage = isDemoPage(page);
   const headerNav: Array<[string, string]> =
-    !mobile && !privatePage && !demoPage && nav.some(([id]) => id === "home")
+    !mobile && !privatePage && (!demoPage || page === "demo") && nav.some(([id]) => id === "home")
       ? nav.flatMap((item) =>
           item[0] === "home" ? [item, ["free-guides", "Free Guides"]] : [item],
         )
@@ -458,7 +530,33 @@ export default function App() {
                 <span>Fictional profiles · No account required</span>
               </div>
             )}
-            <header className="header">
+            <header
+              className="header"
+              onKeyDown={(event) => {
+                if (menu && event.key === "Tab") {
+                  const header = event.currentTarget;
+                  // Wait for native Tab navigation. Collapsing on blur would
+                  // move a pointer target between pointerdown and click.
+                  requestAnimationFrame(() => {
+                    const next = document.activeElement;
+                    if (
+                      !header.isConnected ||
+                      !(next instanceof HTMLElement) ||
+                      header.contains(next) ||
+                      next === document.body
+                    )
+                      return;
+                    afterMenu.current = next;
+                    setMenu(false);
+                  });
+                }
+                if (menu && event.key === "Escape") {
+                  event.preventDefault();
+                  setMenu(false);
+                  menuToggle.current?.focus({ preventScroll: true });
+                }
+              }}
+            >
               <div className="header-inner">
                 <Logo />
                 <nav className="desktop-nav" aria-label="Main navigation">
@@ -489,6 +587,7 @@ export default function App() {
                     <ArrowUpRight size={17} />
                   </a>
                   <button
+                    ref={menuToggle}
                     className="icon-button mobile-menu"
                     onClick={() => setMenu(!menu)}
                     aria-label={menu ? "Close navigation" : "Open navigation"}
@@ -569,14 +668,14 @@ export default function App() {
                 onChoose={chooseProfile}
                 onCancel={() => go(profile ? "today" : "home")}
               />
-            ) : page === "demo" && (!shared.signedIn || isStaff(shared.role)) ? (
-              <FamilyDemo app={mobile} />
+            ) : page === "demo" ? (
+              <FamilyDemo app={mobile} signedIn={shared.signedIn} />
             ) : (page === "app" || (mobile && page === "home")) &&
               (!shared.signedIn || !mobile) ? (
               <MobileWelcome signedIn={shared.signedIn} />
             ) : page === "app-help" || (nativeApp() && page === "install") ? (
               <MobileHelp app={app} />
-            ) : (["workspace", "demo"].includes(page) && !isStaff(shared.role)) ||
+            ) : (page === "workspace" && !isStaff(shared.role)) ||
               (mobile &&
                 ["workspace", "app", "home"].includes(page) &&
                 !isStaff(shared.role)) ||
@@ -740,10 +839,12 @@ export default function App() {
                 </div>
               </nav>
             </div>
-            <div className="footer-follow">
-              <span>Follow Repformed</span>
-              <SocialLinks compact />
-            </div>
+            {page !== "contact" && (
+              <div className="footer-follow">
+                <span>Follow Repformed</span>
+                <SocialLinks compact />
+              </div>
+            )}
             <div className="footer-bottom">
               <span>© {new Date().getFullYear()} Repformed</span>
               <nav
