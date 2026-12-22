@@ -7,7 +7,7 @@ test.beforeEach(async ({ context, page }) => {
 });
 async function open(page: import("@playwright/test").Page) {
   await page.goto("./#demo");
-  await page.getByRole("button", { name: "Open learning example" }).click();
+  await page.getByRole("button", { name: "Start the free lesson" }).click();
   await expect(
     page.getByRole("heading", {
       name: "Example lesson: read the diagram’s key.",
@@ -96,7 +96,7 @@ test("public learning example connects text lesson, answer feedback and proposed
     .click();
   await expect(page.locator("#demo-setup-label")).toBeFocused();
   await expect(
-    page.getByRole("button", { name: "Open learning example" }),
+    page.getByRole("button", { name: "Start the free lesson" }),
   ).toBeVisible();
 });
 test("closing, backtracking, refresh and interrupted navigation clear the sample without changing practice controls", async ({
@@ -118,22 +118,22 @@ test("closing, backtracking, refresh and interrupted navigation clear the sample
   ).not.toBeChecked();
   await page.getByRole("button", { name: "Close learning example" }).click();
   await expect(
-    page.getByRole("button", { name: "Open learning example" }),
+    page.getByRole("button", { name: "Start the free lesson" }),
   ).toBeFocused();
-  await page.getByRole("button", { name: "Open learning example" }).click();
+  await page.getByRole("button", { name: "Start the free lesson" }).click();
   await page.getByRole("button", { name: "Try the sample question" }).click();
   await page.reload();
   await expect(
-    page.getByRole("button", { name: "Open learning example" }),
+    page.getByRole("button", { name: "Start the free lesson" }),
   ).toBeVisible();
-  await page.getByRole("button", { name: "Open learning example" }).click();
+  await page.getByRole("button", { name: "Start the free lesson" }).click();
   await page.getByRole("button", { name: "Try the sample question" }).click();
   await page
     .getByRole("link", { name: "← Exit demo · Back to website" })
     .click();
   await page.goBack();
   await expect(
-    page.getByRole("button", { name: "Open learning example" }),
+    page.getByRole("button", { name: "Start the free lesson" }),
   ).toBeVisible();
   await expect(
     page.getByRole("radio", { name: "A player’s planned movement" }),

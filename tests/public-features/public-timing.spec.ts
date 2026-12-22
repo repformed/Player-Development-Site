@@ -21,7 +21,9 @@ test("Public proposals and example week agree on the planned opening", async ({
   await page
     .getByRole("link", { name: "free lesson and quiz", exact: true })
     .click();
-  await page.getByRole("button", { name: "Open learning example" }).click();
+  const title = page.getByRole("heading", { name: /Example lesson: read/ });
+  await expect(title).toBeFocused();
+  await expect(title).toBeInViewport();
   await page.getByRole("button", { name: "Try the sample question" }).click();
   await page
     .getByRole("radio", { name: "A player’s planned movement" })

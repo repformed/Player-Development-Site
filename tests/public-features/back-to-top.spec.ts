@@ -38,14 +38,18 @@ test("reduced motion uses immediate scroll and focus before scrolling", async ({
   await page.addInitScript(() => {
     const events: string[] = [];
     Object.assign(window, { backTopEvents: events });
-    const native = Element.prototype.scrollIntoView;
-    Element.prototype.scrollIntoView = function (options) {
-      if (this.matches("main.home h1")) {
-        events.push(document.activeElement === this ? "focused" : "unfocused");
-        events.push(typeof options === "object" ? options.behavior || "" : "");
+    const native = window.scrollTo.bind(window);
+    window.scrollTo = ((options: ScrollToOptions | number, y?: number) => {
+      if (typeof options === "number") {
+        native(options, y ?? 0);
+        return;
       }
-      native.call(this, options);
-    };
+      if (options.top === 0) {
+        events.push(document.activeElement?.matches("main.home h1") ? "focused" : "unfocused");
+        events.push(options.behavior || "");
+      }
+      native(options);
+    }) as typeof window.scrollTo;
   });
   await page.goto("/#home");
   await page.getByRole("button", { name: "Back to top", exact: true }).click();
@@ -87,4 +91,19 @@ test("missing decorative image keeps a named usable control without horizontal o
       () => document.documentElement.scrollWidth <= innerWidth,
     ),
   ).toBe(true);
+});
+
+test("Back to top keeps all lines of the phone headline below the sticky bar", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/#home");
+  const back = page.getByRole("button", { name: "Back to top", exact: true });
+  await back.scrollIntoViewIfNeeded();
+  await back.press("Enter");
+  const heading = page.getByRole("heading", { level: 1 });
+  await expect(heading).toBeFocused();
+  await expect.poll(() => heading.evaluate(el =>
+    window.scrollY < 1 &&
+    el.getBoundingClientRect().top >= document.querySelector("header")!.getBoundingClientRect().bottom
+  )).toBe(true);
 });

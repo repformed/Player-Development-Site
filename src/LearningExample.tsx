@@ -2,27 +2,147 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { Tag } from "./components";
 import "./learningExample.css";
 type Step = "closed" | "lesson" | "question" | "week";
+const assignments = [
+  [37, 56, "M37 56 Q46 24 105 28", "105 28", 4],
+  [64, 57, "M64 57 L64 10", "64 10", -90],
+  [106, 55, "M106 55 V18 H44", "44 18", 180],
+  [98, 49, "M98 49 Q75 68 19 44", "19 44", 202],
+  [39, 42, "M39 42 Q52 67 88 48 L97 18", "97 18", -73],
+  [41, 22, "M41 22 L74 59", "74 59", 48],
+  [85, 15, "M85 15 L57 58", "57 58", 123],
+  [27, 34, "M27 34 L83 10", "83 10", -23],
+  [29, 57, "M29 57 Q52 55 73 28", "73 28", -52],
+  [64, 44, "M64 44 L86 10", "86 10", -57],
+  [53, 55, "M53 55 L73 32 L114 14", "114 14", -24],
+] as const;
+
+function PositionPath({ index, position }: { index: number; position: string }) {
+  const [x,y,path,tip,angle] = assignments[index];
+  const diagram = useRef<SVGSVGElement>(null);
+  useLayoutEffect(() => {
+    const row = diagram.current?.closest("dd")?.parentElement;
+    if (!row) return;
+    const {top, bottom} = row.getBoundingClientRect();
+    if (top < 90 || bottom > window.innerHeight - 12)
+      row.scrollIntoView({ block: "center", behavior: "instant" });
+  }, [index]);
+  return (
+    <svg ref={diagram} className="position-path" viewBox="0 0 128 72" role="img" aria-label={position + " example path from P"}>
+      <rect width="128" height="72" rx="7" fill="#15392d" />
+      <path d="M0 36H128" stroke="#b3d4be" strokeDasharray="5 5" />
+      {index === 1 && (
+        <g fill="#fff9ed" fontSize="15" fontWeight="800" textAnchor="middle">
+          <text x="43" y="30">C</text>
+          <text x="85" y="30">G</text>
+        </g>
+      )}
+      <path d={path} fill="none" stroke="#ffcf66" strokeWidth="4" strokeLinejoin="round" />
+      <path transform={"translate("+tip+") rotate("+angle+")"} d="M-9 -7L0 0L-9 7" stroke="#ffcf66" strokeWidth="4" strokeLinejoin="round" fill="none" />
+      <circle cx={x} cy={y} r="13" fill="#fff9ed" />
+      <text x={x} y={y+6} fill="#122b22" textAnchor="middle" fontWeight="800" fontSize="18">P</text>
+    </svg>
+  );
+}
+
+function RouteKey({ quiz = false }: { quiz?: boolean }) {
+  return (
+    <div className="route-key">
+      <svg viewBox="0 0 128 72" role="img" aria-label="A circle marked P with a gold arrow that goes up, then turns right.">
+        <rect width="128" height="72" rx="8" fill="#15392d" />
+        <path d="M0 16h128M0 56h128" stroke="#7caa95" strokeOpacity=".55" />
+        <path d="M0 39h128" stroke="#b3d4be" strokeDasharray="5 5" />
+        <path d="M34 48V20H101m-10 -9 10 9-10 9" fill="none" stroke="#ffcf66" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+        <circle cx="34" cy="55" r="12" fill="#fff9ed" />
+        <text x="34" y="61" textAnchor="middle" fill="#122b22" fontSize="20" fontWeight="800">P</text>
+      </svg>
+      <p>{quiz ? "Follow the arrow from P." : <><strong>P</strong> marks the player. The arrow shows the planned path, not speed or the outcome.</>}</p>
+    </div>
+  );
+}
+function ExampleWeek() {
+  const [attempt, setAttempt] = useState(0);
+  const passed = attempt > 0;
+  return (
+    <>
+      <p>Foundation pairs two Football IQ videos with two quizzes each week.
+        Foundation has no drills.</p>
+      <p>New lessons are planned to open Mondays at 12:00 a.m. Central Time.
+        Both lessons open together. Earn at least 80% on each to unlock the next pair on Monday.</p>
+      <section className="sample-week" aria-label="Sample quiz scores">
+        <h4>Try a sample retake</h4>
+        <p>These are fictional scores. Your answers stay on this page.</p>
+        <dl>
+          <div><dt>Quiz 1 · Reading a play</dt><dd>100%</dd></div>
+          <div><dt>Quiz 2 · Downs</dt><dd>{passed ? "80%" : "60%"}</dd></div>
+        </dl>
+        <p role="status">
+          {attempt === 0 && "Next week is locked. A 100% and a 60% average 80%, but both quizzes must pass."}
+          {attempt === 1 && "Both quizzes passed. The next two lessons open Monday at midnight Central."}
+          {attempt === 2 && "You scored 60% on the retake. Your best score stays at 80%, so both lessons still open Monday."}
+        </p>
+        <button type="button" className="button secondary" onClick={() => setAttempt((n) => (n + 1) % 3)}>
+          {["Try an 80% retake", "Try a lower retake", "Reset sample scores"][attempt]}
+        </button>
+      </section>
+      <p>Want to practice downs? <a className="downs-guide" href="/football-iq/#downs">Practice downs and distance in the free guide</a>.</p>
+      <p>This preview covers one membership topic, so no second lesson is supplied here. This example does not schedule or deliver anything.</p>
+    </>
+  );
+}
+
 /** Public illustration only: no backend, media, learner identity, score or persistence. */
 export function LearningExample({ onPractice }: { onPractice: () => void }) {
-  const [step, setStep] = useState<Step>("closed");
+  const [step, setStep] = useState<Step>(() =>
+    location.hash === "#demo-lesson" ? "lesson" : "closed",
+  );
+  const [position, setPosition] = useState(-1);
   const [answer, setAnswer] = useState("");
   const [checked, setChecked] = useState(false);
   const opener = useRef<HTMLButtonElement>(null);
+  const steps = useRef<HTMLOListElement>(null);
   const title = useRef<HTMLHeadingElement>(null);
   const feedback = useRef<HTMLParagraphElement>(null);
+  const pointerCheck = useRef(false);
+  const wasChecked = useRef(false);
   useLayoutEffect(() => {
-    if (checked) {
-      // Reveal the result on short screens without moving keyboard focus.
-      feedback.current?.scrollIntoView({ block: "nearest", behavior: "instant" });
+    // Returning from the week keeps the prior answer. Only a fresh check
+    // should move the viewport away from the focused question heading.
+    const newResult = checked && !wasChecked.current;
+    wasChecked.current = checked;
+    if (!newResult || step !== "question") return;
+    const reveal = () => feedback.current?.scrollIntoView({ block: "center", behavior: "instant" });
+    if (!pointerCheck.current) {
+      reveal();
+      return;
     }
-  }, [checked]);
+    // Keep the next button out from under a second tap. Cancel the delayed
+    // scroll if the visitor moves away, changes answers or leaves the quiz.
+    const timer = window.setTimeout(reveal, 450);
+    const cancel = () => window.clearTimeout(timer);
+    window.addEventListener("wheel", cancel, { passive: true });
+    window.addEventListener("touchmove", cancel, { passive: true });
+    window.addEventListener("keydown", cancel);
+    return () => {
+      cancel();
+      window.removeEventListener("wheel", cancel);
+      window.removeEventListener("touchmove", cancel);
+      window.removeEventListener("keydown", cancel);
+    };
+  }, [checked, step]);
   const correct = checked && answer === "movement";
   // A direct link can leave the old static #demo anchor scrolled into view.
   // Reset only on initial entry, never when closing the lesson for practice.
   useLayoutEffect(() => {
-    if (location.hash === "#demo" && window.scrollY > 0) {
-      window.scrollTo({ top: 0, behavior: "instant" });
-    }
+    if (location.hash !== "#demo") return;
+    const resetEntry = () => {
+      if (location.hash === "#demo" && opener.current && window.scrollY > 0)
+        window.scrollTo({ top: 0, behavior: "instant" });
+    };
+    resetEntry();
+    // History can restore the old quiz's scroll position after popstate.
+    // The cleared lesson is shorter, so that offset now lands in family setup.
+    const frame = requestAnimationFrame(resetEntry);
+    return () => cancelAnimationFrame(frame);
   }, []);
   const restoreOpener = useRef(false);
   useLayoutEffect(() => {
@@ -30,7 +150,11 @@ export function LearningExample({ onPractice }: { onPractice: () => void }) {
     const target = step === "closed" ? opener.current : title.current;
     restoreOpener.current = false;
     target?.focus({ preventScroll: true });
-    target?.scrollIntoView({ block: "start", behavior: "instant" });
+    // Keep keyboard focus on the heading, with the step indicator above it.
+    (steps.current ?? target)?.scrollIntoView({
+      block: "start",
+      behavior: "instant",
+    });
   }, [step]);
   function move(next: Step) {
     setStep(next);
@@ -38,24 +162,29 @@ export function LearningExample({ onPractice }: { onPractice: () => void }) {
   function reset() {
     setAnswer("");
     setChecked(false);
+    setPosition(-1);
     restoreOpener.current = true;
     setStep("closed");
   }
   return (
     <section className="learning-example" aria-label="Lesson and quiz example">
       <Tag>LESSON → QUIZ → WEEKLY PLAN</Tag>
-      <h2>Read a play diagram’s key.</h2>
+      <h2>Read a play diagram</h2>
       <p>
         No account needed. Your quiz answers stay on this page.
         Membership videos and public enrollment are not available.
       </p>
       {step === "closed" ? (
         <button ref={opener} className="button" onClick={() => move("lesson")}>
-          Open learning example
+          Start the free lesson
         </button>
       ) : (
         <>
-          <ol className="learning-example-steps" aria-label="Example journey">
+          <ol
+            ref={steps}
+            className="learning-example-steps"
+            aria-label="Example journey"
+          >
             {[
               "Read the example",
               "Try a question",
@@ -80,29 +209,18 @@ export function LearningExample({ onPractice }: { onPractice: () => void }) {
                 <h3 ref={title} tabIndex={-1}>
                   Example lesson: read the diagram’s key.
                 </h3>
-                <p>
-                  A football play diagram uses a key to explain its symbols. For
-                  this example, the key says an arrow shows a player’s planned
-                  movement. It does not tell you how fast to move or guarantee
-                  the result of a play.
-                </p>
-                <p>
-                  This reading example is pending coach review. No physical
-                  activity is needed.
-                </p>
-                <button className="button" onClick={() => move("question")}>
-                  Try the sample question
-                </button>
+                <RouteKey />
+                <p className="diagram-review">Reading only. Coach review pending.</p>
                 <details className="position-examples">
-                  <summary>What would the arrow mean at my position?</summary>
+                  <summary>See 11 position examples</summary>
                   <p>
-                    Start at your symbol and follow the arrow. These examples
-                    use the same key on different plays.
+                    Choose a position to see its path. Each arrow starts at P.
+                    These examples come from different plays.
                   </p>
                   <dl>
                     {[
                       ["Quarterback", "A curved arrow to the right shows a rollout toward that sideline."],
-                      ["Running back or fullback", "An arrow between the center and guard points through the A gap."],
+                      ["Running back or fullback", "The arrow runs between the center (C) and guard (G). That space is the A gap."],
                       ["Wide receiver", "An arrow straight upfield that turns inside shows where the route breaks."],
                       ["Tight end", "An arrow across the formation shows the path to the other side."],
                       ["Offensive line", "An arrow from a guard behind the center shows a pull across the formation."],
@@ -112,10 +230,18 @@ export function LearningExample({ onPractice }: { onPractice: () => void }) {
                       ["Kicker or punter", "An arrow starting at your symbol can show your approach. It does not show the flight of the ball."],
                       ["Long snapper", "An arrow upfield shows your coverage path after the snap."],
                       ["Returner", "An arrow toward the sideline shows the planned return path. It cannot predict how far the return will go."],
-                    ].map(([role, example]) => (
+                    ].map(([role, example], index) => (
                       <div key={role}>
-                        <dt>{role}</dt>
-                        <dd>{example}</dd>
+                        <dt>
+                          <button type="button" aria-expanded={position === index}
+                            onClick={() => setPosition(position === index ? -1 : index)}>
+                            {role}
+                          </button>
+                        </dt>
+                        <dd>
+                          {position === index && <PositionPath index={index} position={role} />}
+                          {example}
+                        </dd>
                       </div>
                     ))}
                   </dl>
@@ -123,12 +249,16 @@ export function LearningExample({ onPractice }: { onPractice: () => void }) {
                     Try the question now
                   </button>
                 </details>
+                <button className="button" onClick={() => move("question")}>
+                  Try the sample question
+                </button>
               </>
             ) : step === "question" ? (
               <>
                 <h3 ref={title} tabIndex={-1}>
                   Sample question
                 </h3>
+                <RouteKey quiz />
                 <fieldset>
                   <legend>
                     In this example’s key, what does the arrow show?
@@ -155,9 +285,12 @@ export function LearningExample({ onPractice }: { onPractice: () => void }) {
                 </fieldset>
                 <div className="actions">
                   <button
-                    className="button"
+                    className={correct ? "button secondary" : "button"}
                     disabled={!answer}
-                    onClick={() => setChecked(true)}
+                    onClick={(event) => {
+                      pointerCheck.current = event.detail > 0;
+                      setChecked(true);
+                    }}
                   >
                     Check example answer
                   </button>
@@ -169,6 +302,13 @@ export function LearningExample({ onPractice }: { onPractice: () => void }) {
                       : "The example’s key says planned movement. Read it again or choose another answer."}
                   </p>
                 )}
+                <button
+                  className="button"
+                  disabled={!correct}
+                  onClick={() => move("week")}
+                >
+                  See the example week
+                </button>
                 <div className="actions">
                   <button
                     className="button secondary"
@@ -181,46 +321,13 @@ export function LearningExample({ onPractice }: { onPractice: () => void }) {
                     Back to example lesson
                   </button>
                 </div>
-                <button
-                  className="button"
-                  disabled={!correct}
-                  onClick={() => move("week")}
-                >
-                  See the example week
-                </button>
               </>
             ) : (
               <>
                 <h3 ref={title} tabIndex={-1}>
                   An example weekly pattern
                 </h3>
-                <p>
-                  The proposed Foundation plan pairs two football-IQ video
-                  lessons with two lesson quizzes each week. Foundation has no
-                  drills.
-                </p>
-                <ol>
-                  <li>
-                    Lesson one → its lesson quiz. You just tried a text-only
-                    illustration.
-                  </li>
-                  <li>
-                    Lesson two → its lesson quiz. This is a preview, so no
-                    second lesson is supplied here.
-                  </li>
-                  <li>
-                    Higher tiers add practice alongside the lessons. You can explore the separate fictional practice
-                    controls below.
-                  </li>
-                </ol>
-                <p>
-                  New lessons are planned to open Mondays at 12:00 a.m.
-                  Central Time. Both lessons open together. The next week
-                  requires at least 80% on each quiz and the next Monday
-                  opening. A lower retake keeps your best score.
-                  This example does not schedule or deliver
-                  anything.
-                </p>
+                <ExampleWeek />
                 <div className="actions">
                   <button
                     className="button secondary"

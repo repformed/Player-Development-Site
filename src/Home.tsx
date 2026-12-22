@@ -46,11 +46,26 @@ function FieldIllustration() {
 
 export function Home() {
   const { enabled } = useMotion();
+  // Start on the same still as reduced-motion visitors when bandwidth is scarce.
+  // A deliberate play request only applies to this visit.
+  const [waitForPlay, setWaitForPlay] = useState(() => {
+    const network = (navigator as Navigator & {
+      connection?: { saveData?: boolean; effectiveType?: string };
+    }).connection;
+    return (
+      network?.saveData === true ||
+      ["slow-2g", "2g", "3g"].includes(network?.effectiveType ?? "") ||
+      window.matchMedia("(prefers-reduced-data: reduce)").matches
+    );
+  });
   const [videoPaused, setVideoPaused] = useState(false);
+  const filmLabel = waitForPlay
+    ? "Play background video"
+    : videoPaused ? "Resume background video" : "Pause background video";
   return (
     <main className="home home-package-journey">
       <section className="hero">
-        <AthleteScene paused={videoPaused} />
+        <AthleteScene paused={videoPaused} waitForPlay={waitForPlay} />
         <div className="hero-copy">
           <div className="sport-tag">
             <span /> FOOTBALL · PLAYER DEVELOPMENT
@@ -81,16 +96,15 @@ export function Home() {
           <button
             className="hero-motion-control"
             type="button"
-            aria-label={
-              videoPaused ? "Resume background video" : "Pause background video"
-            }
-            title={
-              videoPaused ? "Resume background video" : "Pause background video"
-            }
-            aria-pressed={videoPaused}
-            onClick={() => setVideoPaused((value) => !value)}
+            aria-label={filmLabel}
+            title={filmLabel}
+            aria-pressed={waitForPlay ? undefined : videoPaused}
+            onClick={() => {
+              if (waitForPlay) setWaitForPlay(false);
+              else setVideoPaused((value) => !value);
+            }}
           >
-            {videoPaused ? (
+            {waitForPlay || videoPaused ? (
               <Play size={16} aria-hidden="true" />
             ) : (
               <Pause size={16} aria-hidden="true" />
@@ -128,8 +142,7 @@ export function Home() {
               </h2>
             </div>
             <p>
-              Start with understanding the game. Add guided practice, position
-              focus or closer coaching support as the athlete’s needs change.
+              Start with a <a className="free-lesson" href="#demo-lesson">free Football IQ lesson and quiz</a>. Then compare guided practice, position drills and coaching support.
             </p>
           </div>
           <ol className="home-package-ladder">
@@ -180,9 +193,9 @@ export function Home() {
               </h2>
             </div>
             <p>
-              See what the athlete is learning, what to practice and where to
-              help. Parent-managed and individual adult accounts use the same
-              platform.
+              After a lesson, ask your athlete to point out their assignment
+              on the play. Adult athletes can work through the same steps on
+              their own.
             </p>
           </div>
           <div className="path-grid">
@@ -204,7 +217,8 @@ export function Home() {
                 </h3>
                 <p>
                   Our parent-managed approach connects lessons, practice history
-                  and athlete permissions, keeping support close to the routine.
+                  and athlete permissions. Check each athlete’s quiz scores
+                  to see which lesson needs another look.
                 </p>
                 <span className="path-detail">
                   <ShieldCheck size={16} /> Parent-managed experience
@@ -223,13 +237,13 @@ export function Home() {
               <span className="path-tag">TRAINING THAT FITS THE PLAYER</span>
               <div className="path-copy">
                 <h3>
-                  Give the work
-                  <br />a purpose.
+                  Read the play.
+                  <br />Find your job.
                 </h3>
                 <p>
-                  Fundamental and position plans pair clear practice steps and
-                  coaching cues. Elite proposes personalized corrections on
-                  athlete-chosen drills.
+                  A guard can trace a block. A receiver can follow a route.
+                  A safety can point out the coverage. Start with the same
+                  diagram and explain your job in your own words.
                 </p>
                 <span className="path-detail">
                   Progression designed around age, position and experience.
@@ -248,33 +262,32 @@ export function Home() {
           aria-labelledby="how-it-works-title"
         >
           <div className="practice-intro">
-            <span className="eyebrow">YOUR WEEK, WITH PURPOSE</span>
+            <span className="eyebrow">EXAMPLE FOOTBALL IQ WEEK</span>
             <h2 id="how-it-works-title">A week with a clear next step.</h2>
             <p>
-              Understand the lesson. Follow the practice steps. Reflect on the
-              work. The planned packages use a weekly rhythm so you can
+              The planned packages use a weekly rhythm so you can
               see what to practice next.
             </p>
-            <a className="text-button" href="#membership">
-              Find the right package <ArrowUpRight size={19} />
+            <a className="text-button" href="#demo-lesson">
+              Try the lesson and quiz <ArrowUpRight size={19} />
             </a>
           </div>
           <div className="practice-steps">
             {[
               {
                 n: "01",
-                title: "Learn the why",
-                text: "The Foundation plan pairs two football-IQ videos and short quizzes each week. No drills.",
+                title: "Monday · Open both lessons",
+                text: "The planned week starts at midnight Central time. Try reading a play first, then work on downs and distance.",
               },
               {
                 n: "02",
-                title: "Put it into practice",
-                text: "Fundamentals proposes two movement sessions a week. Position Development adds two position-specific drills each week.",
+                title: "Midweek · Check both scores",
+                text: "Earn at least 80% on each quiz. If you score 100% on the first and 60% on the second, revisit the second lesson and try again.",
               },
               {
                 n: "03",
-                title: "Bring the work back",
-                text: "Keep a record of participation. Elite proposes two athlete-chosen drill corrections per month, with feedback and next-step practice recommendations.",
+                title: "Next Monday · Move ahead",
+                text: "Once both quizzes pass, the next pair opens on Monday. A lower retake never replaces your best score.",
               },
             ].map((step) => (
               <article className="practice-step" key={step.n}>
@@ -305,9 +318,7 @@ export function Home() {
             </h2>
             <p>
               Repformed is building an online football learning and training
-              platform for families and adult athletes. Our approach connects
-              understanding the game with clear practice instructions and
-              support around the player.
+              platform for families and adult athletes.
             </p>
             <ul>
               <li>

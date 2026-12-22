@@ -346,7 +346,7 @@ export function AthleteTraining({
             <div className={`family-plan${plan.length ? " has-session" : ""}`}>
               <h3>
                 {demo
-                  ? "Next illustrative session"
+                  ? `Next illustrative session · ${player.nickname}`
                   : plan.length
                     ? "Your assigned workout"
                     : "Your workouts start here"}
@@ -376,7 +376,16 @@ export function AthleteTraining({
                   upload a drill and an Owner can add it to your account.
                 </p>
               )}
-              {plan.length > 0 && (view !== "today" || !assigned?.eligible) && (
+              {demo && plan.length > 0 && (
+                <ol className="demo-drill-list">
+                  {plan.map(drill => (
+                    <li key={drill.id}>
+                      <strong>{drill.title}</strong> · {drill.equipment}
+                    </li>
+                  ))}
+                </ol>
+              )}
+              {!demo && plan.length > 0 && (view !== "today" || !assigned?.eligible) && (
                 <p className="session-drill-preview">
                   {plan.map((d) => d.title).join(" · ")}
                 </p>
@@ -385,10 +394,7 @@ export function AthleteTraining({
                 <p className="session-equipment">
                   <Clock3 size={16} />{" "}
                   {plan.reduce((sum, d) => sum + d.minutes, 0)} planned minutes
-                  ·{" "}
-                  {Array.from(new Set(plan.map((d) => d.equipment))).join(
-                    " · ",
-                  )}
+                  {!demo && " · " + Array.from(new Set(plan.map((d) => d.equipment))).join(" · ")}
                 </p>
               )}
               <button
