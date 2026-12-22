@@ -10,6 +10,30 @@ interface Question {
   diagram: string;
 }
 
+function quizIssue(questions: Question[]) {
+  if (!questions.length)
+    return "Add a question before previewing or approving.";
+  for (const [index, q] of questions.entries()) {
+    const prefix = "Question " + (index + 1) + " needs ";
+    if (!q.prompt.trim()) return prefix + "a prompt.";
+    const choices = q.choices.map((text) =>
+      text.trim().replace(/\s+/g, " ").toLowerCase(),
+    );
+    if (choices.length < 2 || choices.includes(""))
+      return prefix + "all choices filled in.";
+    if (q.diagram === "choices" && new Set(choices).size !== choices.length)
+      return prefix + "distinct choices.";
+    if (
+      !Number.isInteger(q.answer) ||
+      q.answer < 0 ||
+      q.answer >= choices.length
+    )
+      return prefix + "a correct answer.";
+    if (!q.feedback.trim()) return prefix + "an explanation.";
+  }
+  return "";
+}
+
 export function LessonQuizEditor({
   client,
   resourceId,
@@ -18,6 +42,9 @@ export function LessonQuizEditor({
   resourceId: string;
 }) {
   const [questions, setQuestions] = useState<Question[]>([]);
+  const [saved, setSaved] = useState<Question[]>([]);
+  const dirty = JSON.stringify(questions) !== JSON.stringify(saved);
+  const issue = quizIssue(questions);
   const [loaded, setLoaded] = useState(false);
   const [iq, setIQ] = useState(false);
   const [revision, setRevision] = useState(0);
@@ -38,6 +65,7 @@ export function LessonQuizEditor({
         if (data) {
           setIQ(data.football_iq);
           setQuestions(data.questions);
+          setSaved(data.questions);
           setRevision(data.revision);
         }
       });
@@ -52,6 +80,7 @@ export function LessonQuizEditor({
     setMessage("");
   }
   async function save() {
+    if (busy || issue || !dirty) return;
     setBusy(true);
     try {
       const write = client.from("lesson_quiz_drafts");
@@ -77,6 +106,7 @@ export function LessonQuizEditor({
         return;
       }
       setRevision(data.revision);
+      setSaved(questions);
       setMessage("Quiz draft saved.");
     } catch {
       setMessage("Save failed. Your edits are still here.");
@@ -108,10 +138,21 @@ export function LessonQuizEditor({
   return (
     <details>
       <summary>Lesson quiz ({questions.length} questions)</summary>
-      {iq && <p>Save and approve the quiz, then publish the lesson. Athletes in all four packages will see it automatically for their age group.</p>}
+      {iq && (
+        <p>
+          Save the draft, preview it, then approve the saved quiz. Publishing
+          the lesson is a separate step.
+        </p>
+      )}
+      {(issue || dirty) && (
+        <p role="status">
+          {issue || "Unsaved changes. Save this draft before approval."}
+        </p>
+      )}
       <button
         type="button"
         className="text-button"
+        disabled={!preview && !!issue}
         onClick={() => setPreview(!preview)}
       >
         {preview ? "Close preview" : "Preview as athlete"}
@@ -119,7 +160,7 @@ export function LessonQuizEditor({
       <button
         className="button secondary"
         type="button"
-        disabled={busy || !revision}
+        disabled={busy || !revision || dirty || !!issue}
         onClick={async () => {
           setBusy(true);
           try {
@@ -131,8 +172,12 @@ export function LessonQuizEditor({
               error
                 ? "Approval failed. Save and reopen the latest draft."
                 : iq
-                  ? "Quiz approved. The published lesson is included in every active package for its age groups."
+                  ? "Quiz approved. Check the lesson’s publication and weekly availability."
                   : "Quiz approved for assigned athletes.",
+            );
+          } catch {
+            setMessage(
+              "Approval could not be confirmed. Reopen the lesson to check the saved quiz.",
             );
           } finally {
             setBusy(false);
@@ -212,15 +257,29 @@ export function LessonQuizEditor({
             ))}
             <button
               type="button"
-              onClick={() => setQuestions([...questions, blank()])}
+              onClick={() => {
+                setMessage("");
+                setQuestions([...questions, blank()]);
+              }}
             >
               Add question
             </button>
+            {questions.length > 1 &&
+              JSON.stringify(questions.at(-1)) === JSON.stringify(blank()) && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMessage("");
+                    setQuestions(questions.slice(0, -1));
+                  }}
+                >
+                  Remove blank question
+                </button>
+              )}
           </fieldset>
-          <button className="button" disabled={busy}>
+          <button className="button" disabled={busy || !!issue || !dirty}>
             {busy ? "Saving…" : "Save quiz draft"}
           </button>
-
         </form>
       )}
       {message && <p role="status">{message}</p>}
