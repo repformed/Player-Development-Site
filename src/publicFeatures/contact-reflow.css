@@ -41,3 +41,23 @@
     min-height: 72px;
   }
 }
+/* Keep the end of the menu reachable on short screens and at large text sizes. */
+.website-layout:not(.is-private) .header:has(.mobile-nav) {
+  max-height: 100vh;
+  max-height: 100dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.website-layout:not(.is-private) .header-inner > .brand {
+  width: max-content;
+  max-width: 100%;
+  flex-shrink: 0;
+}
+.website-layout:not(.is-private) .header-actions .mobile-menu {
+  min-width: 44px;
+  min-height: 44px;
+}
+/* Let the expanded navigation use the full screen even above the demo. */
+.website-layout:not(.is-private) .demo-strip:has(+ .header .mobile-nav) {
+  display: none;
+}

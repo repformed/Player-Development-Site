@@ -539,8 +539,8 @@
 @media (max-width: 700px) {
   .website-layout:not(.is-private):has(.home-package-journey) .header-inner .brand {
     min-width: 0;
-    max-width: 50%;
-    flex-shrink: 1;
+    max-width: 100%;
+    flex-shrink: 0;
   }
   .website-layout:not(.is-private):has(.home-package-journey) .header-inner .brand-name {
     min-width: 0;
@@ -700,7 +700,7 @@
   }
   .plan-shortcuts .plan-rates {
     font-size: max(14px, .875rem);
-    line-height: 1.45;
+    line-height: 1.5;
     text-align: right;
     font-variant-numeric: tabular-nums;
   }
@@ -715,9 +715,9 @@
 /* Show each rate before the detailed comparison, including on short laptops. */
 @media (min-width: 761px) {
   .experience .memberships.proposed-memberships { padding-top: 2rem; }
-  .experience .proposed-memberships .page-intro { margin-bottom: 1rem; max-width: 62rem; }
+  .experience .proposed-memberships .page-intro { margin-bottom: 1rem; max-width: 60rem; }
   .experience .proposed-memberships .page-intro h1 { font-size: clamp(2rem, 3.4vw, 3rem); margin-block: .5rem; }
-  .experience .proposed-memberships .page-intro p { margin: .5rem auto; font-size: 1rem; line-height: 1.5; }
+  .experience .proposed-memberships .page-intro p { margin: .5rem 0; font-size: 1rem; line-height: 1.5; }
   .experience .proposed-memberships .membership-availability { margin-bottom: 1rem; padding: .875rem 1.25rem; }
   .experience .proposed-memberships .membership-availability p { margin: .25rem 0 0; line-height: 1.5; }
   .proposed-memberships .plan-shortcuts {
@@ -768,4 +768,25 @@
 @media (max-width: 760px) {
   .experience .memberships.proposed-memberships .page-intro { margin-top: 0; margin-bottom: .5rem; }
   .experience .proposed-memberships .page-intro .tag { display: none; }
+}
+@media (max-width: 400px) {
+  .website-layout:not(.is-private):has(.home-package-journey) .header-inner {
+    padding-inline: clamp(5px, calc(25vw - 75px), 16px);
+    gap: 4px;
+  }
+  .website-layout:not(.is-private) .header-inner > .brand {
+    gap: 4px;
+  }
+  .website-layout:not(.is-private) .header-inner .header-account {
+    padding-inline: 6px;
+    min-height: 44px;
+  }
+}
+.experience .proposed-memberships .page-intro p { text-align: left; }
+.experience .proposed-memberships :is(input, select, textarea):focus-visible {
+  outline: 3px solid #f6d68d;
+  outline-offset: 3px;
+}
+@media (min-width: 380px) and (max-width: 760px) {
+  .plan-shortcuts .plan-rates { min-inline-size: min(7rem, 32vw); }
 }

@@ -1,12 +1,21 @@
 import { FootballPhoto } from "./publicFeatures/FootballPhoto";
 import { useEffect, useRef, useState } from "react";
 import { useMotion } from "./motion";
-export function AthleteScene({ paused = false, waitForPlay = false }: { paused?: boolean; waitForPlay?: boolean }) {
+export function AthleteScene({ paused = false, waitForPlay = false, onFailure, onBlocked }: {
+  paused?: boolean;
+  waitForPlay?: boolean;
+  onFailure: (failed: boolean) => void;
+  onBlocked: (paused: boolean) => void;
+}) {
   const { enabled } = useMotion();
   const [posterReady, setPosterReady] = useState(false);
   const video = useRef<HTMLVideoElement>(null);
   const [failed, setFailed] = useState(false),
     [playing, setPlaying] = useState(false);
+  function unavailable() {
+    setFailed(true);
+    onFailure(true);
+  }
   // Give the existing high-priority still a head start on slow connections.
   // Never hold playback indefinitely if both versions of the poster fail.
   useEffect(() => {
@@ -26,8 +35,12 @@ export function AthleteScene({ paused = false, waitForPlay = false }: { paused?:
         element.pause();
         return;
       }
-      void element.play().catch(() => {
-        if (!stopped) setPlaying(false);
+      void element.play().catch((error: unknown) => {
+        if (stopped) return;
+        setPlaying(false);
+        if (error instanceof DOMException && error.name === "NotAllowedError") {
+          onBlocked(true);
+        }
       });
     };
     const observer =
@@ -53,7 +66,7 @@ export function AthleteScene({ paused = false, waitForPlay = false }: { paused?:
       element.removeEventListener("seeked", update);
       element.pause();
     };
-  }, [enabled, failed, paused, posterReady, waitForPlay]);
+  }, [enabled, failed, paused, posterReady, waitForPlay, onBlocked]);
   // Pick one cut for this visit so rotating a phone never restarts the download.
   const [media] = useState(() =>
     `${import.meta.env.BASE_URL}media/${window.matchMedia("(max-width: 640px)").matches ? "phone/" : ""}`,
@@ -100,12 +113,12 @@ export function AthleteScene({ paused = false, waitForPlay = false }: { paused?:
               setPlaying(true);
             }}
             onError={(event) => {
-              if (event.currentTarget.error) setFailed(true);
+              if (event.currentTarget.error) unavailable();
             }}
           >
             {/* Both sizes keep the full 4:5 frame at 24 fps. Prefer VP9. */}
             <source src={`${media}training-loop.webm`} type='video/webm; codecs="vp9"' />
-            <source src={`${media}training-loop.mp4`} type="video/mp4" />
+            <source src={`${media}training-loop.mp4`} type="video/mp4" onError={unavailable} />
           </video>
         )}
         <div className="training-film-shade" aria-hidden="true" />

@@ -422,3 +422,19 @@ html:has(.position-examples[open], .learning-example fieldset) {
   outline: 3px solid #ffe09b;
   outline-offset: 3px;
 }
+
+/* The preview matches the first example without taking room on short phones. */
+.lesson-preview { display: none; }
+@media (min-width: 900px) {
+  .learning-example:has(> .lesson-preview) {
+    position: relative;
+    padding-inline-end: 32%;
+  }
+  .learning-example > .lesson-preview {
+    display: block;
+    position: absolute;
+    inset: 1.5rem 2.5% 1.5rem auto;
+    width: 26%;
+  }
+  .lesson-preview svg { width: 100%; height: 100%; }
+}

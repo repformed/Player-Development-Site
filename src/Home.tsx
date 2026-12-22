@@ -12,6 +12,29 @@ import { Reveal } from "./Experience";
 import { PACKAGE_PROPOSALS } from "./packageProposals";
 import { useMotion } from "./motion";
 
+// A visitor can Tab into the static page while React is starting. When that
+// page is replaced, keep the first keyboard stop instead of losing focus.
+function preserveStartupFocus() {
+  const fallback = document.querySelector(".startup-fallback");
+  const root = fallback?.parentElement;
+  if (!fallback || !root || !("MutationObserver" in window)) return;
+  let focused = fallback.contains(document.activeElement);
+  fallback.addEventListener("focusin", () => { focused = true; });
+  fallback.addEventListener("focusout", event => {
+    if ((event as FocusEvent).relatedTarget) focused = false;
+  });
+  const observer = new MutationObserver(() => {
+    if (fallback.isConnected) return;
+    observer.disconnect();
+    if (focused && document.activeElement === document.body &&
+        root.querySelector(".website-layout:not(.is-private) main.home")) {
+      root.querySelector<HTMLElement>(".skip-to-content")?.focus();
+    }
+  });
+  observer.observe(root, { childList: true });
+}
+preserveStartupFocus();
+
 const BackToTop = lazy(() => import("./publicFeatures/BackToTop"));
 
 const media = `${import.meta.env.BASE_URL}media/`;
@@ -50,22 +73,24 @@ export function Home() {
   // A deliberate play request only applies to this visit.
   const [waitForPlay, setWaitForPlay] = useState(() => {
     const network = (navigator as Navigator & {
-      connection?: { saveData?: boolean; effectiveType?: string };
+      connection?: { saveData?: boolean; effectiveType?: string; downlink?: number };
     }).connection;
     return (
       network?.saveData === true ||
+      (network?.downlink !== undefined && network.downlink > 0 && network.downlink < 2.5) ||
       ["slow-2g", "2g", "3g"].includes(network?.effectiveType ?? "") ||
       window.matchMedia("(prefers-reduced-data: reduce)").matches
     );
   });
   const [videoPaused, setVideoPaused] = useState(false);
+  const [filmFailed, setFilmFailed] = useState(false);
   const filmLabel = waitForPlay
     ? "Play background video"
     : videoPaused ? "Resume background video" : "Pause background video";
   return (
     <main className="home home-package-journey">
       <section className="hero">
-        <AthleteScene paused={videoPaused} waitForPlay={waitForPlay} />
+        <AthleteScene paused={videoPaused} waitForPlay={waitForPlay} onFailure={setFilmFailed} onBlocked={setVideoPaused} />
         <div className="hero-copy">
           <div className="sport-tag">
             <span /> FOOTBALL · PLAYER DEVELOPMENT
@@ -92,7 +117,7 @@ export function Home() {
             <a className="text-button" href="#membership">Compare packages</a>
           </div>
         </div>
-        {enabled && (
+        {enabled && !filmFailed && (
           <button
             className="hero-motion-control"
             type="button"
