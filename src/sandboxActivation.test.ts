@@ -1,6 +1,7 @@
 import { PGlite } from "@electric-sql/pglite";
 import { readFileSync } from "node:fs";
 import { expect, it } from "vitest";
+import { eligibleReceipt } from "../backend/functions/athlete-test-checkout/receipt";
 import { completedPurchase } from "../backend/functions/athlete-test-checkout/completion";
 import { sessionParams } from "../backend/functions/athlete-test-checkout/policy";
 import snapshot from "./sandboxReceipt.fixture.json";
@@ -158,6 +159,12 @@ it("settles an isolated purchase once, survives response loss and never revives 
     await db.query("insert into showcase_profiles values ($1)", [profile]);
     await expect(apply()).rejects.toThrow(/no rows/);
     await db.exec("delete from showcase_profiles");
+    await expect(
+      apply([
+        ...args.slice(0, 10),
+        new Date(start.getTime() + 32 * 86400000).toISOString(),
+      ]),
+    ).rejects.toThrow(/Inactive payment window/);
     await db.exec("begin");
     expect(await apply()).toBe("activated");
     await db.exec("rollback");
@@ -181,9 +188,165 @@ it("settles an isolated purchase once, survives response loss and never revives 
       { state: "active", version: 2 },
       { state: "paused", version: 1 },
     ]);
-    await db.exec("update paid_iq_staging.enrollments set state='ended'");
+    // Move the disposable enrollment to a just-expired billing boundary.
+    // SQL dates move together so a renewal cannot reset the athlete's week.
+    const boundary = Date.now() - 120000;
+    const stamp = (offset: number) => new Date(boundary + offset).toISOString();
+    const day = 86400000;
+    const second = structuredClone(sub);
+    const item = second.items.data[0],
+      invoice = second.latest_invoice;
+    const nextStart = receipt.expiresAt;
+    invoice.billing_reason = "subscription_cycle";
+    invoice.status_transitions.paid_at = nextStart + 1;
+    invoice.id = invoice.lines.data[0].invoice = "in_cycle";
+    invoice.lines.data[0].period.start = item.current_period_start = nextStart;
+    invoice.lines.data[0].period.end = item.current_period_end =
+      nextStart + 28 * 86400;
+    const verified = eligibleReceipt(
+      receipt.binding,
+      second,
+      nextStart + 1,
+      receipt,
+    );
+    if (!verified) throw Error("Expected a continuous paid renewal");
+    const shifted = (seconds: number) => stamp((seconds - nextStart) * 1000);
+    const cycle = [
+      receipt.intent,
+      verified.binding.parent,
+      verified.profile,
+      verified.binding.subscription,
+      verified.binding.customer,
+      verified.invoice,
+      shifted(verified.periodStart),
+      shifted(verified.paidAt),
+      shifted(verified.expiresAt),
+    ];
+    const renew = async (v = cycle) =>
+      (
+        await db.query<{ result: string }>(
+          "select paid_iq_staging.renew_purchase($1,$2,$3,$4,$5,$6,$7,$8,$9) result",
+          v,
+        )
+      ).rows[0].result;
+    const stop = [
+      intent,
+      profile,
+      sub.id,
+      sub.customer,
+      "in_cycle",
+      stamp(2000),
+    ];
+    const cancel = async (v = stop) =>
+      (
+        await db.query<{ result: string }>(
+          "select paid_iq_staging.end_purchase($1,$2,$3,$4,$5,$6) result",
+          v,
+        )
+      ).rows[0].result;
+    for (const role of ["anon", "authenticated", "service_role"]) {
+      await db.exec("set role " + role);
+      await expect(renew()).rejects.toThrow(/permission denied/);
+      await expect(cancel()).rejects.toThrow(/permission denied/);
+      await db.exec("reset role");
+    }
+    await db.exec("begin");
+    const immediate = [...stop];
+    immediate[4] = receipt.invoice;
+    immediate[5] = start.toISOString();
+    expect(await cancel(immediate)).toBe("ended");
+    expect(await count(profile)).toBe(0);
+    await expect(apply()).rejects.toThrow(/superseded/);
+    await db.exec("rollback");
+    await db.query("update family_athlete_links set linked_at=$1", [
+      stamp(-32 * day),
+    ]);
+    await db.query("update fictional_pending_checkout set created_at=$1", [
+      stamp(-31 * day),
+    ]);
+    await db.query(
+      "update paid_iq_staging.initial_receipts set starts=$1,ends=$2",
+      [stamp(-30 * day), stamp(0)],
+    );
+    await db.query(
+      "update paid_iq_staging.enrollments set access_started_at=$1,verified_at=$1,paid_until=$2",
+      [stamp(-30 * day), stamp(0)],
+    );
+    expect(await count(profile)).toBe(0);
+    for (const [k, v] of [
+      [1, sibling],
+      [2, sibling],
+      [3, "sub_other"],
+      [4, "cus_other"],
+      [5, receipt.invoice],
+      [6, stamp(-1)],
+      [6, stamp(1)],
+      [7, stamp(day)],
+      [8, stamp(32 * day)],
+    ] as const) {
+      const wrong = [...cycle];
+      wrong[k] = v;
+      await expect(renew(wrong)).rejects.toThrow(
+        /no rows|Invalid renewal|Discontinuous/,
+      );
+    }
+    await db.exec("update family_athlete_links set revoked_at=now()");
+    await expect(renew()).rejects.toThrow(/Eligibility changed/);
+    await db.exec("update family_athlete_links set revoked_at=null");
+    expect(await count(profile)).toBe(0);
+    await db.exec("begin");
+    expect(await renew()).toBe("renewed");
+    await db.exec("rollback");
+    expect(await count(profile)).toBe(0);
+    expect(await renew()).toBe("renewed");
+    expect(await renew()).toBe("already applied");
+    await db.exec("update fictional_pending_checkout set cadence='year'");
+    await expect(renew()).rejects.toThrow(/no rows/);
+    await db.exec("update fictional_pending_checkout set cadence='month'");
+    expect(
+      (await db.query("select * from paid_iq_staging.renewals")).rows,
+    ).toHaveLength(1);
+    expect(
+      (
+        await db.query(
+          "select access_started_at=$1 as preserved from paid_iq_staging.enrollments",
+          [stamp(-30 * day)],
+        )
+      ).rows,
+    ).toEqual([{ preserved: true }]);
+    expect(await count(profile)).toBe(2);
+    expect(await count(sibling)).toBe(0);
+    await expect(
+      renew([...cycle.slice(0, 8), stamp(29 * day)]),
+    ).rejects.toThrow(/Conflicting/);
+    for (const [k, v] of [
+      [1, sibling],
+      [2, "sub_other"],
+      [3, "cus_other"],
+      [4, receipt.invoice],
+      [5, stamp(day)],
+      [5, stamp(-1)],
+    ] as const) {
+      const wrong = [...stop];
+      wrong[k] = v;
+      await expect(cancel(wrong)).rejects.toThrow(/no rows|Stale or future/);
+    }
+    expect(await count(profile)).toBe(2);
+    expect(await cancel()).toBe("ended");
+    expect(await cancel()).toBe("already ended");
+    await expect(renew()).rejects.toThrow(/Eligibility changed|no rows/);
     await expect(apply()).rejects.toThrow(/superseded/);
     expect(await count(profile)).toBe(0);
+    expect(
+      (
+        await db.query(
+          "select state,version from delivery_athlete_settings order by profile_id",
+        )
+      ).rows,
+    ).toEqual([
+      { state: "paused", version: 3 },
+      { state: "paused", version: 1 },
+    ]);
   } finally {
     await db.close();
   }
