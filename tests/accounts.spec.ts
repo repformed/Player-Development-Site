@@ -809,10 +809,26 @@ test("expired email callbacks recover safely and the closed under-18 gate is ref
   );
   await expect(page.getByRole("alert")).toContainText("invalid or expired");
   await expect(page).not.toHaveURL(/error=/);
+  // Delay the transition frame until the parent has started entering an email.
+  await page.evaluate(() => {
+    const frame = window.requestAnimationFrame.bind(window);
+    const pending = new Map<number, FrameRequestCallback>();
+    window.requestAnimationFrame = (fn) => {
+      const id = frame(() => {});
+      pending.set(id, fn);
+      return id;
+    };
+    window.addEventListener("resume-account-frame", () => {
+      window.requestAnimationFrame = frame;
+      pending.forEach(fn => fn(performance.now()));
+    }, { once: true });
+  });
   await page.getByRole("button", { name: "Resend verification email" }).click();
   await page
     .getByLabel(/^(Adult|Account) email$/)
     .fill("fictional-parent@example.test");
+  await page.evaluate(() => window.dispatchEvent(new Event("resume-account-frame")));
+  await expect(page.getByLabel("Account email", { exact: true })).toBeFocused();
   await page
     .getByRole("button", { name: "Resend verification link", exact: true })
     .click();

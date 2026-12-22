@@ -54,6 +54,15 @@ function authMode(
     : "signin";
 }
 
+// A slow frame must not take focus back after someone has started typing.
+function focusAccountHeading() {
+  const origin = document.activeElement;
+  requestAnimationFrame(() => {
+    if (document.activeElement === origin || document.activeElement === document.body)
+      document.querySelector<HTMLElement>(".auth-page h1")?.focus();
+  });
+}
+
 function focusProfileChoice(id: string) {
   requestAnimationFrame(() => {
     const button = document.querySelector<HTMLElement>(
@@ -307,9 +316,7 @@ function ConnectedAccount({
         setShowPassword(false);
         setError("");
         setMessage("");
-        requestAnimationFrame(() =>
-          document.querySelector<HTMLElement>(".auth-page h1")?.focus(),
-        );
+        focusAccountHeading();
       }
       if (profiles) {
         const target = new URLSearchParams(location.search).get(
@@ -354,9 +361,7 @@ function ConnectedAccount({
     setMode(next);
     setPassword("");
     setShowPassword(false);
-    requestAnimationFrame(() =>
-      document.querySelector<HTMLElement>(".auth-page h1")?.focus(),
-    );
+    focusAccountHeading();
     setError("");
     setMessage("");
   }
