@@ -1,3 +1,4 @@
+import { withProgressDeadline } from "./progressDeadline";
 import { gradePercent, lessonLabel, lessonSlot } from "./lessonIdentity";
 import { LessonHelp } from "./AskRepformed";
 import { useEffect, useRef, useState } from "react";
@@ -169,6 +170,10 @@ export function AssignedLessonQuizzes({
     questions: QuizQuestion[];
   } | null>(null);
   const opening = useRef<{ lesson: string } | null>(null);
+  const submission = useRef<AbortController | null>(null);
+  useEffect(() => () => {
+    submission.current?.abort();
+  }, [client, athlete, attempt?.id]);
   const finished = result !== null && result.id === attempt?.id;
   const lastDay = useRef(central.format(new Date()));
   useEffect(() => {
@@ -446,12 +451,20 @@ export function AssignedLessonQuizzes({
             key={attempt.id}
             questions={attempt.questions}
             submit={async (picks) => {
+              if (submission.current) throw Error("Quiz submission in progress.");
+              const request = new AbortController();
+              submission.current = request;
               setBusy(true);
               try {
-                const { data, error } = await client.rpc("submit_lesson_quiz", {
-                  attempt: attempt.id,
-                  picks,
-                });
+                // A timeout can follow a successful write. Only a deliberate
+                // retry may send the same attempt and locked answers again.
+                const { data, error } = await withProgressDeadline(
+                  request,
+                  client.rpc("submit_lesson_quiz", {
+                    attempt: attempt.id,
+                    picks,
+                  }).abortSignal(request.signal),
+                );
                 if (error) throw error;
                 const total = attempt.questions.length;
                 if (!Number.isInteger(data) || data < 0 || data > total || !total)
@@ -460,6 +473,7 @@ export function AssignedLessonQuizzes({
                 confirmedSave(d.id, (100 * data) / total);
                 return data as number;
               } finally {
+                submission.current = null;
                 setBusy(false);
               }
             }}

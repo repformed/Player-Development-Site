@@ -224,17 +224,19 @@ export class SharedContent {
       ...(data?.signedUrl ? { assetUrl: data.signedUrl } : {}),
     };
   }
-  async packageIQ(athlete: string) {
-    const { data, error } = await this.client.rpc("package_iq_lessons", {
+  async packageIQ(athlete: string, signal?: AbortSignal) {
+    const query = this.client.rpc("package_iq_lessons", {
       athlete,
     });
+    const { data, error } = await (signal ? query.abortSignal(signal) : query);
     if (error) throw error;
     return Promise.all((data || []).map((row: unknown) => this.convert(row)));
   }
-  async listForPlayer(profileId: string) {
-    const { data, error } = await this.client.rpc("athlete_training_plan", {
+  async listForPlayer(profileId: string, signal?: AbortSignal) {
+    const query = this.client.rpc("athlete_training_plan", {
       target_profile: profileId,
     });
+    const { data, error } = await (signal ? query.abortSignal(signal) : query);
     if (error)
       throw new Error(
         "Assigned workouts could not be loaded. Reconnect and retry.",
