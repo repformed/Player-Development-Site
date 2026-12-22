@@ -40,3 +40,22 @@ test("A limited 4G connection keeps the controls usable without fetching the cli
   await page.locator(".path-family").scrollIntoViewIfNeeded();
   await expect.poll(()=>page.locator(".path-family img").evaluate((el:HTMLImageElement)=>el.naturalWidth)).toBeGreaterThan(0);
 });
+
+test("The demo menu scrolls to its last link in landscape with enlarged text", async ({page})=>{
+  await page.setViewportSize({width:667,height:375});
+  await page.goto("./#demo");
+  const open=page.getByRole("button",{name:"Open navigation"});
+  await open.click();
+  const menu=page.getByRole("navigation",{name:"Mobile navigation"});
+  await expect(menu).toBeVisible();
+  await page.evaluate(()=>{
+    const sizes=[...document.querySelectorAll<HTMLElement>("header,header *")].map(el=>[el,parseFloat(getComputedStyle(el).fontSize)] as const);
+    for(const [el,size] of sizes) el.style.fontSize=size*2+"px";
+  });
+  const header=page.locator("header");
+  await header.evaluate(el=>{el.scrollTop=el.scrollHeight});
+  await expect(menu.getByRole("link").last()).toBeInViewport({ratio:1});
+  await page.keyboard.press("Escape");
+  await expect(open).toBeFocused();
+  await expect(page.locator(".demo-strip")).toBeVisible();
+});

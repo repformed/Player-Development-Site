@@ -57,3 +57,7 @@
   min-width: 44px;
   min-height: 44px;
 }
+/* Let the expanded navigation use the full screen even above the demo. */
+.website-layout:not(.is-private) .demo-strip:has(+ .header .mobile-nav) {
+  display: none;
+}

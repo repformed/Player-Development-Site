@@ -700,7 +700,7 @@
   }
   .plan-shortcuts .plan-rates {
     font-size: max(14px, .875rem);
-    line-height: 1.45;
+    line-height: 1.5;
     text-align: right;
     font-variant-numeric: tabular-nums;
   }
@@ -786,4 +786,7 @@
 .experience .proposed-memberships :is(input, select, textarea):focus-visible {
   outline: 3px solid #f6d68d;
   outline-offset: 3px;
+}
+@media (min-width: 380px) and (max-width: 760px) {
+  .plan-shortcuts .plan-rates { min-inline-size: min(7rem, 32vw); }
 }
