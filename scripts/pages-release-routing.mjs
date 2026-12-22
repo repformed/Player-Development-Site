@@ -21,8 +21,8 @@ import {
   sameSourceAuthorization,
 } from "./pages-public-evidence.mjs";
 import { createHash } from "node:crypto";
-import { incident } from "./pages-incident-50717892181.mjs";
-export const operationalBootstrapBase = incident.failed;
+// Production run 50951614970 accepted the full guide update. Freeze it as the new baseline.
+export const operationalBootstrapBase = "ea0f92ad4ea2c89ebcd77cd745923d073695051b";
 
 // Only the complete 53-path transition from 767ad78 to 7141df7.
 // Pin paths AND before/after Git blob identities. No general path expansion.
