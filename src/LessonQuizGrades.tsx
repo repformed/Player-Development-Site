@@ -13,6 +13,38 @@ type Grade = {
   total: number;
   review: { prompt: string; correct: boolean; feedback: string }[];
 };
+
+// A capped first response is sorted by score, so treating it as the whole
+// report can hide athletes who need help. Keep one deadline for every page.
+async function loadGrades(
+  client: SupabaseClient,
+  athlete: string | undefined,
+  lesson: string | undefined,
+  signal: AbortSignal,
+) {
+  const query = () => client.rpc(
+    "lesson_quiz_grades",
+    { athlete: athlete || null, lesson: lesson || null },
+    { count: "exact" },
+  );
+  const first = await query().abortSignal(signal);
+  if (first.error || first.count === null) return first;
+  const rows: Grade[] = [...first.data];
+  const total = first.count;
+  if (!Number.isSafeInteger(total) || total < rows.length)
+    throw new Error("Invalid grade count");
+  while (rows.length < total) {
+    signal.throwIfAborted();
+    const page = await query().range(rows.length, total - 1).abortSignal(signal);
+    if (page.error) return page;
+    // Retakes can reorder the whole report. Never display a partial roster.
+    if (page.count !== total || !page.data.length || rows.length + page.data.length > total)
+      throw new Error("Grade list changed while loading");
+    rows.push(...page.data);
+  }
+  return { ...first, data: rows };
+}
+
 function gradeKey(row: Grade) {
   // Older grade responses did not identify the resource. Preserve their
   // existing best-attempt behavior without blending them with new responses.
@@ -250,10 +282,7 @@ function ScopedQuizGrades({
       window.clearTimeout(timer);
       try {
         const pending = Promise.all([
-          client.rpc("lesson_quiz_grades", {
-            athlete: athlete || null,
-            lesson: lesson || null,
-          }).abortSignal(request.signal),
+          loadGrades(client, athlete, lesson, request.signal),
           lesson ? client.rpc("lesson_quiz_roster", { lesson }).abortSignal(request.signal) : null,
         ]);
         // Cover the body read as well as connection setup. A transport can

@@ -430,3 +430,41 @@ for (const phase of ["initial load", "automatic refresh"]) {
     }
   });
 }
+
+for (const changed of [false, true]) {
+  test("Owner grade pages " + (changed ? "retry a changing roster" : "include lower scores beyond the first response"), async ({ context, page }) => {
+    await fixture(context, state(), "owner");
+    // The server returns high scores first. A capped response can hide an
+    // entire athlete and all of the attempts that still need coaching.
+    const sorted = [...results].sort((a, b) => b.correct - a.correct);
+    let changeOnce = changed;
+    const offsets: number[] = [];
+    await context.route("**/rest/v1/rpc/lesson_quiz_grades*", async route => {
+      const request = route.request();
+      const start = Number(new URL(request.url()).searchParams.get("offset"));
+      offsets.push(start);
+      const count = start && changeOnce ? 9 : sorted.length;
+      if (start) changeOnce = false;
+      const rows = sorted.slice(start, start + 3);
+      const headers: Record<string, string> = {};
+      if (request.headers().prefer?.includes("count=exact")) {
+        headers["access-control-expose-headers"] = "Content-Range";
+        headers["content-range"] = start + "-" + (start + rows.length - 1) + "/" + count;
+      }
+      await route.fulfill({ status: 206, headers, json: rows });
+    });
+    await page.goto("./#workspace");
+    const report = page.getByRole("region", { name: "Athlete grades" });
+    const rows = report.locator(".owner-grade-row");
+    if (changed) {
+      const retry = report.getByRole("button", { name: "Retry grades" });
+      await expect(retry).toBeVisible();
+      await expect(rows).toHaveCount(0);
+      await retry.click();
+    }
+    await expect(rows).toHaveCount(4);
+    await expect(rows.locator(".owner-grade-scores li")).toHaveCount(8);
+    await expect(rows.first()).toContainText("20%");
+    expect(offsets).toEqual(changed ? [0, 3, 0, 3, 6] : [0, 3, 6]);
+  });
+}
