@@ -487,7 +487,7 @@ export default function App() {
   ].includes(page);
   const demoPage = isDemoPage(page);
   const headerNav: Array<[string, string]> =
-    !mobile && !privatePage && !demoPage && nav.some(([id]) => id === "home")
+    !mobile && !privatePage && (!demoPage || page === "demo") && nav.some(([id]) => id === "home")
       ? nav.flatMap((item) =>
           item[0] === "home" ? [item, ["free-guides", "Free Guides"]] : [item],
         )

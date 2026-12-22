@@ -69,3 +69,20 @@ test("Free Guides lists all four destinations without scripting", async ({ brows
     await page.close();
   }
 });
+
+test("visitors can go straight to Free Guides from the public demo menu", async ({ page, context }) => {
+  await disableBackend(context);
+  await page.goto("./#demo");
+  const menu = page.getByRole("button", { name: "Open navigation" });
+  if (await menu.isVisible()) await menu.click();
+  const guides = page.getByRole("banner").getByRole("link", { name: "Free Guides", exact: true });
+  await expect(guides).toHaveAttribute("href", "/learn/");
+  await guides.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Free Football Guides");
+  await page.goBack();
+  await expect(page.getByRole("button", {name:"Start the free lesson"})).toBeVisible();
+  await page.goto("./?source=app#demo");
+  await expect(page).toHaveURL(/#app$/);
+  await expect(page.getByRole("link",{name:"Free Guides",exact:true})).toHaveCount(0);
+});
