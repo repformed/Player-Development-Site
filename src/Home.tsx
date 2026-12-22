@@ -50,22 +50,24 @@ export function Home() {
   // A deliberate play request only applies to this visit.
   const [waitForPlay, setWaitForPlay] = useState(() => {
     const network = (navigator as Navigator & {
-      connection?: { saveData?: boolean; effectiveType?: string };
+      connection?: { saveData?: boolean; effectiveType?: string; downlink?: number };
     }).connection;
     return (
       network?.saveData === true ||
+      (network?.downlink !== undefined && network.downlink > 0 && network.downlink < 2.5) ||
       ["slow-2g", "2g", "3g"].includes(network?.effectiveType ?? "") ||
       window.matchMedia("(prefers-reduced-data: reduce)").matches
     );
   });
   const [videoPaused, setVideoPaused] = useState(false);
+  const [filmFailed, setFilmFailed] = useState(false);
   const filmLabel = waitForPlay
     ? "Play background video"
     : videoPaused ? "Resume background video" : "Pause background video";
   return (
     <main className="home home-package-journey">
       <section className="hero">
-        <AthleteScene paused={videoPaused} waitForPlay={waitForPlay} />
+        <AthleteScene paused={videoPaused} waitForPlay={waitForPlay} onFailure={setFilmFailed} onBlocked={setVideoPaused} />
         <div className="hero-copy">
           <div className="sport-tag">
             <span /> FOOTBALL · PLAYER DEVELOPMENT
@@ -92,7 +94,7 @@ export function Home() {
             <a className="text-button" href="#membership">Compare packages</a>
           </div>
         </div>
-        {enabled && (
+        {enabled && !filmFailed && (
           <button
             className="hero-motion-control"
             type="button"

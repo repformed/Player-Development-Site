@@ -44,9 +44,8 @@ function PositionPath({ index, position }: { index: number; position: string }) 
   );
 }
 
-function RouteKey({ quiz = false }: { quiz?: boolean }) {
+function RouteGraphic() {
   return (
-    <div className="route-key">
       <svg viewBox="0 0 128 72" role="img" aria-label="A circle marked P with a gold arrow that goes up, then turns right.">
         <rect width="128" height="72" rx="8" fill="#15392d" />
         <path d="M0 16h128M0 56h128" stroke="#7caa95" strokeOpacity=".55" />
@@ -55,6 +54,13 @@ function RouteKey({ quiz = false }: { quiz?: boolean }) {
         <circle cx="34" cy="55" r="12" fill="#fff9ed" />
         <text x="34" y="61" textAnchor="middle" fill="#122b22" fontSize="20" fontWeight="800">P</text>
       </svg>
+  );
+}
+
+function RouteKey({ quiz = false }: { quiz?: boolean }) {
+  return (
+    <div className="route-key">
+      <RouteGraphic />
       <p>{quiz ? "Follow the arrow from P." : <><strong>P</strong> marks the player. The arrow shows the planned path, not speed or the outcome.</>}</p>
     </div>
   );
@@ -168,6 +174,7 @@ export function LearningExample({ onPractice }: { onPractice: () => void }) {
   }
   return (
     <section className="learning-example" aria-label="Lesson and quiz example">
+      {step === "closed" && <div className="lesson-preview" aria-hidden="true"><RouteGraphic /></div>}
       <Tag>LESSON → QUIZ → WEEKLY PLAN</Tag>
       <h2>Read a play diagram</h2>
       <p>
