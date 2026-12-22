@@ -68,6 +68,11 @@ for (const [plan, tier, interval, amount, tax] of examples) {
       line.amount = i.subtotal = i.total_excluding_tax = amount;
       i.total_taxes[0].amount = tax;
       i.total = i.amount_paid = i.amount_due = amount + tax;
+      const payment = i.payments.data[0];
+      const pi = payment.payment.payment_intent;
+      payment.amount_paid = payment.amount_requested = i.total;
+      pi.amount = pi.amount_received = i.total;
+      pi.latest_charge.amount = pi.latest_charge.amount_captured = i.total;
       expect(completedPurchase(row, session, sub, now)).toMatchObject({
         profile,
         tier,

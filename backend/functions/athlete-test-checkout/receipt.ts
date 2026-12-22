@@ -30,6 +30,41 @@ function single(x: unknown) {
     ? row(data[0])
     : {};
 }
+// Attach a fresh list of payments for this invoice, expanded through
+// data.payment.payment_intent.latest_charge. A refund can leave the invoice
+// and invoice payment marked paid. Never use either status alone for access.
+export function settledCharge(invoice: Row, customer: string) {
+  const payment = single(invoice.payments);
+  const link = row(payment.payment);
+  const intent = row(link.payment_intent);
+  const charge = row(intent.latest_charge);
+  const total = invoice.total;
+  return (
+    typeof total === "number" && Number.isSafeInteger(total) && total > 0 &&
+    payment.object === "invoice_payment" &&
+    payment.invoice === invoice.id &&
+    payment.status === "paid" &&
+    payment.amount_paid === total &&
+    payment.amount_requested === total &&
+    link.type === "payment_intent" &&
+    intent.object === "payment_intent" &&
+    typeof intent.id === "string" && intent.id.startsWith("pi_") &&
+    intent.amount_received === total &&
+    charge.object === "charge" &&
+    typeof charge.id === "string" && charge.id.startsWith("ch_") &&
+    charge.payment_intent === intent.id &&
+    charge.paid === true && charge.captured === true &&
+    charge.amount_captured === total &&
+    charge.refunded === false && charge.amount_refunded === 0 &&
+    charge.disputed === false &&
+    [payment, intent, charge].every(
+      (x) => x.livemode === false && x.currency === "usd",
+    ) &&
+    [intent, charge].every(
+      (x) => x.customer === customer && x.amount === total && x.status === "succeeded",
+    )
+  );
+}
 const tiers = {
   Foundation: "foundation",
   Fundamentals: "fundamentals",
@@ -100,6 +135,7 @@ export function eligibleReceipt(
     i.object !== "invoice" ||
     i.livemode !== false ||
     i.status !== "paid" ||
+    !settledCharge(i, b.customer) ||
     typeof i.id !== "string" ||
     !i.id ||
     i.customer !== b.customer ||

@@ -14,7 +14,9 @@
   },
   "id": "sub_fixture",
   "customer": "cus_fixture",
-  "automatic_tax": { "enabled": true },
+  "automatic_tax": {
+    "enabled": true
+  },
   "items": {
     "has_more": false,
     "data": [
@@ -31,7 +33,10 @@
           "unit_amount": 999,
           "id": "price_fixture",
           "product": "prod_fixture",
-          "recurring": { "interval": "month", "interval_count": 1 }
+          "recurring": {
+            "interval": "month",
+            "interval_count": 1
+          }
         }
       }
     ]
@@ -49,8 +54,15 @@
     "amount_paid": 1081,
     "amount_due": 1081,
     "post_payment_credit_notes_amount": 0,
-    "status_transitions": { "paid_at": 1797888480 },
-    "total_taxes": [{ "amount": 82, "tax_behavior": "exclusive" }],
+    "status_transitions": {
+      "paid_at": 1797888480
+    },
+    "total_taxes": [
+      {
+        "amount": 82,
+        "tax_behavior": "exclusive"
+      }
+    ],
     "id": "in_fixture",
     "customer": "cus_fixture",
     "parent": {
@@ -66,7 +78,10 @@
         "subscription": "sub_fixture"
       }
     },
-    "automatic_tax": { "enabled": true, "status": "complete" },
+    "automatic_tax": {
+      "enabled": true,
+      "status": "complete"
+    },
     "lines": {
       "has_more": false,
       "data": [
@@ -75,7 +90,10 @@
           "quantity": 1,
           "amount": 999,
           "currency": "usd",
-          "period": { "end": 1800566880, "start": 1797888480 },
+          "period": {
+            "end": 1800566880,
+            "start": 1797888480
+          },
           "invoice": "in_fixture",
           "pricing": {
             "price_details": {
@@ -87,6 +105,49 @@
             "subscription_item_details": {
               "proration": false,
               "subscription_item": "si_fixture"
+            }
+          }
+        }
+      ]
+    },
+    "payments": {
+      "has_more": false,
+      "data": [
+        {
+          "currency": "usd",
+          "livemode": false,
+          "object": "invoice_payment",
+          "invoice": "in_fixture",
+          "status": "paid",
+          "amount_paid": 1081,
+          "amount_requested": 1081,
+          "payment": {
+            "type": "payment_intent",
+            "payment_intent": {
+              "currency": "usd",
+              "livemode": false,
+              "customer": "cus_fixture",
+              "amount": 1081,
+              "status": "succeeded",
+              "id": "pi_fixture",
+              "object": "payment_intent",
+              "amount_received": 1081,
+              "latest_charge": {
+                "currency": "usd",
+                "livemode": false,
+                "customer": "cus_fixture",
+                "amount": 1081,
+                "status": "succeeded",
+                "id": "ch_fixture",
+                "object": "charge",
+                "payment_intent": "pi_fixture",
+                "captured": true,
+                "paid": true,
+                "amount_captured": 1081,
+                "refunded": false,
+                "amount_refunded": 0,
+                "disputed": false
+              }
             }
           }
         }

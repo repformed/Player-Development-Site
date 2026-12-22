@@ -85,6 +85,37 @@ it("rejects stale, mismatched and incomplete sandbox evidence", () => {
   expect(eligibleReceipt(binding, snapshot, now - 1)).toBeNull();
 });
 
+it("withholds access for refunded, disputed or unverified charges even on paid invoices", () => {
+  const first = eligibleReceipt(binding, snapshot, now)!;
+  expect(first).toBeTruthy();
+  for (const changes of [
+    { refunded: true, amount_refunded: snapshot.latest_invoice.total },
+    { amount_refunded: 1 },
+    { disputed: true },
+    { captured: false },
+    { payment_intent: "pi_other" },
+    { customer: "cus_other" },
+    { livemode: true },
+    { status: "pending" },
+  ]) {
+    const copy = structuredClone(snapshot);
+    const pi = copy.latest_invoice.payments.data[0].payment.payment_intent;
+    Object.assign(pi.latest_charge, changes);
+    expect(eligibleReceipt(binding, copy, now)).toBeNull();
+    expect(eligibleReceipt(binding, copy, now, first)).toBeNull();
+  }
+  const list = snapshot.latest_invoice.payments;
+  for (const payments of [
+    null,
+    { ...list, has_more: true },
+    { ...list, data: [...list.data, ...list.data] },
+    { ...list, data: [{ ...list.data[0], invoice: "in_other" }] },
+  ]) {
+    const latest_invoice = { ...snapshot.latest_invoice, payments };
+    expect(eligibleReceipt(binding, { ...snapshot, latest_invoice }, now)).toBeNull();
+  }
+});
+
 function renewal(start: number) {
   const copy = structuredClone(snapshot);
   const next = start + 28 * 86400;
@@ -95,6 +126,7 @@ function renewal(start: number) {
   bill.billing_reason = "subscription_cycle";
   bill.status_transitions.paid_at = start + 60;
   bill.id = "in_second";
+  bill.payments.data[0].invoice = bill.id;
   bill.lines.data[0].invoice = bill.id;
   bill.lines.data[0].period = { start, end: next };
   return copy;

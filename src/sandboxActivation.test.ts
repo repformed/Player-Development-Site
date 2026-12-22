@@ -222,6 +222,7 @@ it("settles an isolated purchase once, survives response loss and never revives 
     invoice.billing_reason = "subscription_cycle";
     invoice.status_transitions.paid_at = nextStart + 1;
     invoice.id = invoice.lines.data[0].invoice = "in_cycle";
+    invoice.payments.data[0].invoice = invoice.id;
     invoice.lines.data[0].period.start = item.current_period_start = nextStart;
     invoice.lines.data[0].period.end = item.current_period_end =
       nextStart + 28 * 86400;
