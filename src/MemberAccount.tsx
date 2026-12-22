@@ -50,6 +50,15 @@ function authMode(
     : "signin";
 }
 
+// A slow frame must not take focus back after someone has started typing.
+function focusAccountHeading() {
+  const origin = document.activeElement;
+  requestAnimationFrame(() => {
+    if (document.activeElement === origin || document.activeElement === document.body)
+      document.querySelector<HTMLElement>(".auth-page h1")?.focus();
+  });
+}
+
 function focusProfileChoice(id: string) {
   requestAnimationFrame(() => {
     const button = document.querySelector<HTMLElement>(
@@ -170,6 +179,7 @@ function ConnectedAccount({
   const [trainingPlayer, setTrainingPlayer] = useState<PrivatePlayer | null>(
     null,
   );
+  const profileSubmitAt = useRef(-Infinity);
   const profileReturnId = useRef("");
   const profileRegion = useRef<HTMLElement | null>(null);
   const [guardianManaged, setGuardianManaged] = useState(false);
@@ -302,9 +312,7 @@ function ConnectedAccount({
         setShowPassword(false);
         setError("");
         setMessage("");
-        requestAnimationFrame(() =>
-          document.querySelector<HTMLElement>(".auth-page h1")?.focus(),
-        );
+        focusAccountHeading();
       }
       if (profiles) {
         const target = new URLSearchParams(location.search).get(
@@ -349,9 +357,7 @@ function ConnectedAccount({
     setMode(next);
     setPassword("");
     setShowPassword(false);
-    requestAnimationFrame(() =>
-      document.querySelector<HTMLElement>(".auth-page h1")?.focus(),
-    );
+    focusAccountHeading();
     setError("");
     setMessage("");
   }
@@ -489,6 +495,14 @@ function ConnectedAccount({
     );
   return (
     <main
+      onClickCapture={(event) => {
+        // WebKit can send the second click of a save to the control that
+        // replaces the editor. Keep single clicks and keyboard input active.
+        if (event.detail > 1 && performance.now() - profileSubmitAt.current < 500) {
+          event.preventDefault();
+          event.stopPropagation();
+        }
+      }}
       className={`page member-page ${familyOverview && !selectedFamilyPlayer ? "family-roster" : ""} ${!userId ? "auth-page" : ""} ${workspace ? "workspace-page" : ""} ${workspace && linkedPlayer?.age_group !== "18+" && linkedPlayer ? "junior-workspace" : ""}`}
     >
       {shared.connectionError && (
@@ -560,6 +574,7 @@ function ConnectedAccount({
       )}
       {userId &&
         !recovery &&
+        loaded &&
         !linkedPlayer &&
         (shared.role === null || shared.role === "athlete") &&
         !ownedPlayers.length && (
@@ -1063,7 +1078,8 @@ function ConnectedAccount({
                 setDraft(null);
                 setError("");
               }}
-              onSave={(input) =>
+              onSave={(input) => {
+                profileSubmitAt.current = performance.now();
                 void act(async () => {
                   const saved = await service.save(
                     draft.id,
@@ -1076,8 +1092,8 @@ function ConnectedAccount({
                   ]);
                   setDraft(null);
                   setMessage("Private player profile saved.");
-                })
-              }
+                });
+              }}
             />
           ) : players.length ? (
             <div className={selectedFamilyPlayer ? "family-profile-detail" : "family-control-rows"}>

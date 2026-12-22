@@ -212,9 +212,11 @@ export default function App() {
       setMenu(false);
       if (changed) {
         window.scrollTo(0, 0);
-        requestAnimationFrame(() =>
-          mainRef.current?.querySelector<HTMLElement>("h1")?.focus(),
-        );
+        requestAnimationFrame(() => {
+          const main = mainRef.current;
+          if (!main || (main.contains(document.activeElement) && document.activeElement !== main)) return;
+          main.querySelector<HTMLElement>("h1")?.focus();
+        });
       }
     };
     window.addEventListener("hashchange", fn);
