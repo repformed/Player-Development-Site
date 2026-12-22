@@ -300,6 +300,19 @@ it("settles an isolated purchase once, survives response loss and never revives 
     expect(await count(profile)).toBe(0);
     expect(await renew()).toBe("renewed");
     expect(await renew()).toBe("already applied");
+    // A renewal invoice must never double as a sibling's first purchase.
+    await db.exec(`
+ insert into family_athlete_links values('${sibling}','${id(7)}',null,now()-interval '1 hour');
+ insert into fictional_pending_checkout values('${sibling}','${parent}','${id(8)}',now()-interval '30 seconds','Foundation','month','cs_test_next');
+ `);
+    const replay = [...args];
+    replay[0] = id(8);
+    replay[1] = "cs_test_next";
+    replay[3] = sibling;
+    replay[6] = "sub_next";
+    replay[7] = invoice.id;
+    await expect(apply(replay)).rejects.toThrow(/invoice_claims_pkey/);
+    expect(await count(sibling)).toBe(0);
     await db.exec("update fictional_pending_checkout set cadence='year'");
     await expect(renew()).rejects.toThrow(/no rows/);
     await db.exec("update fictional_pending_checkout set cadence='month'");

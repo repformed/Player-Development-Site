@@ -2,6 +2,14 @@
 -- Run after 030, paid-iq-access and fictional-pending-checkout. The caller must
 -- have completedPurchase evidence from fresh sandbox records, not an event body.
 begin;
+-- Claim each invoice once across both paths, including concurrent transactions.
+create table paid_iq_staging.invoice_claims (
+ invoice_id text primary key,
+ intent_id uuid not null references public.fictional_pending_checkout(intent_id)
+);
+alter table paid_iq_staging.invoice_claims enable row level security;
+revoke all on paid_iq_staging.invoice_claims from public,anon,authenticated,service_role;
+
 create table paid_iq_staging.initial_receipts (
  intent_id uuid primary key references public.fictional_pending_checkout(intent_id),
  profile_id uuid unique not null references public.player_profiles(id),
@@ -70,6 +78,7 @@ begin
  if settings.state is distinct from 'paused' or settings.package_id is not null then
    raise exception 'Package already assigned';
  end if;
+ insert into paid_iq_staging.invoice_claims values(invoice_ref,intent);
  insert into paid_iq_staging.initial_receipts values
   (intent,athlete,learner,session_ref,subscription_ref,invoice_ref,customer_ref,pkg,cadence_name,paid,expires);
  insert into paid_iq_staging.enrollments(profile_id,tier,state,access_started_at,verified_at,paid_until)
@@ -138,6 +147,7 @@ begin
    raise exception 'Conflicting renewal';
  end if;
  if enrollment.paid_until is distinct from period_start then raise exception 'Discontinuous renewal'; end if;
+ insert into paid_iq_staging.invoice_claims values(invoice_ref,intent);
  insert into paid_iq_staging.renewals values(intent,invoice_ref,period_start,paid,expires);
  update paid_iq_staging.enrollments set paid_until=expires,verified_at=now() where profile_id=athlete;
  return 'renewed';
