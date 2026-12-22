@@ -236,24 +236,37 @@ function ScopedQuizGrades({
   useEffect(() => {
     let active = true;
     const dashboard = !athlete && !lesson;
-    let reading = false;
+    let inFlight: AbortController | undefined;
+    let deadline: number | undefined;
+    let failed = false;
     let timer: number | undefined;
     let completedAt = 0;
     // Only the open dashboard follows new results. Never overlap reads, use
     // cached permissions or mix a reply from an older account into this one.
     async function read() {
-      if (!active || reading) return;
-      reading = true;
+      if (!active || inFlight) return;
+      const request = new AbortController();
+      inFlight = request;
       window.clearTimeout(timer);
       try {
-        const [results, members] = await Promise.all([
+        const pending = Promise.all([
           client.rpc("lesson_quiz_grades", {
             athlete: athlete || null,
             lesson: lesson || null,
-          }),
-          lesson ? client.rpc("lesson_quiz_roster", { lesson }) : null,
+          }).abortSignal(request.signal),
+          lesson ? client.rpc("lesson_quiz_roster", { lesson }).abortSignal(request.signal) : null,
         ]);
+        // Cover the body read as well as connection setup. A transport can
+        // ignore cancellation, so a late response must lose the race too.
+        const timeout = new Promise<never>((_, reject) => {
+          deadline = window.setTimeout(() => {
+            reject(new Error("Grade request timed out"));
+            request.abort();
+          }, 12000);
+        });
+        const [results, members] = await Promise.race([pending, timeout]);
         if (!active) return;
+        failed = !!(results.error || members?.error);
         if (results.error || members?.error) {
           setError(results.error ? "Results could not be loaded." : "Roster could not be loaded.");
           setRows([]);
@@ -267,10 +280,14 @@ function ScopedQuizGrades({
         if (active) {
           setRows([]);
           setRoster([]);
-          setError("Results could not be loaded.");
+          failed = true;
+          setError(request.signal.aborted
+            ? "Grades took too long to load. Check your connection and retry."
+            : "Results could not be loaded.");
         }
       } finally {
-        reading = false;
+        window.clearTimeout(deadline);
+        inFlight = undefined;
         if (active) {
           setLoading(false);
           completedAt = Date.now();
@@ -282,9 +299,9 @@ function ScopedQuizGrades({
     function resume() {
       if (document.hidden) {
         window.clearTimeout(timer);
-      } else if (Date.now() - completedAt > 1500) {
+      } else if (failed || Date.now() - completedAt > 1500) {
         void read();
-      } else if (!reading) {
+      } else if (!inFlight) {
         window.clearTimeout(timer);
         timer = window.setTimeout(() => void read(), 30000);
       }
@@ -297,6 +314,8 @@ function ScopedQuizGrades({
     }
     return () => {
       active = false;
+      inFlight?.abort();
+      window.clearTimeout(deadline);
       window.clearTimeout(timer);
       document.removeEventListener("visibilitychange", resume);
       window.removeEventListener("focus", resume);

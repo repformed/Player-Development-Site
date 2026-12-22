@@ -528,7 +528,7 @@ function ConnectedAccount({
               ? "Add your family athletes, choose their permissions and review practice, one athlete at a time."
               : "One individual profile. Your own plan and honest practice history."
             : userId
-              ? familyOverview ? selectedFamilyPlayer ? "Manage athlete details and sign-in." : "Choose an athlete to view their package, manage their login, or update their profile." : linkedPlayer ? "Your position, experience, and training focus." : "Your household’s profiles stay separate from the public demo."
+              ? familyOverview ? selectedFamilyPlayer ? "Review this athlete’s profile and training access." : "Choose an athlete to view their package or update their profile." : linkedPlayer ? "Your position, experience, and training focus." : "Your household’s profiles stay separate from the public demo."
               : "One account for your training and your team."}
         </p>
       </div>
@@ -1141,6 +1141,10 @@ function ConnectedAccount({
                         <button disabled={busy}>Save athlete login</button>
                       </form>
                     </section>
+                  )}
+                  {familyOverview && selectedFamilyPlayer && shared.session?.user.email?.toLowerCase() !== "repformed@gmail.com" && (
+                    <p>Athlete sign-in is managed by Repformed for this account.
+                      Saving a profile does not create a login or activate a package.</p>
                   )}
                   <p>
                     Age {player.age_group} · {player.position}
