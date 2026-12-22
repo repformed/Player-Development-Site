@@ -132,6 +132,15 @@ test("four athlete submissions, two households, owner first load, retry and week
     await db.exec(procedures);
     await db.exec(sql("024-owner-showcase-grades.sql"));
     await db.exec(sql("review/paid-iq-calendar.sql"));
+    await db.exec(sql("review/paid-iq-rewatch.sql"));
+    // Disposable DB adapter. The invoker-only helper and the underlying
+    // linked-athlete procedure are both checked in the same transaction.
+    await db.exec(`create function public.fixture_paid_finish(athlete uuid,lesson uuid)
+      returns void language sql security definer set search_path='' as $$
+        select paid_iq_staging.rewatch(athlete,lesson)
+      $$;
+      revoke all on function public.fixture_paid_finish(uuid,uuid) from public,anon;
+      grant execute on function public.fixture_paid_finish(uuid,uuid) to authenticated;`);
     await db.exec(sql("review/paid-iq-grade-identity.sql"));
     await db.exec(`CREATE FUNCTION public.parent_iq_calendar(athlete uuid) RETURNS jsonb LANGUAGE sql STABLE AS $$ SELECT paid_iq_staging.parent_calendar(athlete) $$;
     CREATE FUNCTION public.athlete_iq_progress(athlete uuid) RETURNS TABLE(resource_id uuid,watched boolean,best_percent numeric,ordinal integer)
@@ -368,7 +377,7 @@ test("four athlete submissions, two households, owner first load, retry and week
           )
             await tx.query("set local role authenticated");
           if (name === "finish_lesson_video")
-            return get("select public.finish_lesson_video($1,$2)", [
+            return get("select public.fixture_paid_finish($1,$2)", [
               actor,
               lesson,
             ]);
@@ -405,6 +414,12 @@ test("four athlete submissions, two households, owner first load, retry and week
       await page.goto("./?source=app#workspace");
       return page;
     }
+    // A previous activation recorded this exact resource. The first watch
+    // of this enrollment must survive a response lost after the write.
+    await db.query(
+      "insert into lesson_video_completions values($1,$2,now()-interval '30 days')",
+      [profileId,data.resources[0].id],
+    );
     const page = await open("athlete", uid(88));
     athleteTabs.push(page);
     const lessons = page.getByRole("region", { name: "Lessons", exact: true });
@@ -418,6 +433,7 @@ test("four athlete submissions, two households, owner first load, retry and week
       .first();
     await expect(lessons.getByText("Football IQ · Week 1")).toBeVisible();
     await a.locator("summary").first().click();
+    await expect(a).toContainText("Video to watch");
     await a.locator("video").press("Space");
     await a.getByRole("button", { name: "Retry saving video" }).click();
     await expect(a).toContainText("Video watched");
@@ -459,6 +475,13 @@ test("four athlete submissions, two households, owner first load, retry and week
         "select id from lesson_quiz_attempts where submitted_at is not null",
       )
     ).rows[0].id;
+    for (const actor of [1, 2, 9, 89, 90, 91]) {
+      await expect(db.transaction(async tx => {
+        await tx.query("select set_config('fixture.actor',$1,true)", [uid(actor)]);
+        await tx.query("set local role authenticated");
+        await tx.query("select public.fixture_paid_finish($1,$2)", [profileId,data.resources[0].id]);
+      })).rejects.toThrow(/Linked athlete required|Lesson unavailable/);
+    }
     const rejectWrites = async (actor: string, revoked = false) => {
       for (const [query, params] of [
         [
