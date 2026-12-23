@@ -1,4 +1,6 @@
 // Run from repo root with @electric-sql/pglite. Never points to a hosted database.
+import { URL } from "node:url";
+import console from "node:console";
 import { PGlite } from "@electric-sql/pglite";
 import { readFileSync } from "node:fs";
 const db = new PGlite();
