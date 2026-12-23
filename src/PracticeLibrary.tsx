@@ -119,7 +119,7 @@ function LibraryForProfile({ client, athlete, refresh, onSaved }: Props) {
   }
   if (failed)
     return (
-      <p role="status">
+      <p aria-live="polite">
         Practice cards unavailable.{" "}
         <button
           type="button"
@@ -202,7 +202,7 @@ function LibraryForProfile({ client, athlete, refresh, onSaved }: Props) {
           )}
         </details>
       ))}
-      <p role="status">{notice}</p>
+      <p aria-live="polite">{notice}</p>
     </section>
   );
 }

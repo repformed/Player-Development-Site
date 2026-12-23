@@ -9,6 +9,14 @@ export const POSITIONS = [
   "Defensive line",
   "Linebacker",
   "Defensive back",
+  "Fullback",
+  "Tight end",
+  "Cornerback",
+  "Safety",
+  "Kicker",
+  "Punter",
+  "Long snapper",
+  "Returner",
 ] as const;
 export const LEVELS = [
   "New to the game",
