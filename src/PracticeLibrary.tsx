@@ -13,7 +13,12 @@ type Card = {
   can_sign: boolean;
   signed_at: string | null;
 };
-type Props = { client: SupabaseClient; athlete: string; refresh: number };
+type Props = {
+  client: SupabaseClient;
+  athlete: string;
+  onSaved?: () => void;
+  refresh: number;
+};
 function key(c: Card) {
   return [c.wk, c.session_no, c.track].join("/");
 }
@@ -33,7 +38,7 @@ export function PracticeLibrary(props: Props) {
     setScope({ client, athlete, refresh, generation: scope.generation + 1 });
   return <LibraryForProfile key={scope.generation} {...props} />;
 }
-function LibraryForProfile({ client, athlete, refresh }: Props) {
+function LibraryForProfile({ client, athlete, refresh, onSaved }: Props) {
   const preview = useContext(PracticePreview);
   const [cards, setCards] = useState<Card[]>([]);
   const [week, setWeek] = useState(0);
@@ -98,6 +103,7 @@ function LibraryForProfile({ client, athlete, refresh }: Props) {
             : c,
         ),
       );
+      onSaved?.();
       setNotice(card.title + " saved for week " + card.wk + ".");
     } catch {
       if (active.current === controller)

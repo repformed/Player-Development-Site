@@ -1,3 +1,5 @@
+import { PracticeLibrary } from "./PracticeLibrary";
+import { withProgressDeadline } from "./progressDeadline";
 import { PracticePreview } from "./practicePreview";
 import { gradePercent, lessonLabel } from "./lessonIdentity";
 import {LessonHelp,ProgressHelp} from "./AskRepformed";
@@ -22,6 +24,7 @@ type Entry = {
   attempts: { date: string; grade: number }[] | null;
 };
 type Calendar = {
+  field_cards?: (WeekOneItem & {wk: number})[];
   monday: string;
   week: number;
   lessons: Entry[];
@@ -150,11 +153,12 @@ function WeeklyChecklist({
     plan,
   );
   const position = ["Position Development", "Elite"].includes(plan);
-  const practice = assigned.filter((d) =>
+  const cards = calendar.field_cards?.filter(c=>c.wk===calendar.week) ?? [];
+  const practice = cards.length ? [] : assigned.filter((d) =>
     d.positions.length ? position : movement,
   );
   const preview = useContext(PracticePreview);
-  const drills = calendar.week === 1 ? weekOne.filter(i=>i.kind !== "Sample recording") : [];
+  const drills = cards.length ? cards : calendar.week === 1 ? weekOne.filter(i=>i.kind !== "Sample recording") : [];
   const samples = preview ? [] : drills;
   const total = lessons.length * 2 + practice.length + samples.length;
   const finished = lessons.reduce((count, lesson) =>
@@ -394,10 +398,13 @@ export function ParentTracking({
   const [opened, setOpened] = useState("");
   useEffect(() => {
     let active = true;
-    let request = 0;
+    let pending: AbortController | undefined;
     const athlete = player.id;
     async function refresh() {
-      const current = ++request;
+      pending?.abort();
+      const current = new AbortController();
+      pending = current;
+      const { signal } = current;
       try {
         const [
           report,
@@ -409,32 +416,32 @@ export function ParentTracking({
           completed,
           workouts,
           practice,
-        ] = await Promise.all([
-          client.rpc("parent_iq_calendar", { athlete }),
-          new SharedContent(client).packageIQ(athlete),
-          client.rpc("athlete_has_recording", { athlete }),
-          client.rpc("can_submit_athlete_video", { target_profile: athlete }),
-          client.rpc("family_progress_package", { athlete }),
-          new SharedContent(client).listForPlayer(athlete),
-          client.rpc("family_completed_activity", { athlete }),
+        ] = await withProgressDeadline(current, Promise.all([
+          client.rpc("parent_iq_calendar", { athlete }).abortSignal(signal),
+          new SharedContent(client).packageIQ(athlete, signal),
+          client.rpc("athlete_has_recording", { athlete }).abortSignal(signal),
+          client.rpc("can_submit_athlete_video", { target_profile: athlete }).abortSignal(signal),
+          client.rpc("family_progress_package", { athlete }).abortSignal(signal),
+          new SharedContent(client).listForPlayer(athlete, signal),
+          client.rpc("family_completed_activity", { athlete }).abortSignal(signal),
           client
             .from("athlete_workouts")
             .select("created_at, drill_ids, status")
             .eq("profile_id", athlete)
-            .order("created_at", { ascending: false }),
-          client.rpc("showcase_week_one",{athlete}),
-        ]);
+            .order("created_at", { ascending: false }).abortSignal(signal),
+          client.rpc("showcase_week_one",{athlete}).abortSignal(signal),
+        ]));
         // Missing plan or practice data would silently shrink the checklist
         // and could mark an unfinished week complete.
         if (workouts.error || completed.error || report.error || !report.data ||
             pkg.error || practice.error || !Array.isArray(practice.data))
           throw Error();
-        if (active && current === request) {
+        if (active && current === pending) {
           if (!consistentCalendar(report.data, athlete, confirmedCalendar.current))
             throw Error("Inconsistent calendar response");
           confirmedCalendar.current = report.data;
           setReports(workouts.data || []);
-          setActivity([...(completed.data || []), ...(practice.data || []).filter((i: WeekOneItem)=>i.finished_at).map((i: WeekOneItem)=>({date:i.finished_at!,title:i.title,kind:i.kind}))]);
+          setActivity([...(completed.data || []), ...((report.data as Calendar).field_cards ?? []).filter(c=>c.finished_at).map(c=>({date:c.finished_at!,title:c.title,kind:c.kind})), ...(practice.data || []).filter((i: WeekOneItem)=>i.finished_at).map((i: WeekOneItem)=>({date:i.finished_at!,title:i.title,kind:i.kind}))]);
           setWeekOne(practice.data || []);
           setPlan(pkg.data || "");
           setExtra(assigned.filter((d) => !media.some((i) => i.id === d.id)));
@@ -445,13 +452,17 @@ export function ParentTracking({
           setFailed(false);
         }
       } catch {
-        if (active && current === request) setFailed(true);
+        if (active && current === pending) setFailed(true);
+      } finally {
+        current.abort();
+        if (pending === current) pending = undefined;
       }
     }
     void refresh();
     window.addEventListener("focus", refresh);
     return () => {
       active = false;
+      pending?.abort();
       window.removeEventListener("focus", refresh);
     };
   }, [client, player.id, revision]);
@@ -599,6 +610,7 @@ export function ParentTracking({
             {history.map(weekSection)}
           </details>
         )}
+        <PracticeLibrary key={player.id} client={client} athlete={player.id} refresh={0} onSaved={()=>refreshActivity(v=>v+1)} />
         <WeekOnePractice key={player.id} client={client} athlete={player.id} onSaved={()=>refreshActivity(v=>v+1)} />
         {plan && plan !== "Foundation" && extra.length > 0 && (
           <section>
