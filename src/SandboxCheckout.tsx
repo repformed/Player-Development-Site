@@ -14,6 +14,7 @@ export function SandboxCheckout({
   player: PrivatePlayer;
 }) {
   const [status, setStatus] = useState("");
+  const [attempt, setAttempt] = useState(0);
   const [eligible, setEligible] = useState(false);
   const [plan, setPlan] = useState(0);
   const [annual, setAnnual] = useState(false);
@@ -32,21 +33,27 @@ export function SandboxCheckout({
         .then(({ data, error }) => {
           if (!controller.signal.aborted) {
             setEligible(!error && data?.eligible === true);
-            if (!error) setStatus(data?.status ?? "");
+            setStatus(error || typeof data?.eligible !== "boolean" ? "offline" : data.status ?? "");
           }
         })
         .catch(() => {
-          if (!controller.signal.aborted) setEligible(false);
+          if (!controller.signal.aborted) {
+            setEligible(false);
+            setStatus("offline");
+          }
         });
     }
     return () => {
       controller.abort();
       mounted.current = false;
     };
-  }, [client, player.id]);
+  }, [client, player.id, attempt]);
   if (window.location.origin !== origin) return null;
   if (!eligible) {
     const messages: Record<string, string> = {
+      unchanged: "Test payment verified. Training is active.",
+      offline: "We couldn’t check your test payment. Check your connection and try again.",
+      waiting: "Waiting for Stripe to confirm your test payment.",
       activate: "Test payment verified. Training is active.",
       renew: "Test renewal verified. Your training progress is saved.",
       end: "Test access has ended.",
@@ -55,7 +62,17 @@ export function SandboxCheckout({
         "We couldn’t confirm your payment. Please contact support before trying again.",
     };
     return Object.hasOwn(messages, status) ? (
-      <p role="status">{messages[status]}</p>
+      <div>
+        <p role="status">{messages[status]}</p>
+        {["review", "offline", "waiting"].includes(status) && (
+          <button type="button" className="button" onClick={() => {
+            setStatus("");
+            setAttempt((count) => count + 1);
+          }}>
+            Check payment status
+          </button>
+        )}
+      </div>
     ) : null;
   }
   const choice = PACKAGE_PROPOSALS[plan];
@@ -101,6 +118,12 @@ export function SandboxCheckout({
     <fieldset disabled={busy} style={{ minWidth: 0 }}>
       <legend>Test checkout for {player.nickname}</legend>
       <p>Fictional staging account. Use Stripe test details only.</p>
+      {status === "waiting" && (
+        <p role="status">A checkout is open. Select the original package and billing period to resume it.</p>
+      )}
+      {status === "expired" && (
+        <p role="status">Your unpaid checkout expired. Choose a package to start again.</p>
+      )}
       <label>
         Package
         <select value={plan} onChange={(e) => setPlan(Number(e.target.value))}>
