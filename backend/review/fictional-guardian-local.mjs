@@ -28,4 +28,34 @@ try {
  await db.exec(read("fictional-guardian-receipts.sql"));
  await db.exec(read("fictional-guardian-receipts-test.sql"));
  console.log("Guardian receipt tests passed");
+ await db.exec(`
+ create or replace function auth.uid() returns uuid language sql as $$select current_setting('request.jwt.claim.sub')::uuid$$;
+ create or replace function public.current_account_role() returns text language sql as $$
+ select case when email='stage-owner@repformed-fixture.invalid' then 'owner' else 'parent' end from auth.users where id=auth.uid()$$;
+ insert into auth.users values(gen_random_uuid(),'stage-owner@repformed-fixture.invalid',now());`);
+ await db.exec(read('fictional-parent-call.sql'));
+ await db.exec(read('fictional-parent-call-test.sql'));
+ // Local synthetic minor only. Each side of the call has a separate transaction.
+ const {rows:[family]}=await db.query("select id,owner_id from player_profiles where nickname='Fixture 3'");
+ const {rows:[staff]}=await db.query("select id from auth.users where email='stage-owner@repformed-fixture.invalid'");
+ await db.exec(`insert into paid_iq_staging.call_reviewers values('${staff.id}',now()+interval '1 hour');
+ set request.jwt.claim.sub='${family.owner_id}';`);
+ const {rows:[ticket]}=await db.query("select paid_iq_staging.request_call('fictional-review-v1',true,true,false) as id");
+ await db.exec(`set request.jwt.claim.sub='${staff.id}'`);
+ if(!(await db.query("select paid_iq_staging.confirm_call($1,'fictional-review-v1',true,true,false) as ok",[ticket.id])).rows[0].ok)throw Error("call failed");
+ await db.exec(`set request.jwt.claim.sub='${family.owner_id}';
+ update player_profiles set age_group='8–12',guardian_confirmed=true where id='${family.id}';
+ insert into family_minor_profiles values('${family.id}');`);
+ const check = async (query,expected=true)=>{
+   if((await db.query("select "+query+" as ok")).rows[0].ok!==expected)throw Error(query);
+ };
+ const redeem = `paid_iq_staging.redeem_call('${ticket.id}','${family.id}')`;
+ await check(redeem);
+ await check(redeem,false);
+ await check(`paid_iq_staging.guardian_permission('${family.id}','login')`);
+ await check(`paid_iq_staging.guardian_permission('${family.id}','updates')`,false);
+ await check(`public.child_access_ready('${family.id}')`,false);
+ await check(`public.withdraw_fictional_child_access('${family.id}')`);
+ await check(`paid_iq_staging.guardian_permission('${family.id}','login')`,false);
+ console.log("Two-party review, redemption, locked enrollment and withdrawal passed");
 } finally { await db.close(); }
