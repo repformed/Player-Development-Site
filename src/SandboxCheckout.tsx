@@ -4,14 +4,17 @@ import type { PrivatePlayer } from "./accounts";
 import { PACKAGE_PROPOSALS } from "./packageProposals";
 import { origin } from "../backend/functions/athlete-test-checkout/policy";
 
+import { withProgressDeadline } from "./progressDeadline";
 import { sandboxDestination } from "./sandboxDestination";
 
 export function SandboxCheckout({
   client,
   player,
+  onVerified,
 }: {
   client: SupabaseClient;
   player: PrivatePlayer;
+  onVerified?: (plan: string) => void;
 }) {
   const [status, setStatus] = useState("");
   const [attempt, setAttempt] = useState(0);
@@ -22,37 +25,103 @@ export function SandboxCheckout({
   const [error, setError] = useState("");
   const pending = useRef(false);
   const mounted = useRef(false);
+  const [verifiedPlan, setVerifiedPlan] = useState("");
+  const [checking, setChecking] = useState(true);
+  const returnKey = "repformed.checkout-return." + player.owner_id;
+  const panel = useRef<HTMLDivElement>(null);
   useEffect(() => {
+    if (window.location.origin !== origin) return;
     mounted.current = true;
+    let current = true;
     const controller = new AbortController();
-    if (window.location.origin === origin) {
-      void client.functions
-        .invoke("athlete-test-checkout", {
-          body: { action: "eligibility", profile: player.id },
-        })
-        .then(({ data, error }) => {
-          if (!controller.signal.aborted) {
-            setEligible(!error && data?.eligible === true);
-            setStatus(error || typeof data?.eligible !== "boolean" ? "offline" : data.status ?? "");
-          }
-        })
-        .catch(() => {
-          if (!controller.signal.aborted) {
-            setEligible(false);
-            setStatus("offline");
-          }
-        });
+    async function verify() {
+      try {
+        const { data, error } = await withProgressDeadline(
+          controller,
+          client.functions.invoke("athlete-test-checkout", {
+            body: { action: "eligibility", profile: player.id },
+            signal: controller.signal,
+          }),
+        );
+        if (!current) return;
+        if (error || typeof data?.eligible !== "boolean") throw Error();
+        const next = typeof data.status === "string" ? data.status : "";
+        if (["unchanged", "activate", "renew"].includes(next)) {
+          if (data.eligible) throw Error();
+          const plan = await withProgressDeadline(
+            controller,
+            client
+              .rpc("family_progress_package", { athlete: player.id })
+              .abortSignal(controller.signal),
+          );
+          if (!current) return;
+          if (plan.error || typeof plan.data !== "string" || !plan.data.trim())
+            throw Error();
+          setVerifiedPlan(plan.data);
+          onVerified?.(plan.data);
+        }
+        setStatus(next);
+        setEligible(
+          data.eligible && ["", "expired", "waiting", "closed"].includes(next),
+        );
+      } catch {
+        if (current) {
+          setEligible(false);
+          setStatus("offline");
+        }
+      } finally {
+        if (current) setChecking(false);
+      }
     }
+    void verify();
     return () => {
+      current = false;
       controller.abort();
       mounted.current = false;
     };
-  }, [client, player.id, attempt]);
+  }, [client, player.id, attempt, onVerified]);
+  useEffect(() => {
+    if (checking || window.location.origin !== origin) return;
+    try {
+      if (sessionStorage.getItem(returnKey) !== player.id) return;
+      const details = panel.current?.closest("details");
+      if (details) details.open = true;
+      if (panel.current) {
+        panel.current.focus();
+        sessionStorage.removeItem(returnKey);
+      }
+    } catch {
+      /* Storage is optional. */
+    }
+  }, [checking, returnKey, player.id]);
+  function openTraining() {
+    try {
+      sessionStorage.setItem(
+        "repformed.training-selection." + player.owner_id,
+        player.id,
+      );
+      window.location.assign("/?source=app&from=checkout#workspace");
+    } catch {
+      setError(
+        "Allow session storage or open Dashboard and select " +
+          player.nickname +
+          ".",
+      );
+    }
+  }
+  function retry() {
+    setChecking(true);
+    setEligible(false);
+    setStatus("");
+    setAttempt((n) => n + 1);
+  }
   if (window.location.origin !== origin) return null;
+  if (checking) return <p role="status">Checking test access…</p>;
   if (!eligible) {
     const messages: Record<string, string> = {
       unchanged: "Test payment verified. Training is active.",
-      offline: "We couldn’t check your test payment. Check your connection and try again.",
+      offline:
+        "We couldn’t check your test payment. Check your connection and try again.",
       waiting: "Waiting for Stripe to confirm your test payment.",
       activate: "Test payment verified. Training is active.",
       renew: "Test renewal verified. Your training progress is saved.",
@@ -62,13 +131,25 @@ export function SandboxCheckout({
         "We couldn’t confirm your payment. Please contact support before trying again.",
     };
     return Object.hasOwn(messages, status) ? (
-      <div>
+      <div ref={panel} tabIndex={-1}>
         <p role="status">{messages[status]}</p>
+        {verifiedPlan && (
+          <>
+            <p>
+              <strong>{player.nickname}</strong> · {verifiedPlan}
+            </p>
+            <button
+              type="button"
+              className="button primary"
+              onClick={openTraining}
+            >
+              Open training for {player.nickname}
+            </button>
+            {error && <p role="alert">{error}</p>}
+          </>
+        )}
         {["review", "offline", "waiting"].includes(status) && (
-          <button type="button" className="button" onClick={() => {
-            setStatus("");
-            setAttempt((count) => count + 1);
-          }}>
+          <button type="button" className="button" onClick={retry}>
             Check payment status
           </button>
         )}
@@ -103,6 +184,11 @@ export function SandboxCheckout({
         );
         return;
       }
+      try {
+        sessionStorage.setItem(returnKey, player.id);
+      } catch {
+        /* Optional hint only. */
+      }
       window.location.assign(destination);
     } catch {
       if (mounted.current)
@@ -115,47 +201,62 @@ export function SandboxCheckout({
     }
   }
   return (
-    <fieldset disabled={busy} style={{ minWidth: 0 }}>
-      <legend>Test checkout for {player.nickname}</legend>
-      <p>Fictional staging account. Use Stripe test details only.</p>
-      {status === "waiting" && (
-        <p role="status">A checkout is open. Select the original package and billing period to resume it.</p>
-      )}
-      {status === "expired" && (
-        <p role="status">Your unpaid checkout expired. Choose a package to start again.</p>
-      )}
-      <label>
-        Package
-        <select value={plan} onChange={(e) => setPlan(Number(e.target.value))}>
-          {PACKAGE_PROPOSALS.map((item, index) => (
-            <option key={item.id} value={index}>
-              {item.name}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label>
-        Billing period
-        <select
-          value={annual ? "year" : "month"}
-          onChange={(e) => setAnnual(e.target.value === "year")}
+    <div ref={panel} tabIndex={-1}>
+      <fieldset disabled={busy} style={{ minWidth: 0 }}>
+        <legend>Test checkout for {player.nickname}</legend>
+        <p>Fictional staging account. Use Stripe test details only.</p>
+        {status === "waiting" && (
+          <>
+            <p role="status">
+              A checkout is open. Select the original package and billing period
+              to resume it.
+            </p>
+            <button type="button" className="button" onClick={retry}>
+              Check payment status
+            </button>
+          </>
+        )}
+        {status === "expired" && (
+          <p role="status">
+            Your unpaid checkout expired. Choose a package to start again.
+          </p>
+        )}
+        <label>
+          Package
+          <select
+            value={plan}
+            onChange={(e) => setPlan(Number(e.target.value))}
+          >
+            {PACKAGE_PROPOSALS.map((item, index) => (
+              <option key={item.id} value={index}>
+                {item.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Billing period
+          <select
+            value={annual ? "year" : "month"}
+            onChange={(e) => setAnnual(e.target.value === "year")}
+          >
+            <option value="month">Monthly</option>
+            <option value="year">Annual</option>
+          </select>
+        </label>
+        <p>
+          ${annual ? choice.annual : choice.monthly} per{" "}
+          {annual ? "year" : "month"} for one athlete, plus applicable tax.
+        </p>
+        <button
+          type="button"
+          className="button primary"
+          onClick={() => void checkout()}
         >
-          <option value="month">Monthly</option>
-          <option value="year">Annual</option>
-        </select>
-      </label>
-      <p>
-        ${annual ? choice.annual : choice.monthly} per{" "}
-        {annual ? "year" : "month"} for one athlete, plus applicable tax.
-      </p>
-      <button
-        type="button"
-        className="button primary"
-        onClick={() => void checkout()}
-      >
-        {busy ? "Opening Stripe…" : "Continue to Stripe test checkout"}
-      </button>
-      {error && <p role="alert">{error}</p>}
-    </fieldset>
+          {busy ? "Opening Stripe…" : "Continue to Stripe test checkout"}
+        </button>
+        {error && <p role="alert">{error}</p>}
+      </fieldset>
+    </div>
   );
 }
