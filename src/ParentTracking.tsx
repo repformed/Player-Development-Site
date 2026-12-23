@@ -551,6 +551,11 @@ export function ParentTracking({
                     <details>
                       <summary>Record video</summary>
                       <details><summary>Try a sample upload</summary><WeekOnePractice client={client} athlete={player.id} recordingOnly onSaved={()=>refreshActivity(v=>v+1)} /></details>
+                      {canSubmit && window.location.origin === "https://repformed-v2-stage-20261216.pages.dev" &&
+                        weekOne.some(item => item.item === "recording") && (
+                          <FamilyPracticeClip manageOnly key={row.id} client={client} athlete={player.id}
+                            lesson={row.id} onSaved={()=>refreshActivity(v=>v+1)} />
+                        )}
                       {canSubmit ? (
                         <AthleteVideoReview
                           client={client}
