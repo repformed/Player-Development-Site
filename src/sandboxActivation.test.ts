@@ -103,10 +103,12 @@ it("settles an isolated purchase once, survives response loss and never revives 
  insert into paid_iq_staging.curriculum values(${n},'${id(n + 10)}')`);
     }
     const eligible = async (buyer = parent, athlete = profile) =>
-      (await db.query<{ ok: boolean }>(
-        "select public.fictional_checkout_eligible($1,$2) ok",
-        [buyer, athlete],
-      )).rows[0].ok;
+      (
+        await db.query<{ ok: boolean }>(
+          "select public.fictional_checkout_eligible($1,$2) ok",
+          [buyer, athlete],
+        )
+      ).rows[0].ok;
     expect(await eligible()).toBe(false);
     await db.exec(`insert into member_accounts values('${id(6)}','adult');
       insert into family_athlete_controls values('${profile}',true)`);
@@ -124,7 +126,9 @@ it("settles an isolated purchase once, survives response loss and never revives 
       await db.exec("reset role");
     }
     await db.exec("set role service_role");
-    await expect(db.query("select * from player_profiles")).rejects.toThrow(/permission denied/);
+    await expect(db.query("select * from player_profiles")).rejects.toThrow(
+      /permission denied/,
+    );
     expect(await eligible()).toBe(true);
     expect(await eligible(sibling)).toBe(false);
     expect(await eligible(parent, sibling)).toBe(false);
@@ -398,6 +402,43 @@ it("settles an isolated purchase once, survives response loss and never revives 
       { state: "paused", version: 3 },
       { state: "paused", version: 1 },
     ]);
+    await db.exec(`create table paid_iq_staging.windows(intent uuid primary key,closed boolean);
+      insert into paid_iq_staging.windows values('${intent}',false)`);
+    await db.exec(sql("fictional-reenrollment"));
+    const retire = async (buyer = parent) =>
+      (
+        await db.query<{ ok: boolean }>(
+          "select fictional_retire_checkout($1,$2,$3,$4,$5) ok",
+          [intent, buyer, profile, sub.id, sub.customer],
+        )
+      ).rows[0].ok;
+    expect(await retire()).toBe(false);
+    await db.exec("update paid_iq_staging.windows set closed=true");
+    expect(await retire(sibling)).toBe(false);
+    await db.exec("set role authenticated");
+    await expect(retire()).rejects.toThrow(/permission denied/);
+    await db.exec("reset role;set role service_role");
+    expect(await retire()).toBe(true);
+    expect(await retire()).toBe(false);
+    expect(await eligible()).toBe(true);
+    await db.exec("reset role");
+    const fresh = id(77);
+    await db.exec(`insert into fictional_pending_checkout(profile_id,parent_id,intent_id,plan,cadence,session_id)
+      values('${profile}','${parent}','${fresh}','Foundation','month','cs_test_second')`);
+    const rejoinArgs = [...args];
+    rejoinArgs[0] = fresh;
+    rejoinArgs[1] = "cs_test_second";
+    rejoinArgs[6] = "sub_second";
+    rejoinArgs[8] = "cus_second";
+    await expect(apply(rejoinArgs)).rejects.toThrow(/invoice|duplicate/i);
+    rejoinArgs[7] = "in_second";
+    expect(await apply(rejoinArgs)).toBe("activated");
+    expect(await retire()).toBe(false);
+    expect(await eligible()).toBe(false);
+    expect(await count(profile)).toBe(2);
+    expect(
+      (await db.query("select * from paid_iq_staging.invoice_claims")).rows,
+    ).toHaveLength(3);
   } finally {
     await db.close();
   }

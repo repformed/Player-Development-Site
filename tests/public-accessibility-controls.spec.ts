@@ -6,11 +6,12 @@ test("skip link is the first keyboard stop and moves focus without changing rout
 }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("./#home");
-  await page.keyboard.press("Tab");
   const skip = page.getByRole("link", {
     name: "Skip to main content",
     exact: true,
   });
+  await expect(skip).toBeAttached();
+  await page.keyboard.press("Tab");
   await expect(skip).toBeFocused();
   await expect(skip).toBeVisible();
   await page.keyboard.press("Enter");

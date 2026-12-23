@@ -67,13 +67,32 @@ Deno.serve(async (req) => {
     // Refuse caller-supplied session IDs, receipts, plans and status.
     if(checkOnly){
       const {data:r,error:lookupError}=await db.from("fictional_pending_checkout")
-        .select("*").eq("parent_id",user.id).eq("profile_id",profile).maybeSingle<Pending>();
+        .select("*").is("retired_at",null).eq("parent_id",user.id).eq("profile_id",profile).maybeSingle<Pending>();
       if(lookupError)return unavailable();
       if(r?.session_id){
         const {data:state}=await db.rpc("fictional_paid_state",{reservation:r.intent_id}).throwOnError();
-        if(state?.closed)return reply(200,{eligible:false,status:"closed"});
+
         const read=stripeReader(key);
         if((await read("account")).id!==account)return unavailable();
+        if(state?.closed){
+          const prior=state.previous;
+          const binding=prior?.binding;
+          if(binding?.profile!==profile||binding.parent!==user.id||
+            !/^sub_[a-zA-Z0-9]+$/.test(binding.subscription))return unavailable();
+          const sub=await read("subscriptions/"+binding.subscription);
+          if(sub.object!=="subscription"||sub.livemode!==false||sub.id!==binding.subscription||
+            sub.customer!==binding.customer||sub.metadata?.intent!==r.intent_id||
+            sub.status!=="canceled"||!Number.isSafeInteger(sub.ended_at)||
+            sub.ended_at<prior.paidAt||sub.ended_at>Math.floor(Date.now()/1000))
+            return reply(200,{eligible:false,status:"closed"});
+          const {data:released}=await db.rpc("fictional_retire_checkout",{
+            reservation:r.intent_id,buyer:user.id,athlete:profile,
+            subscription_ref:sub.id,customer_ref:sub.customer
+          }).throwOnError();
+          if(!released)return reply(200,{eligible:false,status:"closed"});
+          const ready=await db.rpc("fictional_checkout_eligible",{buyer:user.id,athlete:profile}).throwOnError();
+          return reply(200,{eligible:ready.data===true,status:"closed"});
+        }
         const decision=await reconcile(r,state?.previous??null,read,Math.floor(Date.now()/1000));
         if("evidence" in decision){
           await db.rpc("fictional_paid_apply",{reservation:r.intent_id,session_ref:r.session_id,
@@ -113,7 +132,7 @@ Deno.serve(async (req) => {
       cadence: choice.interval,
     });
     if (reserved.error && reserved.error.code !== "23505") return unavailable();
-    const { data: row } = await db.from(table).select("*").eq(
+    const { data: row } = await db.from(table).select("*").is("retired_at",null).eq(
       "profile_id",
       profile,
     )
