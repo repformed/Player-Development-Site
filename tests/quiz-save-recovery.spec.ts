@@ -1,3 +1,4 @@
+import { stallProgress } from "./stallProgress";
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 import { fixture, state, uid, profileId } from "./workoutFixture";
 const url = "./?source=app#workspace";
@@ -15,7 +16,7 @@ test.beforeEach(async ({ context, baseURL }) => {
 async function setup(
   context: BrowserContext,
   page: Page,
-  failure: "reply" | "refresh" | "early" | "lagged",
+  failure: "reply" | "refresh" | "early" | "lagged" | "stall",
 ) {
   const data = state();
   await fixture(context, data, "athlete", uid(88), true, profileId);
@@ -466,3 +467,23 @@ test("A delayed video confirmation cannot revert a newer quiz grade", async ({
   await expect(page.getByText(/Best 100%/)).toBeVisible();
   expect(saves).toBe(1);
 });
+
+for (const phase of ["headers", "body"] as const) {
+  test("Quiz retries the original attempt after stalled " + phase, async ({ context, page }) => {
+    const stall = await stallProgress(page, "submit_lesson_quiz", phase);
+    const { btn, ledger, picked } = await setup(context, page, "stall");
+    await stall.timeout();
+    await expect(page.getByRole("alert").filter({ hasText: "Could not save" })).toBeVisible();
+    await expect(btn("Beta")).toBeDisabled();
+    await expect(btn("Alpha")).toHaveAttribute("aria-pressed", "true");
+    expect(ledger.calls).toBe(1);
+    expect(ledger.commits).toBe(1);
+    await btn("Submit quiz").click();
+    await expect(page.getByText("1 of 1 correct")).toBeVisible();
+    await stall.release();
+    await expect(page.getByText("1 of 1 correct")).toBeVisible();
+    await expect(page.getByText(/Best 100%/)).toBeVisible();
+    expect(ledger.commits).toBe(1);
+    expect(picked).toEqual([[0], [0]]);
+  });
+}

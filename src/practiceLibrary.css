@@ -1,0 +1,65 @@
+.practice-library {
+  margin-block: 1.2rem;
+  padding: clamp(0.8rem, 3vw, 1.5rem);
+  background: #f3f6f8;
+  border: 1px solid #cbd5df;
+  border-radius: 16px;
+  color: #10263a;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.practice-library header {
+  display: flex;
+  gap: 0.8rem;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+}
+.practice-library small,
+.practice-library summary span {
+  font-weight: 750;
+  letter-spacing: 0.04em;
+  color: #23546a;
+}
+.practice-library h3,
+.practice-library p {
+  color: #10263a;
+  line-height: 1.5;
+  margin: 0.45rem 0;
+}
+.practice-library select {
+  display: block;
+  min-height: 44px;
+  background: white;
+  color: #10263a;
+  border: 1px solid #58738b;
+  border-radius: 8px;
+  padding: 0.35rem;
+}
+.practice-library details {
+  padding: 0.9rem;
+  background: white;
+  border: 1px solid #cbd5df;
+  border-radius: 12px;
+  margin-top: 0.7rem;
+}
+.practice-library summary {
+  cursor: pointer;
+  min-height: 44px;
+  line-height: 1.45;
+  color: #10263a;
+}
+.practice-library summary strong {
+  display: block;
+  font-size: 1.1rem;
+}
+.practice-library summary:focus-visible {
+  outline: 3px solid #075eab;
+  outline-offset: 4px;
+}
+.practice-library button {
+  white-space: normal;
+  max-width: 100%;
+  height: auto;
+  min-height: 44px;
+}

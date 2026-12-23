@@ -1,0 +1,202 @@
+import { useContext, useEffect, useState, useRef } from "react";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { PracticePreview } from "./practicePreview";
+import { withProgressDeadline } from "./progressDeadline";
+import "./practiceLibrary.css";
+type Card = {
+  wk: number;
+  session_no: number;
+  track: string;
+  title: string;
+  steps: string;
+  checkpoint: string;
+  can_sign: boolean;
+  signed_at: string | null;
+};
+type Props = { client: SupabaseClient; athlete: string; refresh: number };
+function key(c: Card) {
+  return [c.wk, c.session_no, c.track].join("/");
+}
+export function PracticeLibrary(props: Props) {
+  const { client, athlete, refresh } = props;
+  const [scope, setScope] = useState({
+    client,
+    athlete,
+    refresh,
+    generation: 0,
+  });
+  if (
+    scope.client !== client ||
+    scope.athlete !== athlete ||
+    scope.refresh !== refresh
+  )
+    setScope({ client, athlete, refresh, generation: scope.generation + 1 });
+  return <LibraryForProfile key={scope.generation} {...props} />;
+}
+function LibraryForProfile({ client, athlete, refresh }: Props) {
+  const preview = useContext(PracticePreview);
+  const [cards, setCards] = useState<Card[]>([]);
+  const [week, setWeek] = useState(0);
+  const [retry, setRetry] = useState(0);
+  const [failed, setFailed] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState("");
+  const active = useRef<AbortController | null>(null);
+  useEffect(() => {
+    let current = true;
+    const controller = new AbortController();
+
+    async function read() {
+      try {
+        const { data, error } = await withProgressDeadline(
+          controller,
+          client
+            .rpc("fictional_practice_cards", { target: athlete })
+            .abortSignal(controller.signal),
+        );
+        if (!current) return;
+        if (error) throw error;
+        if (!Array.isArray(data) || !data.length) return;
+        setCards(data);
+        setWeek(data[0].wk);
+      } catch {
+        if (current) setFailed(true);
+      }
+    }
+    void read();
+    return () => {
+      current = false;
+      controller.abort();
+      active.current?.abort();
+      active.current = null;
+    };
+  }, [athlete, client, retry, refresh]);
+  async function sign(card: Card) {
+    if (active.current || preview || !card.can_sign || card.signed_at) return;
+    const controller = new AbortController();
+    active.current = controller;
+    setBusy(true);
+    setNotice("");
+    try {
+      const { data, error } = await withProgressDeadline(
+        controller,
+        client
+          .rpc("fictional_practice_sign", {
+            target: athlete,
+            chosen_track: card.track,
+            chosen_week: card.wk,
+            chosen_session: card.session_no,
+          })
+          .abortSignal(controller.signal),
+      );
+      if (active.current !== controller) return;
+      if (error || data !== true) throw Error();
+      setCards((prev) =>
+        prev.map((c) =>
+          key(c) === key(card)
+            ? { ...c, signed_at: new Date().toISOString() }
+            : c,
+        ),
+      );
+      setNotice(card.title + " saved for week " + card.wk + ".");
+    } catch {
+      if (active.current === controller)
+        setNotice(
+          "Could not confirm the save. Try again. A repeat won’t count twice.",
+        );
+    } finally {
+      if (active.current === controller) {
+        active.current = null;
+        setBusy(false);
+      }
+    }
+  }
+  if (failed)
+    return (
+      <p role="status">
+        Practice cards unavailable.{" "}
+        <button
+          type="button"
+          className="button secondary"
+          onClick={() => {
+            setFailed(false);
+            setRetry((v) => v + 1);
+          }}
+        >
+          Retry practice cards
+        </button>
+      </p>
+    );
+  if (!cards.length) return null;
+  const list = cards.filter((c) => c.wk === week);
+  const weeks = Array.from(new Set(cards.map((c) => c.wk)));
+  return (
+    <section className="practice-library" aria-label="Weekly practice cards">
+      <header>
+        <div>
+          <small>FIELD PRACTICE</small>
+          <h3>Week {week} of 24</h3>
+        </div>
+        {weeks.length > 1 && (
+          <label>
+            Available weeks
+            <select
+              value={week}
+              disabled={busy}
+              onChange={(e) => {
+                setWeek(Number(e.target.value));
+                setNotice("");
+              }}
+            >
+              {weeks.map((n) => (
+                <option key={n} value={n}>
+                  Week {n}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+      </header>
+      <p>
+        {list.filter((c) => c.signed_at).length} of {list.length} confirmed by a
+        parent
+      </p>
+      <p>
+        Use a clear, level space, flat markers and a soft ball when needed. Walk
+        each action without contact. Stop if anything hurts. Use a second day
+        for session B.
+      </p>
+      {list.map((c) => (
+        <details key={key(c)}>
+          <summary>
+            <span>
+              {c.session_no === 1 ? "A" : "B"} · {c.track}
+              {c.signed_at ? " · Complete" : ""}
+            </span>
+            <strong>{c.title}</strong>
+          </summary>
+          <p>{c.steps}</p>
+          <p>
+            <b>Check your rep</b> · {c.checkpoint}.
+          </p>
+          <p>
+            {week <= 12
+              ? "Try one slow walkthrough, then repeat twice if balanced."
+              : "Take a full reset between two turns. Explain the cue before the second turn."}
+          </p>
+          {!preview && c.can_sign && !c.signed_at && (
+            <button
+              type="button"
+              className="button secondary"
+              disabled={busy}
+              onClick={() => void sign(c)}
+            >
+              Confirm {c.session_no === 1 ? "A" : "B"} · {c.title}
+            </button>
+          )}
+        </details>
+      ))}
+      <p role="status">{notice}</p>
+    </section>
+  );
+}
