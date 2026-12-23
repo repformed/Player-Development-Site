@@ -19,6 +19,9 @@ it("settles an isolated purchase once, survives response loss and never revives 
     await db.exec(`
  create role anon; create role authenticated; create role service_role;
  create table player_profiles(id uuid primary key,owner_id uuid,age_group text);
+ create table account_roles(user_id uuid primary key,role text);
+ create table family_minor_profiles(profile_id uuid primary key);
+ create table family_athlete_controls(profile_id uuid primary key,self_recording_allowed boolean);
  create table member_accounts(user_id uuid primary key,account_type text);
  create table family_athlete_links(profile_id uuid primary key,athlete_user_id uuid,revoked_at timestamptz,linked_at timestamptz);
  create table showcase_profiles(id uuid primary key);
@@ -104,6 +107,17 @@ it("settles an isolated purchase once, survives response loss and never revives 
         "select public.fictional_checkout_eligible($1,$2) ok",
         [buyer, athlete],
       )).rows[0].ok;
+    expect(await eligible()).toBe(false);
+    await db.exec(`insert into member_accounts values('${id(6)}','adult');
+      insert into family_athlete_controls values('${profile}',true)`);
+    expect(await eligible()).toBe(false);
+    await db.exec(`insert into account_roles values('${id(6)}','athlete');
+      update family_athlete_controls set self_recording_allowed=false`);
+    expect(await eligible()).toBe(false);
+    await db.exec(`update family_athlete_controls set self_recording_allowed=true;
+      insert into family_minor_profiles values('${profile}')`);
+    expect(await eligible()).toBe(false);
+    await db.exec("delete from family_minor_profiles");
     for (const role of ["anon", "authenticated"]) {
       await db.exec("set role " + role);
       await expect(eligible()).rejects.toThrow(/permission denied/);
