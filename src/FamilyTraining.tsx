@@ -89,6 +89,7 @@ export function AthleteTraining({
     ] as const);
   }, [controlsOnly, demo, player, resumes, service]);
 
+  const permissionSavedAt = useRef(-Infinity);
   const lock = useRef(false);
   useEffect(() => {
     let stopped = false;
@@ -289,7 +290,12 @@ export function AthleteTraining({
                 <button
                   className="button secondary"
                   disabled={busy || !!session}
-                  onClick={() => setPermission(!state.self_recording_allowed)}
+                  onClick={(event) => {
+                    // On tablets the second tap on Save can hit this newly exposed
+                    // button. Keep keyboard activation immediate.
+                    if (event.detail > 0 && performance.now() - permissionSavedAt.current < 450) return;
+                    setPermission(!state.self_recording_allowed);
+                  }}
                 >
                   {state.self_recording_allowed
                     ? "Turn self-recording off"
@@ -621,6 +627,7 @@ export function AthleteTraining({
                     permission,
                     state.permission_version,
                   );
+                  permissionSavedAt.current = performance.now();
                   setPermission(null);
                   await refresh();
                   setMessage("Athlete permission saved.");

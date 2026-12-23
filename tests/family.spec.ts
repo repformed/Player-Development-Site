@@ -56,6 +56,7 @@ test("family athletes have separate permissions, reports and parent approvals th
   await page
     .getByRole("button", { name: "Save athlete permission" })
     .dblclick();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
   await page
     .getByRole("button", { name: "Try athlete's screen", exact: true })
     .click();
