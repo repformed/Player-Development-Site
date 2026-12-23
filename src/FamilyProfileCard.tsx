@@ -117,6 +117,9 @@ export function FamilyProfileCard({
         <strong>{player.nickname}</strong>
       </summary>
       <div className="family-control-body">
+        {parent && player.age_group === "18+" && (
+          <SandboxCheckout key={player.id} client={client} player={player} />
+        )}
         {parent && (summary?.failed ? <p>Training summary unavailable.</p> : !summary ? <p>Loading training summary…</p> : <dl className="family-card-facts"><div><dt>Package</dt><dd>{summary.plan || "No active package"}</dd></div>{summary.plan && summary.week && <div><dt>Training week</dt><dd>Week {summary.week}</dd></div>}</dl>)}
         <a className="button secondary" href={familyControlsHref(player.id)} aria-label={"Open "+player.nickname+" profile"}>Open profile</a></div>
     </details>

@@ -1,3 +1,7 @@
+import {
+  decide,
+  reconcile,
+} from "../backend/functions/athlete-test-checkout/sync";
 import { expect, it } from "vitest";
 import { completedPurchase } from "../backend/functions/athlete-test-checkout/completion";
 import { sessionParams } from "../backend/functions/athlete-test-checkout/policy";
@@ -22,7 +26,7 @@ for (const [plan, tier, interval, amount, tax] of examples) {
       " " +
       interval +
       " purchase to its reservation",
-    () => {
+    async () => {
       const profile = "91000000-0000-4000-8000-000000000001";
       const parent = "91000000-0000-4000-8000-000000000002";
       const intent = "91000000-0000-4000-8000-000000000003";
@@ -80,6 +84,73 @@ for (const [plan, tier, interval, amount, tax] of examples) {
         session: row.session_id,
         expiresAt: line.period.end,
       });
+      const paths: string[] = [];
+      const read = async (path: string) => {
+        paths.push(path);
+        if (path.startsWith("checkout/")) return session;
+        if (path.startsWith("subscriptions/")) return structuredClone(sub);
+        if (path.startsWith("invoice_payments?")) return i.payments;
+        throw Error("unexpected request");
+      };
+      const first = await reconcile(row, null, read, now);
+      expect(first.action).toBe("activate");
+      if (first.action !== "activate") throw Error("Activation failed");
+      expect(paths).toHaveLength(3);
+      const prior = first.evidence;
+      expect(decide(row, session, sub, prior, now).action).toBe("unchanged");
+      expect(
+        decide(row, { ...session, status: "open" }, sub, null, now).action,
+      ).toBe("waiting");
+      expect(
+        decide(
+          row,
+          { ...session, status: "expired", payment_status: "unpaid" },
+          sub,
+          null,
+          now,
+        ).action,
+      ).toBe("expired");
+      expect(
+        decide(
+          row,
+          session,
+          { ...sub, status: "canceled", ended_at: now },
+          prior,
+          now,
+        ).action,
+      ).toBe("end");
+      for (const flags of [
+        { disputed: true },
+        { amount_refunded: 1 },
+        { refunded: true },
+      ]) {
+        const copy = structuredClone(sub);
+        Object.assign(
+          copy.latest_invoice.payments.data[0].payment.payment_intent
+            .latest_charge,
+          flags,
+        );
+        expect(decide(row, session, copy, prior, now).action).toBe("end");
+        expect(decide(row, session, copy, null, now).action).toBe("review");
+      }
+      const renewed = structuredClone(sub);
+      const bill = renewed.latest_invoice;
+      bill.billing_reason = "subscription_cycle";
+      bill.id =
+        bill.lines.data[0].invoice =
+        bill.payments.data[0].invoice =
+          "in_next";
+      bill.lines.data[0].period.start =
+        renewed.items.data[0].current_period_start = prior.expiresAt;
+      bill.lines.data[0].period.end = renewed.items.data[0].current_period_end =
+        prior.expiresAt + 28 * 86400;
+      bill.status_transitions.paid_at = prior.expiresAt + 1;
+      expect(
+        decide(row, session, renewed, prior, prior.expiresAt + 1).action,
+      ).toBe("renew");
+      expect(
+        decide(row, session, renewed, null, prior.expiresAt + 1).action,
+      ).toBe("review");
       for (const diff of [
         { livemode: true },
         { id: "cs_test_other" },

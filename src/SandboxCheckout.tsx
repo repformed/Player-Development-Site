@@ -13,6 +13,7 @@ export function SandboxCheckout({
   client: SupabaseClient;
   player: PrivatePlayer;
 }) {
+  const [status, setStatus] = useState("");
   const [eligible, setEligible] = useState(false);
   const [plan, setPlan] = useState(0);
   const [annual, setAnnual] = useState(false);
@@ -29,8 +30,10 @@ export function SandboxCheckout({
           body: { action: "eligibility", profile: player.id },
         })
         .then(({ data, error }) => {
-          if (!controller.signal.aborted)
+          if (!controller.signal.aborted) {
             setEligible(!error && data?.eligible === true);
+            if (!error) setStatus(data?.status ?? "");
+          }
         })
         .catch(() => {
           if (!controller.signal.aborted) setEligible(false);
@@ -41,7 +44,20 @@ export function SandboxCheckout({
       mounted.current = false;
     };
   }, [client, player.id]);
-  if (!eligible || window.location.origin !== origin) return null;
+  if (window.location.origin !== origin) return null;
+  if (!eligible) {
+    const messages: Record<string, string> = {
+      activate: "Test payment verified. Training is active.",
+      renew: "Test renewal verified. Your training progress is saved.",
+      end: "Test access has ended.",
+      closed: "Test access has ended.",
+      review:
+        "We couldn’t confirm your payment. Please contact support before trying again.",
+    };
+    return Object.hasOwn(messages, status) ? (
+      <p role="status">{messages[status]}</p>
+    ) : null;
+  }
   const choice = PACKAGE_PROPOSALS[plan];
   async function checkout() {
     if (pending.current) return;

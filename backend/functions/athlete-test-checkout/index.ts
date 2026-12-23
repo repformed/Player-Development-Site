@@ -1,5 +1,6 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { checkoutAction, matchesSession, type Pending } from "./pending.ts";
+import { reconcile, stripeReader } from "./sync.ts";
 import Stripe from "npm:stripe@17";
 import {
   configured,
@@ -62,7 +63,27 @@ Deno.serve(async (req) => {
       buyer: user.id,
       athlete: profile,
     }).throwOnError();
-    // The parent profile can ask without reserving a purchase or contacting Stripe.
+    // On return from Stripe the authenticated parent can refresh a prior reservation.
+    // Refuse caller-supplied session IDs, receipts, plans and status.
+    if(checkOnly){
+      const {data:r,error:lookupError}=await db.from("fictional_pending_checkout")
+        .select("*").eq("parent_id",user.id).eq("profile_id",profile).maybeSingle<Pending>();
+      if(lookupError)return unavailable();
+      if(r?.session_id){
+        const {data:state}=await db.rpc("fictional_paid_state",{reservation:r.intent_id}).throwOnError();
+        if(state?.closed)return reply(200,{eligible:false,status:"closed"});
+        const read=stripeReader(key);
+        if((await read("account")).id!==account)return unavailable();
+        const decision=await reconcile(r,state?.previous??null,read,Math.floor(Date.now()/1000));
+        if("evidence" in decision){
+          await db.rpc("fictional_paid_apply",{reservation:r.intent_id,session_ref:r.session_id,
+            prior_invoice:state?.previous?.invoice??null,action:decision.action,evidence:decision.evidence}).throwOnError();
+        } else if(decision.action==="expired"&&!state) {
+          await db.from("fictional_pending_checkout").delete().eq("intent_id",r.intent_id).eq("session_id",r.session_id).throwOnError();
+        }
+        return reply(200,{eligible:eligibility.data===true && ["expired","waiting"].includes(decision.action), status:decision.action});
+      }
+    }
     if (checkOnly) return reply(200, { eligible: eligibility.data === true });
     if (eligibility.data !== true) return denied();
     const stripe = new Stripe(key);
