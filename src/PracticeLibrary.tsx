@@ -22,6 +22,57 @@ type Props = {
 function key(c: Card) {
   return [c.wk, c.session_no, c.track].join("/");
 }
+// Private coach-review assets only. Never resolve these paths on public hosts.
+const reviewTracks = [
+  "Fullback",
+  "Tight end",
+  "Cornerback",
+  "Safety",
+  "Kicker",
+  "Punter",
+  "Long snapper",
+  "Returner",
+  "Skill movement",
+  "Line movement",
+  "Quarterback",
+  "Wide receiver",
+  "Running back",
+  "Offensive line",
+  "Defensive line",
+  "Linebacker",
+  "Defensive back",
+];
+
+function reviewClip(card: Card) {
+  if (
+    typeof window === "undefined" ||
+    window.location.origin !== "https://repformed-v2-stage-20261216.pages.dev"
+  )
+    return null;
+  const track = reviewTracks.indexOf(card.track);
+  const week = card.wk;
+  if (track < 0 || !Number.isInteger(week) || week < 1 || week > 24) return null;
+  const index = track * 12 + ((week - 1) % 12);
+  return `/practice-review/clips/${String(index).padStart(3, "0")}.mp4`;
+}
+
+function ReviewDiagram({ card }: { card: Card }) {
+  const src = reviewClip(card);
+  if (!src) return null;
+  return (
+    <p>
+      <a href={src} target="_blank" rel="noopener noreferrer">
+        Watch the {card.title} diagram (opens in a new tab)
+      </a>
+      <br />
+      <small>
+        Coach review only. The clip shows the base drill. Follow this session’s
+        written steps for the variation.
+      </small>
+    </p>
+  );
+}
+
 export function PracticeLibrary(props: Props) {
   const { client, athlete, refresh } = props;
   const [scope, setScope] = useState({
@@ -182,6 +233,7 @@ function LibraryForProfile({ client, athlete, refresh, onSaved }: Props) {
             <strong>{c.title}</strong>
           </summary>
           <p>{c.steps}</p>
+          <ReviewDiagram card={c} />
           <p>
             <b>Check your rep</b> · {c.checkpoint}.
           </p>
