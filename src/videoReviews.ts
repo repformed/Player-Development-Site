@@ -32,6 +32,8 @@ export const videoStateSchema = z.object({
   can_submit: z.boolean(),
   adult_only: z.boolean(),
   // Legacy API name: stored clip/reservation capacity, never monthly review credits.
+  storage_limit: z.number().int().positive().default(5),
+  monthly_remaining: z.number().int().min(0).max(2).optional(),
   remaining_slots: z.number().int().nonnegative().default(5),
   reviews: z.array(reviewSchema),
 });
