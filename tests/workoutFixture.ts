@@ -337,6 +337,7 @@ async function fixture(
     if (path.endsWith("/player_profiles") && chromeProgressFixture && role === "parent") return json(backend.profiles.filter((p) => p.owner_id === id));
     if (path.endsWith("/player_profiles"))
       return json(linkedProfile ? backend.profiles.filter((p) => p.id === linkedProfile) : backend.profiles);
+    if (path.endsWith("/rpc/fictional_practice_cards")) return json([]);
     if (path.endsWith("/rpc/athlete_account_context"))
       return json({ guardian_managed: !!linkedProfile, linked_profile_id: linkedProfile ?? null });
     if (path.endsWith("/rpc/family_profile_state"))
