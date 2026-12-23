@@ -6,7 +6,7 @@ export function sandboxDestination(value: unknown) {
       url.origin !== "https://checkout.stripe.com" ||
       url.username ||
       url.password ||
-      !/^\/c\/pay\/cs_test_[a-zA-Z0-9]+$/.test(url.pathname)
+      !/^\/[cg]\/pay\/cs_test_[a-zA-Z0-9]+$/.test(url.pathname)
     )
       return null;
     return url.href;

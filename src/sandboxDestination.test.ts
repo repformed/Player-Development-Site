@@ -17,6 +17,17 @@ it("opens only a hosted sandbox checkout", () => {
   ])
     expect(sandboxDestination(input)).toBeNull();
 });
+it("accepts the alternate Stripe sandbox route without broadening the host or mode", () => {
+  const url = "https://checkout.stripe.com/g/pay/cs_test_123Ab#sample";
+  expect(sandboxDestination(url)).toBe(url);
+  for (const other of [
+    url.replace("cs_test", "cs_live"),
+    url.replace("stripe.com", "stripe.com.example.org"),
+    url.replace("/g/", "/x/"),
+    url.replace("#sample", "/more"),
+    url.replace("https:", "http:"),
+  ]) expect(sandboxDestination(other)).toBeNull();
+});
 it("shows the exact eight server prices", () => {
   expect(PACKAGE_PROPOSALS).toHaveLength(4);
   for (const tier of PACKAGE_PROPOSALS)
