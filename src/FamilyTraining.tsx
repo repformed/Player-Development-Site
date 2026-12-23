@@ -192,8 +192,11 @@ export function AthleteTraining({
   const plan = assigned?.eligible
     ? orderedWorkoutPlan(assigned, available, profile)
     : planFor(profile, available);
+  const pausedProgress =
+    "Your parent manages your progress. To save lessons, take quizzes or log workouts yourself, ask your parent to open Family controls, select your name and allow athlete self-recording.";
   if (state && client && !demo && !controlsOnly && state.is_family && !state.is_parent && !assigned?.eligible && !plan.length && !state.workouts.length && !savedPractice && !session) {
     return <section className="family-training panel member-panel" aria-label={player.nickname + " training"}>
+      {!state.self_recording_allowed && <Notice>{pausedProgress}</Notice>}
       <AssignedLessonQuizzes showEmpty key={player.id} client={client} athlete={player.id} player={player} drills={available} progress={view === "progress"} />
     </section>;
   }
@@ -284,8 +287,8 @@ export function AthleteTraining({
                 </p>
                 <p>
                   {state.self_recording_allowed
-                    ? "A linked Athlete account may submit completed practice. You still review every submission."
-                    : "You lead and record practice. This athlete cannot submit workouts independently."}
+                    ? "Your athlete can save lesson progress, take quizzes and submit workouts for your review. This setting does not turn on the camera."
+                    : "You can log practice together. To let your athlete save lesson progress, take quizzes and submit workouts, choose “Allow athlete self-recording” and save. This does not turn on the camera."}
                 </p>
                 <button
                   className="button secondary"
@@ -348,7 +351,7 @@ export function AthleteTraining({
             <Notice>
               {state.self_recording_allowed
                 ? "Your parent allows you to record practice. Completed workouts are sent to your parent for review."
-                : "Your parent is managing workout recording. You can view your history; ask your parent to record practice with you."}
+                : pausedProgress}
             </Notice>
           )}
           {!controlsOnly && view !== "progress" && (
@@ -607,8 +610,8 @@ export function AthleteTraining({
         >
           <p>
             {permission
-              ? `${player.nickname} may use their separately linked Athlete account to report practice. You remain responsible for reviewing submissions.`
-              : "The athlete will no longer be able to submit workouts independently. Existing history and pending reviews stay saved."}
+              ? `${player.nickname} can use their linked account to save lesson progress, take quizzes and submit workouts for your review. Eligible adults with video review may also submit a clip.`
+              : "Your athlete will no longer be able to save lesson progress, take quizzes or submit workouts independently. Existing history and pending reviews stay saved. This does not cancel a subscription."}
           </p>
           <p>Permission applies only to {player.nickname}.</p>
           {error && (
