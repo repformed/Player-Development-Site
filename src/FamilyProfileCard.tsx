@@ -50,6 +50,7 @@ export function FamilyProfileCard({
   parent: boolean;
   children: ReactNode;
 }) {
+  const [verifiedPlan, setVerifiedPlan] = useState("");
   const [open,setOpen]=useState(false);
   const [summary,setSummary]=useState<{plan:string|null;week:number|null;failed:boolean}|null>(null);
   useEffect(()=>{
@@ -62,7 +63,7 @@ export function FamilyProfileCard({
       if(active)setSummary({plan:plan.data,week:progress.data?.week,failed:!!(plan.error||progress.error)});
     }).catch(()=>{if(active)setSummary({plan:null,week:null,failed:true});});
     return ()=>{active=false;};
-  },[open,parent,client,player.id]);
+  },[open,parent,client,player.id,verifiedPlan]);
   const [photo, setPhoto] = useState("");
   const [ready, setReady] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -114,11 +115,15 @@ export function FamilyProfileCard({
             player.nickname.slice(0, 1).toUpperCase()
           )}
         </span>
-        <strong>{player.nickname}</strong>
+        <strong>{player.nickname}{verifiedPlan && (
+          <small style={{ display: "block", fontSize: "0.9rem", color: "#e7c980" }}>
+            {verifiedPlan} · Training active
+          </small>
+        )}</strong>
       </summary>
       <div className="family-control-body">
         {parent && player.age_group === "18+" && (
-          <SandboxCheckout key={player.id} client={client} player={player} />
+          <SandboxCheckout key={player.id} client={client} player={player} onVerified={setVerifiedPlan} />
         )}
         {parent && (summary?.failed ? <p>Training summary unavailable.</p> : !summary ? <p>Loading training summary…</p> : <dl className="family-card-facts"><div><dt>Package</dt><dd>{summary.plan || "No active package"}</dd></div>{summary.plan && summary.week && <div><dt>Training week</dt><dd>Week {summary.week}</dd></div>}</dl>)}
         <a className="button secondary" href={familyControlsHref(player.id)} aria-label={"Open "+player.nickname+" profile"}>Open profile</a></div>
@@ -157,7 +162,7 @@ export function FamilyProfileCard({
           </div>
         )}
         {parent && player.age_group === "18+" && (
-          <SandboxCheckout key={player.id} client={client} player={player} />
+          <SandboxCheckout key={player.id} client={client} player={player} onVerified={setVerifiedPlan} />
         )}
         {children}
       </section>
