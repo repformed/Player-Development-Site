@@ -1,3 +1,4 @@
+import { SandboxCheckout } from "./SandboxCheckout";
 import { familyControlsHref } from "./mobile";
 import { useEffect, useState, type ReactNode } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -151,6 +152,9 @@ export function FamilyProfileCard({
             )}
             <small role="status">{busy ? "Saving…" : message}</small>
           </div>
+        )}
+        {parent && player.age_group === "18+" && (
+          <SandboxCheckout key={player.id} client={client} player={player} />
         )}
         {children}
       </section>

@@ -35,7 +35,14 @@ Deno.serve(async (req) => {
   }
   const token = req.headers.get("Authorization")?.match(/^Bearer (\S+)$/i)?.[1];
   if (!token) return reply(401, { error: "Sign in first." });
-  const choice = selection(await req.json().catch(() => null));
+  const body = await req.json().catch(() => null);
+  const checkOnly = body?.action === "eligibility";
+  if (body?.action !== undefined && !checkOnly && body.action !== "checkout") {
+    return reply(400, { error: "Unknown checkout action." });
+  }
+  const choice = selection(checkOnly
+    ? { profile: body.profile, plan: "Foundation", interval: "month" }
+    : body);
   if (!choice) {
     return reply(400, { error: "Select an athlete, plan and billing period." });
   }
@@ -55,6 +62,8 @@ Deno.serve(async (req) => {
       buyer: user.id,
       athlete: profile,
     }).throwOnError();
+    // The parent profile can ask without reserving a purchase or contacting Stripe.
+    if (checkOnly) return reply(200, { eligible: eligibility.data === true });
     if (eligibility.data !== true) return denied();
     const stripe = new Stripe(key);
     if ((await stripe.accounts.retrieve()).id !== account) return unavailable();
