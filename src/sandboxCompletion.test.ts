@@ -1,3 +1,4 @@
+import { previewTrainingConsent } from "../backend/review/fictional-payment-consent";
 import {
   decide,
   reconcile,
@@ -84,6 +85,31 @@ for (const [plan, tier, interval, amount, tax] of examples) {
         session: row.session_id,
         expiresAt: line.period.end,
       });
+      const consent = {
+        parent, profile, intent, noticeVersion: "fictional-training-v1",
+        noticeDeliveredAt: now - 20, acceptedAt: now - 10,
+        confirmedParent: true, currentGuardian: true, trainingConsent: true,
+        revoked: false, notifiedInvoice: i.id, accountHolderNotifiedAt: now,
+      };
+      const preview = (change: Partial<typeof consent>) =>
+        previewTrainingConsent({ ...consent, ...change }, row, session, sub, now);
+      expect(preview({})).toEqual({
+        status: "simulation-only", scope: "training", media: false,
+      });
+      expect(previewTrainingConsent(null, row, session, sub, now)).toBeNull();
+      for (const change of [
+        { parent: profile }, { profile: parent }, { intent: parent },
+        { confirmedParent: false }, { currentGuardian: false },
+        { noticeVersion: "old" }, { revoked: true }, { trainingConsent: false },
+        { noticeDeliveredAt: now - 5 }, { acceptedAt: now + 1 },
+        { acceptedAt: NaN }, { accountHolderNotifiedAt: now - 1 },
+        { accountHolderNotifiedAt: now + 1 }, { notifiedInvoice: "in_other" },
+      ]) expect(preview(change)).toBeNull();
+      for (const change of [
+        { livemode: true }, { payment_status: "unpaid" }, { amount_total: 0 },
+      ]) expect(previewTrainingConsent(
+        consent, row, { ...session, ...change }, sub, now,
+      )).toBeNull();
       const paths: string[] = [];
       const read = async (path: string) => {
         paths.push(path);
