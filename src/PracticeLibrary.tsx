@@ -51,25 +51,81 @@ function reviewClip(card: Card) {
     return null;
   const track = reviewTracks.indexOf(card.track);
   const week = card.wk;
-  if (track < 0 || !Number.isInteger(week) || week < 1 || week > 24) return null;
+  if (track < 0 || !Number.isInteger(week) || week < 1 || week > 24)
+    return null;
   const index = track * 12 + ((week - 1) % 12);
   return `/practice-review/clips/${String(index).padStart(3, "0")}.mp4`;
 }
 
 function ReviewDiagram({ card }: { card: Card }) {
   const src = reviewClip(card);
+  const [failed, setFailed] = useState(false);
+  const [captionError, setCaptionError] = useState(false);
   if (!src) return null;
   return (
-    <p>
-      <a href={src} target="_blank" rel="noopener noreferrer">
-        Watch the {card.title} diagram (opens in a new tab)
-      </a>
-      <br />
-      <small>
-        Coach review only. The clip shows the base drill. Follow this session’s
-        written steps for the variation.
-      </small>
-    </p>
+    <div>
+      {!failed && (
+        <video
+          controls
+          playsInline
+          preload="none"
+          aria-label={card.title + " coaching diagram"}
+          style={{
+            display: "block",
+            width: "100%",
+            aspectRatio: "16/9",
+            background: "#10263a",
+            borderRadius: 8,
+          }}
+          src={src}
+          onError={(event) => {
+            if (event.target === event.currentTarget) setFailed(true);
+          }}
+          onPlay={(event) => {
+            const player = event.currentTarget;
+            player
+              .closest(".practice-library")
+              ?.querySelectorAll("video")
+              .forEach((other) => {
+                if (other !== player) other.pause();
+              });
+          }}
+        >
+          <track
+            kind="captions"
+            label="English"
+            srcLang="en"
+            src={src.replace("/clips/", "/captions/").replace(/\.mp4$/, ".vtt")}
+            default
+            onError={(event) => {
+              event.stopPropagation();
+              setCaptionError(true);
+            }}
+          />
+        </video>
+      )}
+      {failed ? (
+        <p role="status">
+          Diagram unavailable. Follow the written steps or use the link below.
+        </p>
+      ) : (
+        captionError && (
+          <p role="status">
+            Captions unavailable. The written steps are above the video.
+          </p>
+        )
+      )}
+      <p>
+        <a href={src} target="_blank" rel="noopener noreferrer">
+          Watch the {card.title} diagram (opens in a new tab)
+        </a>
+        <br />
+        <small>
+          Coach review only. The clip shows the base drill. Follow this
+          session’s written steps for the variation.
+        </small>
+      </p>
+    </div>
   );
 }
 
@@ -224,7 +280,13 @@ function LibraryForProfile({ client, athlete, refresh, onSaved }: Props) {
         for session B.
       </p>
       {list.map((c) => (
-        <details key={key(c)}>
+        <details
+          key={key(c)}
+          onToggle={(event) => {
+            const panel = event.currentTarget;
+            if (!panel.open) panel.querySelector("video")?.pause();
+          }}
+        >
           <summary>
             <span>
               {c.session_no === 1 ? "A" : "B"} · {c.track}
