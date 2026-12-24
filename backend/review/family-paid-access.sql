@@ -45,12 +45,35 @@ language sql stable set search_path='' as $$
  and not exists(select from public.delivery_athlete_settings where profile_id=target))
 $$;
 
+-- Seed only after curriculum review. Titles alone are not stable lesson IDs.
+create table family_paid.curriculum(
+ ordinal integer primary key check (ordinal between 1 and 48),
+ resource_id uuid unique not null references public.training_resources(id)
+);
+alter table family_paid.curriculum enable row level security;
+revoke all on family_paid.curriculum from public,anon,authenticated,service_role;
+
+create function family_paid.ready_through(target uuid,last_slot integer) returns boolean
+language sql stable set search_path='' as $$
+ select last_slot between 1 and 48 and count(distinct slot.ordinal)=last_slot
+ from family_paid.curriculum slot
+ join public.training_resources r on r.id=slot.resource_id
+ join public.player_profiles p on p.id=target
+ join public.lesson_quiz_releases q on q.resource_id=r.id
+ join public.lesson_quiz_drafts d on d.resource_id=r.id and d.football_iq
+ where slot.ordinal<=last_slot and r.status='published' and r.review_stage='approved'
+ and r.visibility='member_only' and (r.content->'ages') ? p.age_group
+ and jsonb_array_length(q.questions)=5 and nullif(r.asset_path,'') is not null
+ and exists(select from storage.objects o where o.name=r.asset_path and o.bucket_id='training-media')
+$$;
+
 -- Private operations, owned by migration role. No grants to app roles.
 create function family_paid.reserve(target uuid,buyer uuid,chosen_price text) returns uuid
 language plpgsql set search_path='' as $$
 declare k uuid:=gen_random_uuid();
 begin
  if family_paid.eligible(target,buyer) is not true then raise exception 'Ineligible';end if;
+ if family_paid.ready_through(target,48) is not true then raise exception 'Incomplete training library';end if;
  insert into family_paid.orders(intent,profile,buyer,price) values(k,target,buyer,chosen_price);
  return k;
 end $$;
@@ -115,6 +138,31 @@ language sql stable set search_path='' as $$
 $$;
 revoke all on function family_paid.current_access(uuid) from public,anon,authenticated,service_role;
 
+-- Require both current lessons and all prerequisites to remain available.
+create function family_paid.open_slot(target uuid,lesson uuid) returns boolean
+language sql stable set search_path='' as $$
+ select exists(
+  select from family_paid.current_access(target) a
+  join family_paid.curriculum slot on slot.resource_id=lesson
+  where slot.ordinal<=2*(1+(date_trunc('week',now() at time zone 'America/Chicago')::date
+    -date_trunc('week',a.started_at at time zone 'America/Chicago')::date)/7)
+  and family_paid.ready_through(target,slot.ordinal+slot.ordinal%2)
+  and not exists(
+   select from family_paid.curriculum prior
+   where prior.ordinal<=2*((slot.ordinal-1)/2)
+   and not exists(
+    select from public.lesson_quiz_attempts q
+    where q.resource_id=prior.resource_id and q.profile_id=target
+    and q.submitted_at between a.started_at and now()
+    and jsonb_array_length(q.questions)>0
+    and q.correct between 0 and jsonb_array_length(q.questions)
+    and q.correct*5>=jsonb_array_length(q.questions)*4
+   )
+  )
+ )
+$$;
+revoke all on function family_paid.open_slot(uuid,uuid) from public,anon,authenticated,service_role;
+
 CREATE OR REPLACE FUNCTION public.family_progress_package(athlete uuid)
  RETURNS text
  LANGUAGE sql
@@ -132,12 +180,7 @@ CREATE OR REPLACE FUNCTION public.standard_package_iq_matches(athlete uuid, less
  SET search_path TO ''
 AS $function$
  select case when exists(select from family_paid.orders where profile=athlete)
- then exists(select 1 from family_paid.current_access(athlete) a
- join public.player_profiles p on p.id=athlete
- join public.training_resources r on r.id=lesson
- join public.lesson_quiz_releases q on q.resource_id=r.id
- join public.lesson_quiz_drafts d on d.resource_id=r.id and d.football_iq
- where (r.content->'ages') ? p.age_group and r.status='published' and r.review_stage='approved' and r.visibility='member_only')
+ then family_paid.open_slot(athlete,lesson)
  else exists(select 1 from public.player_profiles p
  join public.delivery_client_settings c on c.client_id=p.owner_id and c.state='active'
  left join public.delivery_athlete_settings a on a.profile_id=p.id
@@ -156,16 +199,16 @@ CREATE OR REPLACE FUNCTION public.package_iq_matches(athlete uuid, lesson uuid)
  STABLE SECURITY DEFINER
  SET search_path TO ''
 AS $function$
+select case when exists(select from family_paid.orders where profile=athlete) then family_paid.open_slot(athlete,lesson) else (
 with target as (
- select ((substring(r.content->>'title' from '(?i)\mLesson +([0-9]{1,4})\M')::int+1)/2) as week_no, case when exists(select from family_paid.orders where profile=p.id)
- then (select started_at from family_paid.current_access(p.id)) else p.created_at end as created_at
+ select ((substring(r.content->>'title' from '(?i)\mLesson +([0-9]{1,4})\M')::int+1)/2) as week_no, p.created_at
  from public.training_resources r cross join public.player_profiles p where r.id=lesson and p.id=athlete
 )
-select (public.standard_package_iq_matches(athlete,lesson) or (not exists(select from family_paid.orders where profile=athlete) and public.showcase_lesson(athlete,lesson))) and exists(
- select 1 from target where week_no between 1 and 24 and week_no<=1+((date_trunc('week',now() at time zone 'America/Chicago')::date-date_trunc('week',created_at at time zone 'America/Chicago')::date)/7)
+select (public.standard_package_iq_matches(athlete,lesson) or public.showcase_lesson(athlete,lesson)) and exists(
+ select 1 from target where week_no between 1 and 1+((date_trunc('week',now() at time zone 'America/Chicago')::date-date_trunc('week',created_at at time zone 'America/Chicago')::date)/7)
  and not exists(select 1 from generate_series(1,2*(week_no-1)) required(n) where not exists (
  select 1 from public.lesson_quiz_attempts a join public.training_resources r on r.id=a.resource_id join public.lesson_quiz_drafts d on d.resource_id=r.id and d.football_iq
  where a.profile_id=athlete and a.submitted_at is not null and jsonb_array_length(a.questions)>0 and a.correct*5>=jsonb_array_length(a.questions)*4
  and substring(r.content->>'title' from '(?i)\mLesson +([0-9]{1,4})\M')::int=required.n)))
+) end
 $function$;
-

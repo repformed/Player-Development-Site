@@ -24,8 +24,10 @@ it("isolates verified paid weeks, renewals and loss of access",async()=>{
  create table delivery_client_settings(client_id uuid,state text,package_id uuid);
  create table delivery_athlete_settings(profile_id uuid,state text,package_id uuid);
  create table delivery_packages(id uuid,title text);
- create table training_resources(id uuid,content jsonb,status text,review_stage text,visibility text);
- create table lesson_quiz_releases(resource_id uuid);
+ create table training_resources(id uuid primary key,content jsonb,status text,review_stage text,visibility text);
+ create schema storage;
+ create table storage.objects(bucket_id text,name text);
+ create table lesson_quiz_releases(resource_id uuid,questions jsonb);
  create table lesson_quiz_drafts(resource_id uuid,football_iq boolean);
  create table lesson_quiz_attempts(profile_id uuid,resource_id uuid,submitted_at timestamptz,questions jsonb,correct int);
  create function can_view_athlete(uuid) returns boolean language sql as $$select exists(select from public.player_profiles where id=$1 and owner_id=auth.uid())$$;
@@ -36,7 +38,10 @@ it("isolates verified paid weeks, renewals and loss of access",async()=>{
  insert into family_minor_profiles values('${child}');
  insert into showcase_profiles values('${demo}');
  insert into training_resources select gen_random_uuid(),jsonb_build_object('title','Lesson '||n,'ages',jsonb_build_array('18+')),'published','approved','member_only' from generate_series(1,48) n;
- insert into lesson_quiz_releases select id from training_resources;
+ alter table training_resources add column asset_path text;
+ update training_resources set asset_path=id::text;
+ insert into storage.objects select 'training-media',asset_path from training_resources;
+ insert into lesson_quiz_releases select id,'[1,2,3,4,5]' from training_resources;
  insert into lesson_quiz_drafts select id,true from training_resources;
  `);
  await db.exec(sql.replaceAll("now()", "to_timestamp(current_setting('qa.clock')::bigint)"));
@@ -48,6 +53,15 @@ it("isolates verified paid weeks, renewals and loss of access",async()=>{
  await expect(reserve(child)).rejects.toThrow(/Ineligible/);
  await expect(reserve(demo)).rejects.toThrow(/Ineligible/);
  expect(await count(demo)).toBe(2);
+ await expect(reserve(athlete)).rejects.toThrow(/Incomplete/);
+ await db.exec("insert into family_paid.curriculum select split_part(content->>'title',' ',2)::integer,id from training_resources");
+ const ages=(n:number,allowed:boolean)=>db.query("update training_resources set content=jsonb_set(content,'{ages}',$1::jsonb) where content->>'title'=$2",[JSON.stringify(allowed?["18+"]:["8–12"]),"Lesson "+n]);
+ await ages(5,false);
+ await expect(reserve(athlete)).rejects.toThrow(/Incomplete/);
+ await ages(5,true);
+ await db.exec("delete from storage.objects");
+ await expect(reserve(athlete)).rejects.toThrow(/Incomplete/);
+ await db.exec("insert into storage.objects select 'training-media',asset_path from training_resources");
  const k=await reserve(athlete);
  await expect(reserve(athlete)).rejects.toThrow(/duplicate/);
  const attach=(s:string)=>q("select family_paid.attach($1,$2)",[k,s]);
@@ -74,7 +88,9 @@ it("isolates verified paid weeks, renewals and loss of access",async()=>{
  expect(await count(athlete)).toBe(0);
  expect(await plan()).toBeNull();
  await db.exec("set qa.actor='"+parent+"'");
- const grade=(n:number,correct:number)=>db.query("insert into lesson_quiz_attempts select $1,id,now(),'[1,2,3,4,5]',$2 from training_resources where content->>'title'=$3",[athlete,correct,"Lesson "+n]);
+ const grade=(n:number,correct:number)=>db.query("insert into lesson_quiz_attempts select $1,id,to_timestamp(current_setting('qa.clock')::bigint),'[1,2,3,4,5]',$2 from training_resources where content->>'title'=$3",[athlete,correct,"Lesson "+n]);
+ await ages(2,false);expect(await count(athlete)).toBe(0);await ages(2,true);
+ await clock(now-10);await grade(2,5);await clock(now);
  await grade(1,4);await grade(2,3);
  await clock(now+60);
  expect(await count(athlete)).toBe(2);
@@ -120,6 +136,17 @@ it("isolates verified paid weeks, renewals and loss of access",async()=>{
    expect(await transition("activate",null)).toBe("activate");
    expect(await q("select family_progress_package($1)",[profile])).toBe(name);
    expect(await count(profile)).toBe(2);
+   if(index===3&&cadence==="year"){
+    for(let week=1;week<=24;week++){
+     await clock(at+(week-1)*7*86400);
+     expect(await count(profile)).toBe(week*2);
+     for(const n of [week*2-1,week*2]){
+      await db.query("insert into lesson_quiz_attempts select $1,resource_id,to_timestamp(current_setting('qa.clock')::bigint),'[1,2,3,4,5]',4 from family_paid.curriculum where ordinal=$2",[profile,n]);
+     }
+    }
+    await clock(at+24*7*86400);
+    expect(await count(profile)).toBe(48);
+   }
    expect(await transition("end",data.invoice)).toBe("closed");
    expect(await count(profile)).toBe(0);
    expect(await transition("activate",null)).toBe("closed");
@@ -130,7 +157,7 @@ it("isolates verified paid weeks, renewals and loss of access",async()=>{
  await q("select family_paid.attach($1,'cs_live_unpaid')",[pending]);
  expect(await q("select family_paid.apply($1,'cs_live_unpaid',null,'expired',null)",[pending])).toBe("closed");
  expect(await count(sibling)).toBe(0);
- expect(await q("select count(*)::int from lesson_quiz_attempts where profile_id=$1",[athlete])).toBe(4);
+ expect(await q("select count(*)::int from lesson_quiz_attempts where profile_id=$1",[athlete])).toBe(5);
  // Legacy manually assigned training stays available to a different family.
  await db.exec(`insert into player_profiles values('${id(100)}','${id(101)}','18+','2026-01-01');
  insert into delivery_packages values('${id(102)}','Elite');
