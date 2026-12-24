@@ -20,6 +20,7 @@ export function SandboxCheckout({
   const [attempt, setAttempt] = useState(0);
   const [eligible, setEligible] = useState(false);
   const [plan, setPlan] = useState(0);
+  const [resuming, setResuming] = useState(false);
   const [annual, setAnnual] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -46,7 +47,18 @@ export function SandboxCheckout({
         if (!current) return;
         if (error || typeof data?.eligible !== "boolean") throw Error();
         const next = typeof data.status === "string" ? data.status : "";
-        if (["unchanged", "activate", "renew"].includes(next)) {
+        setResuming(false);
+        setVerifiedPlan("");
+        if (next === "waiting" && data.eligible && data.resume) {
+          const {profile, plan, interval} = data.resume;
+          const index = PACKAGE_PROPOSALS.findIndex(p => p.name === plan);
+          if (profile !== player.id || index < 0 || !["month","year"].includes(interval))
+            throw Error();
+          setPlan(index);
+          setAnnual(interval === "year");
+          setResuming(true);
+        }
+        if (["unchanged", "activate", "renew", "shorten"].includes(next)) {
           if (data.eligible) throw Error();
           const plan = await withProgressDeadline(
             controller,
@@ -110,6 +122,8 @@ export function SandboxCheckout({
     }
   }
   function retry() {
+    setError("");
+    setVerifiedPlan("");
     setChecking(true);
     setEligible(false);
     setStatus("");
@@ -125,6 +139,7 @@ export function SandboxCheckout({
       waiting: "Waiting for Stripe to confirm your test payment.",
       activate: "Test payment verified. Training is active.",
       renew: "Test renewal verified. Your training progress is saved.",
+      shorten: "Test training is active until the scheduled cancellation.",
       end: "Test access has ended.",
       closed: "Test access has ended.",
       review:
@@ -208,8 +223,8 @@ export function SandboxCheckout({
         {status === "waiting" && (
           <>
             <p role="status">
-              A checkout is open. Select the original package and billing period
-              to resume it.
+              {resuming ? "Your original package and billing period are selected. Resume the same checkout below."
+                : "A checkout is open. Select the original package and billing period to resume it."}
             </p>
             <button type="button" className="button" onClick={retry}>
               Check payment status
@@ -224,6 +239,7 @@ export function SandboxCheckout({
         <label>
           Package
           <select
+            disabled={resuming}
             value={plan}
             onChange={(e) => setPlan(Number(e.target.value))}
           >
@@ -237,6 +253,7 @@ export function SandboxCheckout({
         <label>
           Billing period
           <select
+            disabled={resuming}
             value={annual ? "year" : "month"}
             onChange={(e) => setAnnual(e.target.value === "year")}
           >
@@ -253,7 +270,7 @@ export function SandboxCheckout({
           className="button primary"
           onClick={() => void checkout()}
         >
-          {busy ? "Opening Stripe…" : "Continue to Stripe test checkout"}
+          {busy ? "Opening Stripe…" : resuming ? "Resume Stripe test checkout" : "Continue to Stripe test checkout"}
         </button>
         {error && <p role="alert">{error}</p>}
       </fieldset>

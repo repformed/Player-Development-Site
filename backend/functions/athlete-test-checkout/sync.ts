@@ -9,7 +9,7 @@ type Obj = Record<string, unknown>;
 const row = (x: unknown): Obj =>
   typeof x === "object" && x !== null && !Array.isArray(x) ? (x as Obj) : {};
 export type Decision =
-  | { action: "activate" | "renew" | "end"; evidence: PaidWindow }
+  | { action: "activate" | "shorten" | "renew" | "end"; evidence: PaidWindow }
   | { action: "waiting" | "unchanged" | "expired" | "review" };
 
 export function decide(
@@ -94,6 +94,8 @@ export function decide(
     return { action: "review" };
   const receipt = eligibleReceipt(b, sub, now, previous);
   if (!receipt) return { action: "review" };
+  if (receipt.invoice === previous.invoice && receipt.expiresAt < previous.expiresAt)
+    return { action: "shorten", evidence: { ...previous, expiresAt: receipt.expiresAt } };
   return receipt.invoice === previous.invoice
     ? { action: "unchanged" }
     : { action: "renew", evidence: receipt };

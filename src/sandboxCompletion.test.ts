@@ -123,6 +123,14 @@ for (const [plan, tier, interval, amount, tax] of examples) {
       if (first.action !== "activate") throw Error("Activation failed");
       expect(paths).toHaveLength(3);
       const prior = first.evidence;
+      const early = { ...sub, cancel_at: now + 3600 };
+      const shortened = decide(row, session, early, prior, now);
+      expect(shortened).toEqual({
+        action: "shorten", evidence: { ...prior, expiresAt: now + 3600 },
+      });
+      if (shortened.action !== "shorten") throw Error("Early end ignored");
+      expect(decide(row, session, early, shortened.evidence, now).action).toBe("unchanged");
+      expect(decide(row, session, sub, shortened.evidence, now).action).toBe("review");
       expect(decide(row, session, sub, prior, now).action).toBe("unchanged");
       expect(
         decide(row, { ...session, status: "open" }, sub, null, now).action,

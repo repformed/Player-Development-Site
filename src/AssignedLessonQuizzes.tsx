@@ -187,6 +187,7 @@ export function AssignedLessonQuizzes({
       lastDay.current = today;
       setRefresh(value => value + 1);
     }
+    checkDate();
     const interval = window.setInterval(checkDate, 30000);
     document.addEventListener("visibilitychange", checkDate);
     return () => {
@@ -550,6 +551,15 @@ export function AssignedLessonQuizzes({
           {week > 0 && (
             <p className="lesson-week-status">
               {passed} of {currentLessons.length} quizzes passed · 80% to pass
+            </p>
+          )}
+          {week > 0 && currentLessons.length === 2 && !error && (
+            <p role="status">
+              {passed === 2
+                ? week === 24
+                  ? "All 24 weeks of Football IQ complete. You can review your lessons below."
+                  : "Both quizzes passed. New weeks open Mondays at midnight Central. Your highest scores are saved."
+                : "Pass both quizzes to advance. You can retake either quiz and keep your highest score."}
             </p>
           )}
           {currentLessons.map(lessonCard)}

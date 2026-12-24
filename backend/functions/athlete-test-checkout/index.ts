@@ -69,6 +69,14 @@ Deno.serve(async (req) => {
       const {data:r,error:lookupError}=await db.from("fictional_pending_checkout")
         .select("*").is("retired_at",null).eq("parent_id",user.id).eq("profile_id",profile).maybeSingle<Pending>();
       if(lookupError)return unavailable();
+      const resume = r && eligibility.data === true
+        ? selection({profile, plan:r.plan, interval:r.cadence}) : null;
+      if (r && !r.session_id && resume) {
+        const retry = checkoutAction(r, resume, user.id, Date.now());
+        return retry.kind === "create"
+          ? reply(200,{eligible:true,status:"waiting",resume})
+          : reply(200,{eligible:false,status:"review"});
+      }
       if(r?.session_id){
         const {data:state}=await db.rpc("fictional_paid_state",{reservation:r.intent_id}).throwOnError();
 
@@ -100,7 +108,12 @@ Deno.serve(async (req) => {
         } else if(decision.action==="expired"&&!state) {
           await db.from("fictional_pending_checkout").delete().eq("intent_id",r.intent_id).eq("session_id",r.session_id).throwOnError();
         }
-        return reply(200,{eligible:eligibility.data===true && ["expired","waiting"].includes(decision.action), status:decision.action});
+        return reply(200,{
+          eligible:eligibility.data===true && (decision.action==="expired" ||
+            (decision.action==="waiting" && !state && !!resume)),
+          status:decision.action,
+          resume:decision.action==="waiting" && !state ? resume : null,
+        });
       }
     }
     if (checkOnly) return reply(200, { eligible: eligibility.data === true });
