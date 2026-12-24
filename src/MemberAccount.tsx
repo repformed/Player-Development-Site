@@ -1,3 +1,4 @@
+import { ParentRequest } from "./ParentRequest";
 import { PasswordField } from "./PasswordField";
 import { FamilyProfileCard } from "./FamilyProfileCard";
 import { useEffect, useRef, useState, type FormEvent } from "react";
@@ -1052,6 +1053,9 @@ function ConnectedAccount({
               </button>
             </div>
           </div>}
+          {familyOverview && !selectedFamilyPlayer && !draft && userId &&
+            window.location.origin === "https://repformed-v2-stage-20261216.pages.dev" &&
+            <ParentRequest key={userId} client={client} />}
           {draft ? (
             <PlayerEditor
               key={draft.id}

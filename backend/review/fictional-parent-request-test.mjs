@@ -1,0 +1,56 @@
+import {PGlite} from '@electric-sql/pglite';
+import {readFileSync} from 'node:fs';
+import {URL} from 'node:url';
+import assert from 'node:assert/strict';
+
+const db = new PGlite();
+try {
+ await db.exec(`create schema auth; create schema paid_iq_staging;
+ create role authenticated;create role anon;create role service_role;
+ create table auth.users(id uuid primary key,email text,email_confirmed_at timestamptz);
+ create table member_accounts(user_id uuid,account_type text);
+ create table guardian_managed_athletes(user_id uuid);
+ create function auth.uid() returns uuid language sql as $$select current_setting('fixture.actor')::uuid$$;
+ create function current_account_role() returns text language sql as $$select current_setting('fixture.role')$$;
+ create function account_is_closing(uuid) returns bool language sql as $$select false$$;
+ insert into auth.users select gen_random_uuid(),'stage-parent-'||suffix||'@repformed-fixture.invalid',now() from unnest(array['a','b','c']) suffix;
+ insert into member_accounts select id,'parent' from auth.users;
+ set fixture.role='parent';`);
+ await db.exec(readFileSync(new URL('fictional-parent-request.sql',import.meta.url),'utf8'));
+ const as = async suffix=>db.query("select set_config('fixture.actor',id::text,false) from auth.users where email=$1",['stage-parent-'+suffix+'@repformed-fixture.invalid']);
+ const call = async (a,id=null,parent=false,training=false,login=false,updates=false,v='family-training-preview-1')=>
+  (await db.query('select fictional_parent_request($1,$2,$3,$4,$5,$6,$7) result',[a,id,v,parent,training,login,updates])).rows[0].result;
+ await as('a');
+ const first=await call('begin');
+ assert.equal(first.state,'notice');
+ assert.deepEqual(await call('begin'),first);
+ const id=first.request;
+ await assert.rejects(call('accept',id,true),/Refresh/);
+ await assert.rejects(call('accept',id,false,true),/Refresh/);
+ await assert.rejects(call('accept',id,true,true,false,false,'old'),/Refresh/);
+ const accepted=await call('accept',id,true,true,false,true);
+ assert.equal(accepted.state,'pending');
+ assert.equal(accepted.login,false);
+ assert.equal(accepted.updates,true);
+ assert.deepEqual(await call('accept',id,true,true,false,true),accepted);
+ await assert.rejects(call('accept',id,true,true,true,true),/Refresh/);
+ await as('b');
+ assert.deepEqual(await call('read'),{state:'none'});
+ await assert.rejects(call('withdraw',id),/Refresh/);
+ await as('c');
+ await assert.rejects(call('begin'),/Fictional parent/);
+ await as('a');
+ await db.exec("set fixture.role='athlete'");
+ await assert.rejects(call('read'),/Fictional parent/);
+ await db.exec("set fixture.role='parent'");
+ assert.deepEqual(await call('withdraw',id),{state:'none'});
+ const next=await call('begin');
+ assert.notEqual(next.request,id);
+ await assert.rejects(call('accept',id,true,true),/Refresh/);
+ await db.exec("update paid_iq_staging.parent_requests set opened_at=now()-interval '25 hours'");
+ assert.deepEqual(await call('read'),{state:'none'});
+ await db.exec('set role anon');
+ await assert.rejects(call('read'),/permission denied/);
+ await db.exec('reset role;set role authenticated');
+ await assert.rejects(db.exec('select * from paid_iq_staging.parent_requests'),/permission denied/);
+} finally {await db.close()}
