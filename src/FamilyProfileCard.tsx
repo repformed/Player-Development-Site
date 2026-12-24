@@ -1,3 +1,4 @@
+import { withProgressDeadline } from "./progressDeadline";
 import { SandboxCheckout } from "./SandboxCheckout";
 import { familyControlsHref } from "./mobile";
 import { useEffect, useState, type ReactNode } from "react";
@@ -35,6 +36,55 @@ async function thumbnail(file: File) {
   } finally {
     bitmap.close();
   }
+}
+
+function PaidProgressNotice({client, player, expanded}: {
+  client: SupabaseClient;
+  player: PrivatePlayer;
+  expanded: boolean;
+}) {
+  const [paused, setPaused] = useState<boolean | null>(null);
+  useEffect(() => {
+    let current: AbortController | undefined;
+    function check() {
+      current?.abort();
+      const controller = new AbortController();
+      current = controller;
+      setPaused(null);
+      void (async () => {
+        try {
+          const {data, error} = await withProgressDeadline(
+            controller,
+            client.rpc("family_profile_state", {target_profile: player.id})
+              .abortSignal(controller.signal),
+          );
+          if (current === controller && !error && data?.is_parent === true &&
+              data.is_family === true && data.has_link === true) {
+            setPaused(data.self_recording_allowed === false);
+          }
+        } catch {
+          // An unavailable permission check says nothing about payment.
+        }
+      })();
+    }
+    check();
+    window.addEventListener("focus", check);
+    return () => {
+      window.removeEventListener("focus", check);
+      current?.abort();
+      current = undefined;
+    };
+  }, [client, player.id]);
+
+  if (!paused) return null;
+  return (
+    <p role="status" className="member-fineprint">
+      <strong>{player.nickname}’s independent progress is paused.</strong>{" "}
+      To let them save lessons, take quizzes and log workouts,{" "}
+      {expanded ? "choose" : "open their profile and choose"} Athlete permissions.
+      Select “Allow athlete self-recording” and save. No new payment is needed.
+    </p>
+  );
 }
 
 export function FamilyProfileCard({
@@ -125,6 +175,9 @@ export function FamilyProfileCard({
         {parent && player.age_group === "18+" && (
           <SandboxCheckout key={player.id} client={client} player={player} onVerified={setVerifiedPlan} />
         )}
+        {parent && open && verifiedPlan && (
+          <PaidProgressNotice key={player.id} client={client} player={player} expanded={false} />
+        )}
         {parent && (summary?.failed ? <p>Training summary unavailable.</p> : !summary ? <p>Loading training summary…</p> : <dl className="family-card-facts"><div><dt>Package</dt><dd>{summary.plan || "No active package"}</dd></div>{summary.plan && summary.week && <div><dt>Training week</dt><dd>Week {summary.week}</dd></div>}</dl>)}
         <a className="button secondary" href={familyControlsHref(player.id)} aria-label={"Open "+player.nickname+" profile"}>Open profile</a></div>
     </details>
@@ -163,6 +216,9 @@ export function FamilyProfileCard({
         )}
         {parent && player.age_group === "18+" && (
           <SandboxCheckout key={player.id} client={client} player={player} onVerified={setVerifiedPlan} />
+        )}
+        {parent && verifiedPlan && (
+          <PaidProgressNotice key={player.id} client={client} player={player} expanded />
         )}
         {parent && <FamilyPermissions key={player.id} client={client} athlete={player.id} />}
         {children}
