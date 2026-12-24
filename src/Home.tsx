@@ -232,7 +232,7 @@ export function Home() {
                   athlete-chosen drills.
                 </p>
                 <span className="path-detail">
-                  Progression designed around age, position and experience.
+                  One progression for all ages, tailored to position and experience.
                 </span>
               </div>
             </article>

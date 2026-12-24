@@ -394,7 +394,7 @@ function Builder({ shared }: { shared: SharedState }) {
                 </strong>
                 <p>
                   {ids.length
-                    ? `Shared ages: ${audience.ages.join(", ") || "none"} · Levels: ${audience.levels.join(", ") || "none"}`
+                    ? `All ages · Levels: ${audience.levels.join(", ") || "none"}`
                     : "Choose up to 12 drills and 60 planned minutes."}
                 </p>
               </div>
@@ -433,7 +433,7 @@ function Builder({ shared }: { shared: SharedState }) {
                       <div>
                         <strong>{d.title}</strong>
                         <small>
-                          {d.minutes} min · {d.ages.join(", ")} · {d.skill}
+                          {d.minutes} min · All ages · {d.skill}
                         </small>
                       </div>
                       <button
@@ -716,7 +716,6 @@ function WorkoutPreview({
         {PROFILES.filter((p) =>
           items.every(
             (d) =>
-              d.ages.includes(p.age) &&
               d.levels.includes(p.level) &&
               (!d.positions.length || d.positions.includes(p.position)),
           ),

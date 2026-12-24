@@ -194,7 +194,7 @@ export function ContentApprovals({ shared }: { shared: SharedState }) {
             <strong>Coaching cue:</strong> {selected.cue}
           </p>
           <p>
-            Intended ages: {selected.ages.join(", ")} ·{" "}
+            Shared across all ages ·{" "}
             {selected.levels.join(", ")} ·{" "}
             {selected.positions.join(", ") || "All football positions"}
           </p>

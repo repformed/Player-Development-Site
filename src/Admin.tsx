@@ -618,7 +618,7 @@ export function Admin({
             <Users size={20} /> Matching fictional players
           </h3>
           <p>
-            Matches use age, position, experience, and the player’s primary
+            Matches use position, experience, and the player’s primary
             goal.
           </p>
           <div className="match-list">
@@ -837,7 +837,7 @@ export function Admin({
                     rows={5}
                     maxLength={4000}
                     placeholder={
-                      "One clear step per line.\nUse age-appropriate, noncontact sample activities."
+                      "One clear step per line.\nUse noncontact activities that work for all ages."
                     }
                     value={instructions}
                     onChange={(e) => setInstructions(e.target.value)}

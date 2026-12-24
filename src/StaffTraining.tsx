@@ -85,7 +85,7 @@ function TrainingHome({ shared }: { shared: SharedState }) {
     value.toLowerCase().includes(query.trim().toLowerCase());
   const visible = workouts.filter((w) => match(w.title));
   const lessons = resources.filter((d) =>
-    match([d.title, ...d.ages, ...d.positions, d.skill].join(" ")),
+    match([d.title, ...d.positions, d.skill].join(" ")),
   );
   function bankQuery(value: string) {
     setQuery(value);
@@ -170,7 +170,7 @@ function TrainingHome({ shared }: { shared: SharedState }) {
             placeholder={
               view === "workouts"
                 ? "Find a workout"
-                : "Title, age, position or skill"
+                : "Title, position or skill"
             }
             value={query}
             onChange={(e) => bankQuery(e.target.value)}
@@ -268,7 +268,7 @@ function TrainingHome({ shared }: { shared: SharedState }) {
                 <div>
                   <h2>{d.title}</h2>
                   <p>
-                    {d.ages.join(", ")} · {d.minutes} min ·{" "}
+                    All ages · {d.minutes} min ·{" "}
                     {d.reviewStage || "Review status unavailable"}
                   </p>
                 </div>
