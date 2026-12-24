@@ -130,7 +130,7 @@ test("parent onboarding, cancellation, and profile persistence", async ({
   await page.getByRole("button", { name: "Cancel", exact: true }).click();
   await expect(page).toHaveURL(/home/);
   await onboard(page, "Avery");
-  await expect(page.getByText("6 minutes", { exact: true })).toBeVisible();
+  await expect(page.getByText("10 minutes", { exact: true })).toBeVisible();
   await expect(
     page.getByText("Parent-managed preferences. Adult-supervised practice."),
   ).not.toBeVisible();
@@ -242,14 +242,12 @@ test("end session and reset canceled actions preserve state", async ({
     page.getByRole("heading", { name: "Your first small step is ahead." }),
   ).toBeVisible();
 });
-test("library combines filters, clears empty results, and previews age restrictions", async ({
+test("library combines filters, clears empty results, and uses position and experience without age restrictions", async ({
   page,
 }) => {
   await onboard(page, "Avery");
   await page.goto("./#library");
-  await page
-    .getByRole("combobox", { name: "Age group", exact: true })
-    .selectOption("13–17");
+  await expect(page.getByRole("combobox", { name: "Age group", exact: true })).toHaveCount(0);
   await page
     .getByRole("combobox", { name: "Position", exact: true })
     .selectOption("Quarterback");
@@ -376,11 +374,11 @@ test("coach previews matches, cancels edits, publishes once, and persists attach
   );
   await page.getByLabel("I have the rights").check();
   await page.getByRole("button", { name: "Preview matches" }).click();
-  await expect(
-    page.getByText("No sample profile matches all four selections.", {
-      exact: false,
-    }),
-  ).toBeVisible();
+  await expect(page.locator(".match-list").getByText("Avery")).toBeVisible();
+  await page.getByRole("button", { name: "Back to editing" }).click();
+  await page.getByRole("combobox", { name: "Primary goal / skill", exact: true }).selectOption("Footwork");
+  await page.getByRole("button", { name: "Preview matches" }).click();
+  await expect(page.getByText("No sample profile matches this position, level and goal.", {exact:false})).toBeVisible();
   await page.getByRole("button", { name: "Back to editing" }).click();
   await page
     .getByRole("combobox", { name: "Primary goal / skill", exact: true })
@@ -835,3 +833,4 @@ test("staff publishing destinations can be switched or canceled without publishi
   await expect(page.getByLabel("Resource title")).toHaveCount(0);
   await expect(page.getByRole("button", { name: /Publish to/ })).toHaveCount(0);
 });
+

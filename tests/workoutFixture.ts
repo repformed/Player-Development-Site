@@ -15,7 +15,7 @@ function state() {
       skill: n === 0 ? "Coordination" : "Footwork",
       ages: [n === 4 ? "5–7" : "18+"],
       positions: [],
-      levels: ["New to the game"],
+      levels: [n === 4 ? "Experienced" : "New to the game"],
       minutes: 3,
       equipment: `Paper marker ${n + 1}`,
       lesson: `Original fictional purpose ${n + 1}.`,
@@ -515,3 +515,4 @@ export async function editCurrentWorkout(
     .click();
   await expect(page.getByLabel("Workout name")).toBeVisible();
 }
+

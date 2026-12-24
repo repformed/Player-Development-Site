@@ -479,9 +479,8 @@ export function AthleteTraining({
                 <details className="session-fit" open={view !== "today"}>
                   <summary>Why this session?</summary>
                   <p>
-                    Matched to your {player.experience.toLowerCase()} level,{" "}
-                    {player.position.toLowerCase()} and{" "}
-                    {player.goal.toLowerCase()}.
+                    Your focus is {player.goal.toLowerCase()}.{" "}
+                    {player.position} · {player.experience}
                   </p>
                 </details>
               )}

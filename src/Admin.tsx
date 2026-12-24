@@ -637,7 +637,7 @@ export function Admin({
           </div>
           {!PROFILES.some((p) => matches(draft, p)) && (
             <Notice>
-              No sample profile matches all four selections. You can edit the
+              No sample profile matches this position, level and goal. You can edit the
               audience or publish for a different fictional profile created in
               onboarding.
             </Notice>
