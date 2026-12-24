@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { ArrowUpRight, Check, Flag, Play, X } from "lucide-react";
 import type { Drill } from "./model";
+import { LessonReader } from "./LessonReader";
 import { getAsset } from "./storage";
 export function Logo({ href = "#home" }: { href?: string }) {
   return (
@@ -321,11 +322,14 @@ export function AssetPreview({
   drill,
   file,
   onEnded,
+  readAlong = false,
 }: {
   drill?: Drill;
   file?: File;
   onEnded?: () => void;
+  readAlong?: boolean;
 }) {
+  const player=useRef<HTMLVideoElement>(null);
   const [asset, setAsset] = useState<{ url: string; error: string }>({
     url: "",
     error: "",
@@ -374,7 +378,9 @@ export function AssetPreview({
   return (
     <div className="attachment">
       {type.startsWith("video/") ? (
+        <>
         <video
+          ref={player}
           onEnded={onEnded}
           controls
           playsInline
@@ -389,6 +395,8 @@ export function AssetPreview({
             }))
           }
         />
+        {readAlong && <LessonReader key={asset.url} player={player} />}
+        </>
       ) : type.startsWith("image/") ? (
         <img
           src={asset.url}

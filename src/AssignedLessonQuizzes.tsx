@@ -94,7 +94,7 @@ function LessonVideo({
           }, 0);
         }}
       >
-        <AssetPreview drill={drill} onEnded={() => void saveCompletion()} />
+        <AssetPreview drill={drill} readAlong onEnded={() => void saveCompletion()} />
       </div>
       {!watched && status === "saving" && <p role="status">Saving video progress…</p>}
       {!watched && status === "failed" && (
@@ -446,7 +446,7 @@ export function AssignedLessonQuizzes({
         {cue && !(attempt?.lesson===d.id && !finished) && (
           <p className="member-fineprint"><strong>Watch for this</strong> · {cue}</p>
         )}
-        {readOnly ? <AssetPreview drill={d} /> : <LessonVideo
+        {readOnly ? <AssetPreview drill={d} readAlong /> : <LessonVideo
           key={JSON.stringify([athlete, d.id])}
           client={client}
           athlete={athlete}
