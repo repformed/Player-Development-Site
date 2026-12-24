@@ -57,8 +57,10 @@ it("isolates verified paid weeks, renewals and loss of access",async()=>{
  await db.exec("insert into family_paid.curriculum select split_part(content->>'title',' ',2)::integer,id from training_resources");
  const ages=(n:number,allowed:boolean)=>db.query("update training_resources set content=jsonb_set(content,'{ages}',$1::jsonb) where content->>'title'=$2",[JSON.stringify(allowed?["18+"]:["8–12"]),"Lesson "+n]);
  await ages(5,false);
+ expect(await q("select family_paid.ready_through($1,48)",[athlete])).toBe(true);
+ await db.exec("update training_resources set review_stage='withdrawn' where content->>'title'='Lesson 5'");
  await expect(reserve(athlete)).rejects.toThrow(/Incomplete/);
- await ages(5,true);
+ await db.exec("update training_resources set review_stage='approved'");
  await db.exec("delete from storage.objects");
  await expect(reserve(athlete)).rejects.toThrow(/Incomplete/);
  await db.exec("insert into storage.objects select 'training-media',asset_path from training_resources");
@@ -89,7 +91,10 @@ it("isolates verified paid weeks, renewals and loss of access",async()=>{
  expect(await plan()).toBeNull();
  await db.exec("set qa.actor='"+parent+"'");
  const grade=(n:number,correct:number)=>db.query("insert into lesson_quiz_attempts select $1,id,to_timestamp(current_setting('qa.clock')::bigint),'[1,2,3,4,5]',$2 from training_resources where content->>'title'=$3",[athlete,correct,"Lesson "+n]);
- await ages(2,false);expect(await count(athlete)).toBe(0);await ages(2,true);
+ await ages(2,false);expect(await count(athlete)).toBe(2);
+ await db.exec("update training_resources set status='draft' where content->>'title'='Lesson 2'");
+ expect(await count(athlete)).toBe(0);
+ await db.exec("update training_resources set status='published'");
  await clock(now-10);await grade(2,5);await clock(now);
  await grade(1,4);await grade(2,3);
  await clock(now+60);

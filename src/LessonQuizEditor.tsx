@@ -108,7 +108,7 @@ export function LessonQuizEditor({
   return (
     <details>
       <summary>Lesson quiz ({questions.length} questions)</summary>
-      {iq && <p>Save and approve the quiz, then publish the lesson. Athletes in all four packages will see it automatically for their age group.</p>}
+      {iq && <p>Save and approve the quiz, then publish the lesson. Athletes in all four packages will see it when their training week opens.</p>}
       <button
         type="button"
         className="text-button"
@@ -131,7 +131,7 @@ export function LessonQuizEditor({
               error
                 ? "Approval failed. Save and reopen the latest draft."
                 : iq
-                  ? "Quiz approved. The published lesson is included in every active package for its age groups."
+                  ? "Quiz approved. The published lesson is included in every active package when the week opens."
                   : "Quiz approved for assigned athletes.",
             );
           } finally {

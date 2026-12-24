@@ -1,3 +1,4 @@
+import { lessonCue } from "./sharedCurriculum";
 import { PracticeLibrary } from "./PracticeLibrary";
 import { withProgressDeadline } from "./progressDeadline";
 import { gradePercent, lessonLabel, lessonSlot } from "./lessonIdentity";
@@ -427,6 +428,7 @@ export function AssignedLessonQuizzes({
   function lessonCard(d: Drill) {
     const row = scores.get(d.id);
     const best = row?.best_percent;
+    const cue = lessonCue(d.title,slotOf(d));
     return (
       <details key={d.id} ref={unfinished?.id === d.id ? activeLesson : null} open={lessons.length === 1}>
         <summary>
@@ -441,6 +443,9 @@ export function AssignedLessonQuizzes({
                 "%"}
           </small>
         </summary>
+        {cue && !(attempt?.lesson===d.id && !finished) && (
+          <p className="member-fineprint"><strong>Watch for this</strong> · {cue}</p>
+        )}
         {readOnly ? <AssetPreview drill={d} /> : <LessonVideo
           key={JSON.stringify([athlete, d.id])}
           client={client}

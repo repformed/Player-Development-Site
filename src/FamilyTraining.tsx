@@ -479,7 +479,7 @@ export function AthleteTraining({
                 <details className="session-fit" open={view !== "today"}>
                   <summary>Why this session?</summary>
                   <p>
-                    Matched to age {player.age_group},{" "}
+                    Matched to your experience,{" "}
                     {player.experience.toLowerCase()},{" "}
                     {player.position.toLowerCase()} and{" "}
                     {player.goal.toLowerCase()}.

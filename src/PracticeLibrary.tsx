@@ -1,3 +1,4 @@
+import { walkthroughs } from "./sharedCurriculum";
 import { useContext, useEffect, useState, useRef } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { PracticePreview } from "./practicePreview";
@@ -275,7 +276,7 @@ function LibraryForProfile({ client, athlete, refresh, onSaved }: Props) {
         parent
       </p>
       <p>
-        Use a clear, level space, flat markers and a soft ball when needed. Walk
+        Start by pointing or drawing. For a walkthrough, use a clear, level space, flat markers and a soft ball when needed. Walk
         each action without contact. Stop if anything hurts. Use a second day
         for session B.
       </p>
@@ -294,7 +295,10 @@ function LibraryForProfile({ client, athlete, refresh, onSaved }: Props) {
             </span>
             <strong>{c.title}</strong>
           </summary>
-          <p>{c.steps}</p>
+          {walkthroughs[c.track] && (
+            <p><strong>Try it on paper</strong> · {walkthroughs[c.track]}</p>
+          )}
+          <p><strong>Walk it through</strong> · {c.steps}</p>
           <ReviewDiagram card={c} />
           <p>
             <b>Check your rep</b> · {c.checkpoint}.

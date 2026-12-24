@@ -147,7 +147,6 @@ export const EMPTY: State = {
 export function matches(drill: Drill, profile: Profile) {
   return (
     drill.sport === "football" &&
-    drill.ages.includes(profile.age) &&
     (drill.positions.length === 0 ||
       drill.positions.includes(profile.position)) &&
     drill.levels.includes(profile.level) &&
@@ -157,15 +156,15 @@ export function matches(drill: Drill, profile: Profile) {
 export function planFor(profile: Profile, drills: Drill[]) {
   const eligible = drills.filter(
     (d) =>
-      d.ages.includes(profile.age) &&
       d.levels.includes(profile.level) &&
       (d.positions.length === 0 || d.positions.includes(profile.position)),
   );
   const ranked = [...eligible].sort(
     (a, b) =>
-      Number(b.skill === profile.goal) - Number(a.skill === profile.goal),
+      Number(b.skill === profile.goal) - Number(a.skill === profile.goal) ||
+      Number(b.positions.length > 0) - Number(a.positions.length > 0),
   );
-  return ranked.slice(0, profile.age === "5–7" ? 2 : 3);
+  return ranked.slice(0, 3);
 }
 export function completeRun(
   state: State,
@@ -215,7 +214,6 @@ export function filterDrills(
       (d.title + " " + d.lesson + " " + d.skill)
         .toLowerCase()
         .includes(filters.query.toLowerCase().trim()) &&
-      (!filters.age || d.ages.includes(filters.age as Age)) &&
       (!filters.position ||
         d.positions.length === 0 ||
         d.positions.includes(filters.position as Profile["position"])) &&

@@ -62,7 +62,7 @@ language sql stable set search_path='' as $$
  join public.lesson_quiz_releases q on q.resource_id=r.id
  join public.lesson_quiz_drafts d on d.resource_id=r.id and d.football_iq
  where slot.ordinal<=last_slot and r.status='published' and r.review_stage='approved'
- and r.visibility='member_only' and (r.content->'ages') ? p.age_group
+ and r.visibility='member_only'
  and jsonb_array_length(q.questions)=5 and nullif(r.asset_path,'') is not null
  and exists(select from storage.objects o where o.name=r.asset_path and o.bucket_id='training-media')
 $$;
@@ -189,7 +189,7 @@ AS $function$
  join public.lesson_quiz_drafts d on d.resource_id=r.id and d.football_iq
  where p.id=athlete and coalesce(a.state,'active')='active'
  and (p.age_group='18+' or exists(select 1 from public.profile_settings where under18_enabled))
- and (r.content->'ages') ? p.age_group and r.status='published' and r.review_stage='approved' and r.visibility='member_only') end
+ and r.status='published' and r.review_stage='approved' and r.visibility='member_only') end
 $function$;
 
 
