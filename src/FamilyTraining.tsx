@@ -197,7 +197,7 @@ export function AthleteTraining({
   if (state && client && !demo && !controlsOnly && state.is_family && !state.is_parent && !assigned?.eligible && !plan.length && !state.workouts.length && !savedPractice && !session) {
     return <section className="family-training panel member-panel" aria-label={player.nickname + " training"}>
       {!state.self_recording_allowed && <Notice>{pausedProgress}</Notice>}
-      <AssignedLessonQuizzes showEmpty key={player.id} client={client} athlete={player.id} player={player} drills={available} progress={view === "progress"} />
+      <AssignedLessonQuizzes readOnly={state.can_record ? null : "paused"} showEmpty key={player.id} client={client} athlete={player.id} player={player} drills={available} progress={view === "progress"} />
     </section>;
   }
   return (
@@ -207,6 +207,7 @@ export function AthleteTraining({
     >
       {!controlsOnly && client && !demo && state && (
         <AssignedLessonQuizzes
+          readOnly={state.is_parent ? "parent" : state.can_record ? null : "paused"}
           key={player.id}
           client={client}
           athlete={player.id}

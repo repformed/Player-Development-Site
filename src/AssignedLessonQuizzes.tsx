@@ -119,6 +119,7 @@ export function AssignedLessonQuizzes({
   drills,
   progress,
   showEmpty = false,
+  readOnly,
 }: {
   client: SupabaseClient;
   athlete: string;
@@ -126,6 +127,7 @@ export function AssignedLessonQuizzes({
   drills: Drill[];
   progress: boolean;
   showEmpty?: boolean;
+  readOnly: "parent" | "paused" | null;
 }) {
   const [recordingSource, setRecordingSource] = useState(() => ({ client, athlete }));
   const [recording, setRecording] = useState(false);
@@ -439,14 +441,14 @@ export function AssignedLessonQuizzes({
                 "%"}
           </small>
         </summary>
-        <LessonVideo
+        {readOnly ? <AssetPreview drill={d} /> : <LessonVideo
           key={JSON.stringify([athlete, d.id])}
           client={client}
           athlete={athlete}
           drill={d}
           watched={row?.watched === true}
           onSaved={() => confirmedSave(d.id)}
-        />
+        />}
         <LessonHelp client={client} athlete={athlete} lesson={d.id} quiz={attempt?.lesson===d.id && !finished} track />
         {attempt?.lesson === d.id && (
           <QuizPreview
@@ -489,7 +491,7 @@ export function AssignedLessonQuizzes({
             </button>
           </div>
         )}
-        {(!attempt || finished) && (
+        {!readOnly && (!attempt || finished) && (
           <button
             className="button"
             disabled={busy}
@@ -553,7 +555,14 @@ export function AssignedLessonQuizzes({
               {passed} of {currentLessons.length} quizzes passed · 80% to pass
             </p>
           )}
-          {week > 0 && currentLessons.length === 2 && !error && (
+          {readOnly && (
+            <p role="status">
+              {readOnly === "parent"
+                ? "You can preview lessons here. Only the athlete can save video progress and take quizzes."
+                : "You can watch lessons. Progress saving and quizzes are paused. Ask your parent to check Athlete permissions, then reopen training."}
+            </p>
+          )}
+          {!readOnly && week > 0 && currentLessons.length === 2 && !error && (
             <p role="status">
               {passed === 2
                 ? week === 24
