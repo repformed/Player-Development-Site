@@ -1,3 +1,4 @@
+import { allowedPortal, billingDestination, billingRequest, portalConfig } from "./portal.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { checkoutAction, matchesSession, type Pending } from "./pending.ts";
 import { reconcile, stripeReader } from "./sync.ts";
@@ -37,7 +38,8 @@ Deno.serve(async (req) => {
   const token = req.headers.get("Authorization")?.match(/^Bearer (\S+)$/i)?.[1];
   if (!token) return reply(401, { error: "Sign in first." });
   const body = await req.json().catch(() => null);
-  const checkOnly = body?.action === "eligibility";
+  const billing = body?.action === "billing";
+  const checkOnly = billing || body?.action === "eligibility";
   if (body?.action !== undefined && !checkOnly && body.action !== "checkout") {
     return reply(400, { error: "Unknown checkout action." });
   }
@@ -69,6 +71,28 @@ Deno.serve(async (req) => {
       const {data:r,error:lookupError}=await db.from("fictional_pending_checkout")
         .select("*").is("retired_at",null).eq("parent_id",user.id).eq("profile_id",profile).maybeSingle<Pending>();
       if(lookupError)return unavailable();
+      if (billing) {
+        if (!r?.session_id || eligibility.data !== false) return denied();
+        const {data:current} = await db.rpc("fictional_paid_state",{
+          reservation:r.intent_id
+        }).throwOnError();
+        const now = Math.floor(Date.now()/1000);
+        const params = billingRequest(user.id, profile, r, current, now);
+        if (!params) return denied();
+        const read = stripeReader(key);
+        if ((await read("account")).id !== account) return unavailable();
+        const decision = await reconcile(r, current.previous, read, now);
+        if (decision.action !== "unchanged") return unavailable();
+        if (!allowedPortal(await read("billing_portal/configurations/"+portalConfig)))
+          return unavailable();
+        const stripe = new Stripe(key);
+        const portal = await stripe.billingPortal.sessions.create(params);
+        const url = billingDestination(portal.url);
+        if (!url || portal.livemode !== false || portal.customer !== params.customer ||
+            portal.configuration !== portalConfig || portal.return_url !== params.return_url)
+          return unavailable();
+        return reply(200,{url});
+      }
       const resume = r && eligibility.data === true
         ? selection({profile, plan:r.plan, interval:r.cadence}) : null;
       if (r && !r.session_id && resume) {

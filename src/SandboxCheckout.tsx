@@ -1,3 +1,4 @@
+import { billingDestination } from "../backend/functions/athlete-test-checkout/portal";
 import { useEffect, useRef, useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { PrivatePlayer } from "./accounts";
@@ -121,6 +122,37 @@ export function SandboxCheckout({
       );
     }
   }
+  async function manageBilling() {
+    if (pending.current || !verifiedPlan) return;
+    pending.current = true;
+    setBusy(true);
+    setError("");
+    const controller = new AbortController();
+    try {
+      const { data, error } = await withProgressDeadline(
+        controller,
+        client.functions.invoke("athlete-test-checkout", {
+          body: { action: "billing", profile: player.id },
+          signal: controller.signal,
+        }),
+      );
+      if (!mounted.current) return;
+      const destination = billingDestination(data?.url);
+      if (error || !destination) throw Error();
+      try {
+        sessionStorage.setItem(returnKey, player.id);
+      } catch {
+        // Optional return hint only.
+      }
+      window.location.assign(destination);
+    } catch {
+      if (mounted.current)
+        setError("We couldn’t open test billing. Refresh the profile and try again.");
+    } finally {
+      pending.current = false;
+      if (mounted.current) setBusy(false);
+    }
+  }
   function retry() {
     setError("");
     setVerifiedPlan("");
@@ -160,6 +192,15 @@ export function SandboxCheckout({
             >
               Open training for {player.nickname}
             </button>
+            <button
+              type="button"
+              disabled={busy}
+              className="button secondary"
+              onClick={() => void manageBilling()}
+            >
+              {busy ? "Opening Stripe…" : "Manage test billing for " + player.nickname}
+            </button>
+            <p>View invoices, change the test card or cancel at the end of the paid period.</p>
             {error && <p role="alert">{error}</p>}
           </>
         )}
