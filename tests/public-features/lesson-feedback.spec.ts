@@ -102,6 +102,17 @@ test("The key covers offense, defense and specialists without adding a required 
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
     320,
   );
+  for (const name of ["Punter", "Cornerback"]) {
+    await examples.getByRole("button", { name, exact: true }).click();
+    const diagram = examples.getByRole("img", { name: name + " example path from P" });
+    await expect(diagram).toBeVisible();
+    // Leave room outside the player circle for the arrowhead and a visible shaft.
+    const clearance = await diagram.evaluate(svg => {
+      const route = svg.querySelector<SVGPathElement>('path[stroke="#ffcf66"]:not([transform])')!;
+      return route.getTotalLength() - Number(svg.querySelector("circle")!.getAttribute("r"));
+    });
+    expect(clearance).toBeGreaterThanOrEqual(15);
+  }
   await examples.getByRole("button", { name: "Try the question now" }).click();
   await expect(
     page.getByRole("heading", { name: "Sample question" }),
