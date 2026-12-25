@@ -225,7 +225,48 @@ async function comparison(
 }
 import { incident, verifyRecoveryBase } from "./pages-incident-50717892181.mjs";
 import { completeGuideUpdate } from "./pages-release-routing.mjs";
+// Reconcile only the exact reviewed public merge rejected before any writer ran.
+// No other source transition or unreviewed file can use this release.
+export const positionMerge = "3cfeb8d26b90002d479f14ba4a4f5ba8728a32b9";
+const priorPublic = "0b3fa7353d6f656199e25cbf3af476d18342a615";
+const positionHead = "0ae5d9e739d0924133f9b0870b9dee2e775dad88";
+const positionTree = "341b830032473b63e2df60d72cd61ff386dd97a1";
+const priorDeployment = "3391c1b4-4090-40f2-82bc-c322f80ffee7";
+export function checkPositionAttempt(run, inventory) {
+  must(run.id===51715969133 && run.head_sha===positionMerge &&
+    run.head_branch==="main" && run.event==="push" && run.run_attempt===1 &&
+    run.repository?.id===1430113496 && run.path===".github/workflows/repformed-auto-pages.yml" &&
+    run.status==="completed" && run.conclusion==="failure" &&
+    inventory.total_count===9 && inventory.jobs?.length===9 &&
+    inventory.jobs.filter(j=>j.id===159870986887 && j.name==="Authenticate exact release route" && j.conclusion==="failure").length===1 &&
+    inventory.jobs.every(j=>j.run_id===run.id && (j.id===159870986887||j.conclusion==="skipped")),
+    "Unrecognized prior release or possible provider write");
+}
+async function positionBaseline(source, route, identity, read, graph) {
+  const git=(...args)=>execFileSync("git",args,{cwd:source,encoding:"utf8"}).trim();
+  must(identity.sourceSha===priorPublic && identity.deploymentId===priorDeployment &&
+    route.parents.length===2 && route.parents[0]===positionMerge &&
+    route.authorization?.reviewedHead===route.parents[1] &&
+    route.authorization.reviewedTree===route.sourceTree &&
+    git("show","-s","--format=%T %P",positionMerge)===[positionTree,priorPublic,positionHead].join(" "),
+    "Position release or production ancestry changed");
+  const paths=changedPaths(source,positionMerge,route.sourceSha);
+  const allowed=new Set(["scripts/pages-release-routing.mjs","scripts/pages-routed-release.mjs",
+    "scripts/tests/pages-position-bootstrap.test.mjs",".github/workflows/repformed-auto-pages.yml"]);
+  must(paths.length===allowed.size && paths.every(x=>allowed.has(x.path)),
+    "Position release may only change the reviewed controller and tests");
+  const prefix=repo+"/actions/runs/51715969133";
+  checkPositionAttempt(await read(prefix),await read(prefix+"/attempts/1/jobs?per_page=100"));
+  const approval=await publicReviewEvidence(positionMerge,read,graph);
+  must(approval?.prNumber===98 && approval.reviewedHead===positionHead &&
+    approval.reviewedTree===positionTree && approval.sourceSha===positionMerge,
+    "Missing independent approval of the original public changes");
+  await ordinaryCI(positionMerge,read);
+  return [{sourceSha:positionMerge,baselineSha:priorPublic,authorization:approval}];
+}
 export async function baselineChain(source, route, identity, read, graph) {
+  if (route.kind==="controller-bootstrap" && route.baselineSha===positionMerge)
+    return positionBaseline(source,route,identity,read,graph);
   if (route.kind==="controller-bootstrap" && route.baselineSha===incident.failed){
     verifyRecoveryBase(source,route,identity);
     return [];

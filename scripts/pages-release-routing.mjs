@@ -21,8 +21,8 @@ import {
   sameSourceAuthorization,
 } from "./pages-public-evidence.mjs";
 import { createHash } from "node:crypto";
-// Production run 50951614970 accepted the full guide update. Freeze it as the new baseline.
-export const operationalBootstrapBase = "ea0f92ad4ea2c89ebcd77cd745923d073695051b";
+// Reconcile the protected #98 tree with its exact production parent in baselineChain.
+export const operationalBootstrapBase = "3cfeb8d26b90002d479f14ba4a4f5ba8728a32b9";
 
 // Only the complete 53-path transition from 767ad78 to 7141df7.
 // Pin paths AND before/after Git blob identities. No general path expansion.
