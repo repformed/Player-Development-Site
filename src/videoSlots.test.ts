@@ -72,7 +72,7 @@ it("does not confirm a stale revision or failed upload", async () => {
       size: 20,
     } as File),
   ).rejects.toThrow("Upload failed");
-  expect(rpc).not.toHaveBeenCalled();
+  expect(rpc).toHaveBeenCalledWith("fictional_abandon_clip", { candidate: upload.mock.calls[0][0] });
   await expect(
     changeVideo(client, "owner", catalog[0], "restore"),
   ).rejects.toThrow("Refresh");
@@ -107,4 +107,28 @@ it.each([true, false, null])("requires confirmed abandonment before cleanup (%s)
   expect(rpc).toHaveBeenLastCalledWith("fictional_abandon_clip", { candidate });
   if (allowed) expect(remove).toHaveBeenCalledWith([candidate]);
   else expect(remove).not.toHaveBeenCalled();
+});
+
+it("recovers if the server saved the upload but the response was lost", async () => {
+  const remove = vi.fn();
+  const rpc = vi.fn().mockResolvedValue({ data: true });
+  const upload = vi.fn().mockRejectedValue(Error("response lost"));
+  const client = { rpc, storage: { from: () => ({ upload, remove }) } } as unknown as SupabaseClient;
+  await expect(changeVideo(client, "owner", catalog[0], "publish", {
+    name: "a.mp4", type: "video/mp4", size: 20,
+  } as File)).rejects.toThrow("Upload failed");
+  await vi.waitFor(() => expect(remove).toHaveBeenCalledWith([upload.mock.calls[0][0]]));
+  expect(rpc).toHaveBeenCalledTimes(1);
+});
+
+it("stops waiting for an unresponsive catalog write", async () => {
+  vi.useFakeTimers();
+  try {
+    const client = { rpc: () => new Promise(() => {}) } as unknown as SupabaseClient;
+    const result = expect(changeVideo(client, "owner", catalog[0], "restore")).rejects.toThrow("Refresh");
+    await vi.advanceTimersByTimeAsync(12001);
+    await result;
+  } finally {
+    vi.useRealTimers();
+  }
 });

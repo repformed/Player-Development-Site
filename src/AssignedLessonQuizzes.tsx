@@ -53,10 +53,10 @@ function LessonVideo({
     saving.current = true;
     setStatus("saving");
     try {
-      const { error } = await client.rpc("finish_lesson_video", {
+      const { error } = await withProgressDeadline(new AbortController(), client.rpc("finish_lesson_video", {
         athlete,
         lesson: drill.id,
-      });
+      }));
       if (error) throw error;
       setStatus("idle");
       onSaved();
@@ -204,11 +204,12 @@ export function AssignedLessonQuizzes({
     // Ignore a response that started before a just-confirmed save.
     const revision = latestSave.current;
     lastDay.current = central.format(new Date());
-    Promise.all([
+    const readController = new AbortController();
+    withProgressDeadline(readController, Promise.all([
       new SharedContent(client).packageIQ(athlete),
       client.rpc("profile_lesson_quizzes", { athlete }),
       client.rpc("athlete_iq_progress", { athlete }),
-    ])
+    ]))
       .then(([included, assigned, results]) => {
         if (!active || revision !== latestSave.current) return;
         if (assigned.error) throw assigned.error;
@@ -340,6 +341,7 @@ export function AssignedLessonQuizzes({
       });
     return () => {
       active = false;
+      readController.abort();
     };
   }, [client, athlete, drills, refresh]);
   // Keep acknowledged changes visible if the subsequent read fails. Only
@@ -446,7 +448,9 @@ export function AssignedLessonQuizzes({
         {cue && !(attempt?.lesson===d.id && !finished) && (
           <p className="member-fineprint"><strong>Watch for this</strong> · {cue}</p>
         )}
-        {readOnly ? <AssetPreview drill={d} readAlong /> : <LessonVideo
+        {d.assetId && !d.assetUrl ? <p role="status">Lesson media unavailable.{" "}
+          <button type="button" onClick={() => setRefresh(x => x + 1)}>Retry lesson media</button>
+        </p> : readOnly ? <AssetPreview drill={d} readAlong /> : <LessonVideo
           key={JSON.stringify([athlete, d.id])}
           client={client}
           athlete={athlete}

@@ -1,3 +1,4 @@
+import { withProgressDeadline } from "./progressDeadline";
 import { assignedClips, clipUrl, slotHost } from "./videoSlots";
 import { z } from "zod";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -204,13 +205,13 @@ export class SharedContent {
       );
     const row = parsed.data;
     if (row.created_by) this.resourceAuthors.set(row.id, row.created_by);
-    const { data } = await this.client.storage
+    const { data } = await withProgressDeadline(new AbortController(), this.client.storage
       .from(bucket)
       .createSignedUrl(row.asset_path, 300, {
         download: /^(image|video)\//.test(row.asset_type)
           ? false
           : row.asset_name,
-      });
+      }), 4500).catch(() => ({data:null}));
     return {
       ...row.content,
       id: row.id,
@@ -222,7 +223,7 @@ export class SharedContent {
       visibility: row.visibility,
       reviewStage: row.review_stage,
       reviewNotes: row.review_notes,
-      ...(data?.signedUrl ? { assetUrl: data.signedUrl } : {}),
+      assetUrl: data?.signedUrl || undefined,
     };
   }
   async packageIQ(athlete: string, signal?: AbortSignal) {
@@ -233,10 +234,12 @@ export class SharedContent {
     if (error) throw error;
     const items = await Promise.all((data || []).map((row: unknown) => this.convert(row)));
     if (!slotHost()) return items;
-    const assigned = await assignedClips(this.client, athlete, signal);
+    const assigned = await withProgressDeadline(new AbortController(),
+      assignedClips(this.client, athlete, signal), 3000).catch(() => null);
+    if (!assigned) return items.map(d => ({ ...d, assetUrl: undefined }));
     return Promise.all(items.map(async d => {
       const clip = assigned.find(x => x.track === "Football IQ" && x.resource === d.id);
-      return clip ? { ...d, assetUrl: await clipUrl(this.client, clip.object_path),
+      return clip ? { ...d, assetUrl: await clipUrl(this.client, clip.object_path, 3000).catch(() => undefined),
         assetId: clip.object_path, assetType: "video/mp4" } : d;
     }));
   }

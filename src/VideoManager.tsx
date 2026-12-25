@@ -1,3 +1,4 @@
+import { withProgressDeadline } from "./progressDeadline";
 import { useEffect, useState, useRef } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import {
@@ -45,25 +46,26 @@ function Editor({ client, owner }: Props) {
   const slot = choices.find((x) => x.unit === unit);
   useEffect(() => {
     const ctl = new AbortController();
+    let current = true;
     async function load() {
       try {
-        const { data, error } = await client
+        const { data, error } = await withProgressDeadline(ctl, client
           .rpc("fictional_video_catalog")
-          .abortSignal(ctl.signal);
+          .abortSignal(ctl.signal));
         if (ctl.signal.aborted) return;
         if (error || !Array.isArray(data) || !validCatalog(data)) throw Error();
         setCatalog(data);
       } catch {
-        if (!ctl.signal.aborted) {
+        if (current) {
           setCatalog([]);
           setError("Could not load every video slot. Refresh the catalog.");
         }
       } finally {
-        if (!ctl.signal.aborted) setLoading(false);
+        if (current) setLoading(false);
       }
     }
     void load();
-    return () => ctl.abort();
+    return () => { current = false; ctl.abort(); };
   }, [client, reload]);
   useEffect(() => {
     if (url.startsWith("blob:")) return () => URL.revokeObjectURL(url);

@@ -1,3 +1,4 @@
+import { withProgressDeadline } from "./progressDeadline";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { TRAINING_POSITIONS } from "./model";
 
@@ -64,10 +65,10 @@ export async function assignedClips(
     throw Error("Video assignments unavailable");
   return data;
 }
-export async function clipUrl(client: SupabaseClient, path: string) {
-  const { data, error } = await client.storage
+export async function clipUrl(client: SupabaseClient, path: string, timeout = 12000) {
+  const { data, error } = await withProgressDeadline(new AbortController(), client.storage
     .from(slotBucket)
-    .createSignedUrl(path, 600);
+    .createSignedUrl(path, 600), timeout);
   if (error || !data?.signedUrl) throw Error("Video unavailable");
   return data.signedUrl;
 }
@@ -82,33 +83,33 @@ export async function changeVideo(
   if (operation === "publish") {
     if (!file || videoIssue(file)) throw Error("Choose a valid MP4.");
     uploaded = owner + "/" + crypto.randomUUID() + ".mp4";
-    const { error } = await client.storage
-      .from(slotBucket)
-      .upload(uploaded, file, { upsert: false, contentType: "video/mp4" });
-    if (error) throw Error("Upload failed. Your current video is unchanged.");
+    const candidate = uploaded;
+    const request = client.storage.from(slotBucket)
+      .upload(candidate, file, { upsert: false, contentType: "video/mp4" });
+    try {
+      const { error } = await withProgressDeadline(new AbortController(), request, 120_000);
+      if (error) throw Error();
+    } catch {
+      void abandon(client, candidate);
+      void Promise.resolve(request).then(result => {
+        if (!result.error) return abandon(client, candidate);
+      }).catch(() => undefined);
+      throw Error("Upload failed. Your current video is unchanged.");
+    }
   }
   try {
-    const { data, error } = await client.rpc("fictional_video_set", {
+    const { data, error } = await withProgressDeadline(new AbortController(), client.rpc("fictional_video_set", {
       chosen_track: slot.track,
       chosen_unit: slot.unit,
       expected_revision: slot.revision,
       operation,
       uploaded,
-    });
+    }));
     if (!error && data === slot.revision + 1) return;
   } catch {
     // The write may have committed even if the response was lost.
   }
-  if (uploaded) {
-    try {
-      const result = await client.rpc("fictional_abandon_clip", { candidate: uploaded });
-      if (!result.error && result.data === true) {
-        await client.storage.from(slotBucket).remove([uploaded]);
-      }
-    } catch {
-      // Never infer permission to delete from a timeout.
-    }
-  }
+  if (uploaded) await abandon(client, uploaded);
   throw Error("Could not confirm the change. Refresh the catalog before trying again.");
 }
 
@@ -122,4 +123,17 @@ export function assignedLessons<T extends { id: string }>(
     if (ids.has(drill.id) && !lessons.has(drill.id)) lessons.set(drill.id, drill);
   }
   return lessons;
+}
+
+async function abandon(client: SupabaseClient, candidate: string) {
+  try {
+    const result = await withProgressDeadline(new AbortController(),
+      client.rpc("fictional_abandon_clip", { candidate }));
+    if (!result.error && result.data === true) {
+      await withProgressDeadline(new AbortController(),
+        client.storage.from(slotBucket).remove([candidate]));
+    }
+  } catch {
+    // Never infer permission to delete from a timeout.
+  }
 }
