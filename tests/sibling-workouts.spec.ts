@@ -21,7 +21,7 @@ test("Owner assigns distinct sibling plans; parent completion, selection and his
     ...backend.profiles[0],
     id: sibling,
     nickname: "Fictional Sibling",
-    position: "Defensive back",
+    position: "Cornerback",
   });
   for (const [id, title, resource] of [
     [uid(20), "Fictional footwork plan", uid(10)],

@@ -1,3 +1,7 @@
+import { assignedLessons } from "./videoSlots";
+import { lessonCue } from "./sharedCurriculum";
+import { PracticeLibrary } from "./PracticeLibrary";
+import { withProgressDeadline } from "./progressDeadline";
 import { gradePercent, lessonLabel, lessonSlot } from "./lessonIdentity";
 import { LessonHelp } from "./AskRepformed";
 import { useEffect, useRef, useState } from "react";
@@ -17,6 +21,11 @@ type ProgressRow = {
   watched: boolean;
   best_percent: number | null;
 };
+// Compare Central calendar dates, independent of the device time zone and DST.
+// A changed date triggers a read only. The server decides what has unlocked.
+const central = new Intl.DateTimeFormat("en-US", {
+  timeZone: "America/Chicago", year: "numeric", month: "numeric", day: "numeric",
+});
 function lessonWeek(title: string) {
   const match = title.match(/\bLesson\s+(\d+)\b/i);
   return match ? Math.ceil(Number(match[1]) / 2) : 0;
@@ -44,10 +53,10 @@ function LessonVideo({
     saving.current = true;
     setStatus("saving");
     try {
-      const { error } = await client.rpc("finish_lesson_video", {
+      const { error } = await withProgressDeadline(new AbortController(), client.rpc("finish_lesson_video", {
         athlete,
         lesson: drill.id,
-      });
+      }));
       if (error) throw error;
       setStatus("idle");
       onSaved();
@@ -86,7 +95,7 @@ function LessonVideo({
           }, 0);
         }}
       >
-        <AssetPreview drill={drill} onEnded={() => void saveCompletion()} />
+        <AssetPreview drill={drill} readAlong onEnded={() => void saveCompletion()} />
       </div>
       {!watched && status === "saving" && <p role="status">Saving video progress…</p>}
       {!watched && status === "failed" && (
@@ -112,6 +121,7 @@ export function AssignedLessonQuizzes({
   drills,
   progress,
   showEmpty = false,
+  readOnly,
 }: {
   client: SupabaseClient;
   athlete: string;
@@ -119,6 +129,7 @@ export function AssignedLessonQuizzes({
   drills: Drill[];
   progress: boolean;
   showEmpty?: boolean;
+  readOnly: "parent" | "paused" | null;
 }) {
   const [recordingSource, setRecordingSource] = useState(() => ({ client, athlete }));
   const [recording, setRecording] = useState(false);
@@ -163,16 +174,42 @@ export function AssignedLessonQuizzes({
     lesson: string;
     questions: QuizQuestion[];
   } | null>(null);
+  const opening = useRef<{ lesson: string } | null>(null);
+  const submission = useRef<AbortController | null>(null);
+  useEffect(() => () => {
+    submission.current?.abort();
+  }, [client, athlete, attempt?.id]);
   const finished = result !== null && result.id === attempt?.id;
+  const lastDay = useRef(central.format(new Date()));
+  useEffect(() => {
+    // Preserve quiz answers and pending retries until submission is confirmed.
+    if (busy || (attempt && !finished)) return;
+    function checkDate() {
+      if (document.hidden) return;
+      const today = central.format(new Date());
+      if (today === lastDay.current) return;
+      lastDay.current = today;
+      setRefresh(value => value + 1);
+    }
+    checkDate();
+    const interval = window.setInterval(checkDate, 30000);
+    document.addEventListener("visibilitychange", checkDate);
+    return () => {
+      window.clearInterval(interval);
+      document.removeEventListener("visibilitychange", checkDate);
+    };
+  }, [attempt, busy, finished]);
   useEffect(() => {
     let active = true;
     // Ignore a response that started before a just-confirmed save.
     const revision = latestSave.current;
-    Promise.all([
+    lastDay.current = central.format(new Date());
+    const readController = new AbortController();
+    withProgressDeadline(readController, Promise.all([
       new SharedContent(client).packageIQ(athlete),
       client.rpc("profile_lesson_quizzes", { athlete }),
       client.rpc("athlete_iq_progress", { athlete }),
-    ])
+    ]))
       .then(([included, assigned, results]) => {
         if (!active || revision !== latestSave.current) return;
         if (assigned.error) throw assigned.error;
@@ -185,8 +222,7 @@ export function AssignedLessonQuizzes({
             (row: { resource_id: string }) => row.resource_id,
           ),
         );
-        const combined = new Map(included.map((d) => [d.id, d]));
-        for (const d of drills) if (ids.has(d.id)) combined.set(d.id, d);
+        const combined = assignedLessons(included, drills, ids);
         for (const [id, expected] of awaitingRead.current) {
           // A missing assignment overrides any local grade or video state.
           const row = nextScores.get(id);
@@ -280,6 +316,13 @@ export function AssignedLessonQuizzes({
         // A partial response cannot announce another week or restore a
         // revoked lesson. Retry the read without repeating a save.
         setChecked(true);
+        // A withdrawn lesson must also invalidate a start still in flight.
+        // Its eventual reply cannot replace a newer quiz, even on reassignment.
+        if (opening.current && !combined.has(opening.current.lesson)) {
+          opening.current = null;
+          setBusy(false);
+        }
+        setAttempt(current => current && !combined.has(current.lesson) ? null : current);
         setLessons((previous) =>
           [...combined.values()].filter((item) =>
             !lagged || previous.some((lesson) => item.id === lesson.id),
@@ -298,6 +341,7 @@ export function AssignedLessonQuizzes({
       });
     return () => {
       active = false;
+      readController.abort();
     };
   }, [client, athlete, drills, refresh]);
   // Keep acknowledged changes visible if the subsequent read fails. Only
@@ -318,6 +362,9 @@ export function AssignedLessonQuizzes({
     setRefresh((value) => value + 1);
   }
   async function start(lesson: string) {
+    if (busy || opening.current || (attempt && !finished)) return;
+    const request = { lesson };
+    opening.current = request;
     setBusy(true);
     setError("");
     try {
@@ -326,12 +373,17 @@ export function AssignedLessonQuizzes({
         lesson,
       });
       if (error) throw error;
+      if (opening.current !== request) return;
       setAttempt({ ...data, lesson });
       setResult(null);
     } catch {
-      setError("This quiz could not be opened for this athlete.");
+      if (opening.current === request)
+        setError("This quiz could not be opened for this athlete.");
     } finally {
-      setBusy(false);
+      if (opening.current === request) {
+        opening.current = null;
+        setBusy(false);
+      }
     }
   }
   // Stable curriculum slots win over editable titles. Legacy, unnumbered
@@ -359,11 +411,28 @@ export function AssignedLessonQuizzes({
     weekNotice.current.focus({ preventScroll: true });
     weekNotice.current.scrollIntoView({ block: "center", behavior: "instant" });
   }, [advanced]);
+  const unfinished = attempt && !finished
+    ? ordered.find((item) => item.id === attempt.lesson)
+    : undefined;
+  const activeLesson = useRef<HTMLDetailsElement>(null);
+  function returnToQuiz() {
+    const card = activeLesson.current;
+    if (!card) return;
+    const history = card.parentElement?.closest("details");
+    if (history) history.open = true;
+    card.open = true;
+    const target = card.querySelector<HTMLElement>('[aria-label="Athlete quiz preview"]');
+    if (!target) return;
+    target.tabIndex = -1;
+    target.focus({ preventScroll: true });
+    target.scrollIntoView({ block: "center", behavior: "instant" });
+  }
   function lessonCard(d: Drill) {
     const row = scores.get(d.id);
     const best = row?.best_percent;
+    const cue = lessonCue(d.title,slotOf(d));
     return (
-      <details key={d.id} open={lessons.length === 1}>
+      <details key={d.id} ref={unfinished?.id === d.id ? activeLesson : null} open={lessons.length === 1}>
         <summary>
           {lessonLabel(d.title,slotOf(d))}
           <small className="lesson-status" data-passed={best != null && best >= 80}>
@@ -376,26 +445,39 @@ export function AssignedLessonQuizzes({
                 "%"}
           </small>
         </summary>
-        <LessonVideo
+        {cue && !(attempt?.lesson===d.id && !finished) && (
+          <p className="member-fineprint"><strong>Watch for this</strong> · {cue}</p>
+        )}
+        {d.assetId && !d.assetUrl ? <p role="status">Lesson media unavailable.{" "}
+          <button type="button" onClick={() => setRefresh(x => x + 1)}>Retry lesson media</button>
+        </p> : readOnly ? <AssetPreview drill={d} readAlong /> : <LessonVideo
           key={JSON.stringify([athlete, d.id])}
           client={client}
           athlete={athlete}
           drill={d}
           watched={row?.watched === true}
           onSaved={() => confirmedSave(d.id)}
-        />
+        />}
         <LessonHelp client={client} athlete={athlete} lesson={d.id} quiz={attempt?.lesson===d.id && !finished} track />
         {attempt?.lesson === d.id && (
           <QuizPreview
             key={attempt.id}
             questions={attempt.questions}
             submit={async (picks) => {
+              if (submission.current) throw Error("Quiz submission in progress.");
+              const request = new AbortController();
+              submission.current = request;
               setBusy(true);
               try {
-                const { data, error } = await client.rpc("submit_lesson_quiz", {
-                  attempt: attempt.id,
-                  picks,
-                });
+                // A timeout can follow a successful write. Only a deliberate
+                // retry may send the same attempt and locked answers again.
+                const { data, error } = await withProgressDeadline(
+                  request,
+                  client.rpc("submit_lesson_quiz", {
+                    attempt: attempt.id,
+                    picks,
+                  }).abortSignal(request.signal),
+                );
                 if (error) throw error;
                 const total = attempt.questions.length;
                 if (!Number.isInteger(data) || data < 0 || data > total || !total)
@@ -404,12 +486,21 @@ export function AssignedLessonQuizzes({
                 confirmedSave(d.id, (100 * data) / total);
                 return data as number;
               } finally {
+                submission.current = null;
                 setBusy(false);
               }
             }}
           />
         )}
-        {(attempt?.lesson !== d.id || finished) && (
+        {unfinished && unfinished.id !== d.id && (
+          <div>
+            <p>Finish your open quiz before starting another. Your answers are still on this page.</p>
+            <button type="button" className="button secondary" onClick={returnToQuiz}>
+              Return to your open quiz
+            </button>
+          </div>
+        )}
+        {!readOnly && (!attempt || finished) && (
           <button
             className="button"
             disabled={busy}
@@ -473,6 +564,22 @@ export function AssignedLessonQuizzes({
               {passed} of {currentLessons.length} quizzes passed · 80% to pass
             </p>
           )}
+          {readOnly && (
+            <p role="status">
+              {readOnly === "parent"
+                ? "You can preview lessons here. Only the athlete can save video progress and take quizzes."
+                : "You can watch lessons. Progress saving and quizzes are paused. Ask your parent to check Athlete permissions, then reopen training."}
+            </p>
+          )}
+          {!readOnly && week > 0 && currentLessons.length === 2 && !error && (
+            <p role="status">
+              {passed === 2
+                ? week === 24
+                  ? "All 24 weeks of Football IQ complete. You can review your lessons below."
+                  : "Both quizzes passed. New weeks open Mondays at midnight Central. Your highest scores are saved."
+                : "Pass both quizzes to advance. You can retake either quiz and keep your highest score."}
+            </p>
+          )}
           {currentLessons.map(lessonCard)}
           {earlier.length > 0 && (
             <details>
@@ -482,6 +589,7 @@ export function AssignedLessonQuizzes({
           )}
         </section>
       )}
+      <PracticeLibrary key={athlete} client={client} athlete={athlete} refresh={refresh} />
       <WeekOnePractice client={client} athlete={athlete} />
     </>
   );

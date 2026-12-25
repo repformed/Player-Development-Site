@@ -157,7 +157,7 @@ export function TrainingAccess({ shared }: { shared: SharedState }) {
             </fieldset>
           </details>
           <p className="member-fineprint">
-            Athletes only see assigned drills that match their age, position and
+            Athletes only see assigned drills that match their position and
             experience. Public demo samples stay separate.
           </p>
           <label className="checkbox-label">

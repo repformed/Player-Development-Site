@@ -48,9 +48,7 @@ export type AthleteAssignment = z.infer<typeof athleteAssignmentSchema>;
 
 export function workoutCoverage(drills: Drill[]) {
   return {
-    ages: AGES.filter(
-      (a) => drills.length > 0 && drills.every((d) => d.ages.includes(a)),
-    ),
+    ages: drills.length ? [...AGES] : [],
     levels: LEVELS.filter(
       (l) => drills.length > 0 && drills.every((d) => d.levels.includes(l)),
     ),
@@ -83,11 +81,10 @@ export function workoutIssue(ids: string[], resources: Drill[]) {
     return "Keep this workout within 60 planned minutes.";
   const audience = workoutCoverage(found);
   if (
-    !audience.ages.length ||
     !audience.levels.length ||
     !audience.positions.length
   )
-    return "These drills do not share an age, position and experience audience. Choose a compatible set.";
+    return "Choose drills that share a position and experience level.";
   return "";
 }
 export function orderedWorkoutPlan(
@@ -102,7 +99,6 @@ export function orderedWorkoutPlan(
   );
   return items.every(
     (d) =>
-      d.ages.includes(profile.age) &&
       d.levels.includes(profile.level) &&
       (!d.positions.length || d.positions.includes(profile.position)),
   )

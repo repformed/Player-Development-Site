@@ -89,7 +89,7 @@ test("staff composes, reorders, previews and saves a protected workout; Owner as
   await expect(athlete.locator(".session-fit")).not.toHaveAttribute("open");
   await athlete.getByText("Why this session?", { exact: true }).click();
   await expect(athlete.locator(".session-fit")).toContainText(
-    "Matched to age 18+",
+    "Your focus is footwork. Quarterback · New to the game",
   );
   await athlete.getByText("Why this session?", { exact: true }).click();
   await athlete
@@ -147,7 +147,7 @@ test("incompatible drills block preview and never publish a workout", async ({
   await page
     .getByRole("button", { name: "Preview workout", exact: true })
     .click();
-  await expect(page.getByRole("alert")).toContainText("do not share");
+  await expect(page.getByRole("alert")).toContainText("share a position and experience level");
   expect(backend.counts.saves).toBe(0);
   await page
     .getByRole("button", { name: "Remove Fictional drill 5 from workout" })
@@ -416,3 +416,4 @@ for (const role of ["owner", "manager", "coach"]) {
     );
   });
 }
+

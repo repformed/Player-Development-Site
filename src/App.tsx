@@ -792,12 +792,11 @@ export default function App() {
             Illustrative, noncontact activity. Pending qualified review.
           </small>
           {profile &&
-          (!detail.ages.includes(profile.age) ||
-            !detail.levels.includes(profile.level) ||
+          (!detail.levels.includes(profile.level) ||
             (detail.positions.length > 0 &&
               !detail.positions.includes(profile.position))) ? (
             <Notice>
-              This activity does not match {profile.name}’s age, position, or
+              This activity does not match {profile.name}’s position or
               level.{" "}
               <a href="#onboarding" onClick={() => setDetail(null)}>
                 Change the fictional profile
@@ -1012,7 +1011,8 @@ function Onboarding({
               value={form.position}
               onChange={(e) => update("position", e.target.value)}
             >
-              {POSITIONS.map((p) => (
+              <option value="Explore all positions" disabled>Choose a position</option>
+              {POSITIONS.slice(1).map((p) => (
                 <option key={p}>{p}</option>
               ))}
             </select>
@@ -1186,11 +1186,7 @@ function Dashboard({
           </span>
           <h3>Matched to your player</h3>
           <p>
-            Selected for{" "}
-            <strong>
-              {profile.age === "18+" ? "adults" : `ages ${profile.age}`}
-            </strong>
-            , <strong>{profile.level.toLowerCase()}</strong>, and your goal of{" "}
+            Selected for your level, <strong>{profile.level.toLowerCase()}</strong>, and your goal of{" "}
             <strong>{profile.goal.toLowerCase()}</strong>.
           </p>
           <p>
@@ -1314,27 +1310,13 @@ function Library({
         </label>
         <div className="filters">
           <label>
-            Age group
-            <select
-              value={filters.age}
-              onChange={(e) => set("age", e.target.value)}
-            >
-              <option value="">All ages</option>
-              {AGES.map((a) => (
-                <option key={a} value={a}>
-                  {a === "18+" ? "18+ & adults" : a}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
             Position
             <select
               value={filters.position}
               onChange={(e) => set("position", e.target.value)}
             >
               <option value="">All positions</option>
-              {POSITIONS.map((p) => (
+              {POSITIONS.slice(1).map((p) => (
                 <option key={p}>{p}</option>
               ))}
             </select>
@@ -1395,7 +1377,7 @@ function Library({
         <div className="empty-state">
           <Search size={35} />
           <h2>No drills match just yet.</h2>
-          <p>Try a broader age group, position, or skill.</p>
+          <p>Try a different position or skill.</p>
           <button
             className="button secondary"
             onClick={() =>

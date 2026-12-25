@@ -89,6 +89,7 @@ export function AthleteTraining({
     ] as const);
   }, [controlsOnly, demo, player, resumes, service]);
 
+  const permissionSavedAt = useRef(-Infinity);
   const lock = useRef(false);
   useEffect(() => {
     let stopped = false;
@@ -191,9 +192,12 @@ export function AthleteTraining({
   const plan = assigned?.eligible
     ? orderedWorkoutPlan(assigned, available, profile)
     : planFor(profile, available);
+  const pausedProgress =
+    "Your parent manages your progress. To save lessons, take quizzes or log workouts yourself, ask your parent to open Family controls, select your name and allow athlete self-recording.";
   if (state && client && !demo && !controlsOnly && state.is_family && !state.is_parent && !assigned?.eligible && !plan.length && !state.workouts.length && !savedPractice && !session) {
     return <section className="family-training panel member-panel" aria-label={player.nickname + " training"}>
-      <AssignedLessonQuizzes showEmpty key={player.id} client={client} athlete={player.id} player={player} drills={available} progress={view === "progress"} />
+      {!state.self_recording_allowed && <Notice>{pausedProgress}</Notice>}
+      <AssignedLessonQuizzes readOnly={state.can_record ? null : "paused"} showEmpty key={player.id} client={client} athlete={player.id} player={player} drills={available} progress={view === "progress"} />
     </section>;
   }
   return (
@@ -203,6 +207,7 @@ export function AthleteTraining({
     >
       {!controlsOnly && client && !demo && state && (
         <AssignedLessonQuizzes
+          readOnly={state.is_parent ? "parent" : state.can_record ? null : "paused"}
           key={player.id}
           client={client}
           athlete={player.id}
@@ -283,13 +288,18 @@ export function AthleteTraining({
                 </p>
                 <p>
                   {state.self_recording_allowed
-                    ? "A linked Athlete account may submit completed practice. You still review every submission."
-                    : "You lead and record practice. This athlete cannot submit workouts independently."}
+                    ? "Your athlete can save lesson progress, take quizzes and submit workouts for your review. This setting does not turn on the camera."
+                    : "You can log practice together. To let your athlete save lesson progress, take quizzes and submit workouts, choose “Allow athlete self-recording” and save. This does not turn on the camera."}
                 </p>
                 <button
                   className="button secondary"
                   disabled={busy || !!session}
-                  onClick={() => setPermission(!state.self_recording_allowed)}
+                  onClick={(event) => {
+                    // On tablets the second tap on Save can hit this newly exposed
+                    // button. Keep keyboard activation immediate.
+                    if (event.detail > 0 && performance.now() - permissionSavedAt.current < 450) return;
+                    setPermission(!state.self_recording_allowed);
+                  }}
                 >
                   {state.self_recording_allowed
                     ? "Turn self-recording off"
@@ -342,7 +352,7 @@ export function AthleteTraining({
             <Notice>
               {state.self_recording_allowed
                 ? "Your parent allows you to record practice. Completed workouts are sent to your parent for review."
-                : "Your parent is managing workout recording. You can view your history; ask your parent to record practice with you."}
+                : pausedProgress}
             </Notice>
           )}
           {!controlsOnly && view !== "progress" && (
@@ -469,10 +479,8 @@ export function AthleteTraining({
                 <details className="session-fit" open={view !== "today"}>
                   <summary>Why this session?</summary>
                   <p>
-                    Matched to age {player.age_group},{" "}
-                    {player.experience.toLowerCase()},{" "}
-                    {player.position.toLowerCase()} and{" "}
-                    {player.goal.toLowerCase()}.
+                    Your focus is {player.goal.toLowerCase()}.{" "}
+                    {player.position} · {player.experience}
                   </p>
                 </details>
               )}
@@ -601,8 +609,8 @@ export function AthleteTraining({
         >
           <p>
             {permission
-              ? `${player.nickname} may use their separately linked Athlete account to report practice. You remain responsible for reviewing submissions.`
-              : "The athlete will no longer be able to submit workouts independently. Existing history and pending reviews stay saved."}
+              ? `${player.nickname} can use their linked account to save lesson progress, take quizzes and submit workouts for your review. Eligible adults with video review may also submit a clip.`
+              : "Your athlete will no longer be able to save lesson progress, take quizzes or submit workouts independently. Existing history and pending reviews stay saved. This does not cancel a subscription."}
           </p>
           <p>Permission applies only to {player.nickname}.</p>
           {error && (
@@ -621,6 +629,7 @@ export function AthleteTraining({
                     permission,
                     state.permission_version,
                   );
+                  permissionSavedAt.current = performance.now();
                   setPermission(null);
                   await refresh();
                   setMessage("Athlete permission saved.");

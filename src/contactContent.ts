@@ -22,7 +22,7 @@ export const CONTACT_ANSWERS = [
     id: "sports",
     question: "What sports can I train for?",
     answer:
-      "American football is our first program. Training is organized around age, position, experience and goals. More sports are planned, but the next sports have not been announced. Sample activities are illustrative and pending qualified coaching review.",
+      "American football is our first program. All ages share one curriculum. Practice fits each player’s position, experience and goals. More sports are planned, but the next sports have not been announced. Sample activities are illustrative and pending qualified coaching review.",
   },
   {
     id: "accounts",

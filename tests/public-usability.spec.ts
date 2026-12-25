@@ -82,11 +82,19 @@ for (const [route, label] of [
             .screenshot({
               path: testInfo.outputPath("foundation-200percent-320.png"),
             });
-        if (width === 320 && scale === 2)
-          await page.screenshot({
-            path: testInfo.outputPath(`${label}-200percent-320.png`),
-            fullPage: true,
-          });
+        if (width === 320 && scale === 2) {
+          // High-DPI WebKit caps screenshots at 32767 physical pixels.
+          const height = await page.evaluate(() => document.documentElement.scrollHeight);
+          const tile = 6000;
+          for (let y = 0; y < height; y += tile) {
+            await page.screenshot({
+              path: testInfo.outputPath(`${label}-200percent-320-${y}.png`),
+              clip: { x: 0, y, width, height: Math.min(tile, height - y) },
+              fullPage: true,
+              scale: "css",
+            });
+          }
+        }
       });
 for (const [route, label] of [
   ["/#membership", "packages"],

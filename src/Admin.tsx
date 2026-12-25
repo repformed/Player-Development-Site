@@ -72,7 +72,7 @@ export function Admin({
     data: string;
     file: File;
   } | null>(null);
-  const [ages, setAges] = useState<string[]>(["8–12"]);
+  const ages = [...AGES];
   const [levels, setLevels] = useState<string[]>([LEVELS[0]]);
   const [position, setPosition] = useState("");
   const [goal, setGoal] = useState<string>(GOALS[0]);
@@ -207,7 +207,6 @@ export function Admin({
     setEquipment(value.drill.equipment);
     setLesson(value.drill.lesson);
     setCue(value.drill.cue);
-    setAges(value.drill.ages);
     setLevels(value.drill.levels);
     setPosition(value.drill.positions[0] || "");
     setGoal(value.drill.skill);
@@ -233,7 +232,6 @@ export function Admin({
     setCue("");
     setSavedSnapshot(null);
     setDraftMessage("");
-    setAges(["8–12"]);
     setLevels([LEVELS[0]]);
     setPosition("");
     setGoal(GOALS[0]);
@@ -253,7 +251,6 @@ export function Admin({
     setEquipment(resource.equipment);
     setLesson(resource.lesson);
     setCue(resource.cue);
-    setAges(resource.ages);
     setLevels(resource.levels);
     setPosition(resource.positions[0] || "");
     setGoal(resource.skill);
@@ -348,7 +345,7 @@ export function Admin({
           </li>
           <li>
             <strong>Add the workout.</strong> Give it a title, write one
-            practice step per line, then choose the ages, position, level and
+            practice step per line, then choose the position, level and
             skill it fits.
           </li>
           <li>
@@ -597,7 +594,7 @@ export function Admin({
           </p>
           <p>
             {draft.minutes} minute practice · {draft.skill} ·{" "}
-            {draft.ages.join(", ")}
+            All ages
           </p>
           {file ? (
             <AssetPreview file={file} />
@@ -621,7 +618,7 @@ export function Admin({
             <Users size={20} /> Matching fictional players
           </h3>
           <p>
-            Matches use age, position, experience, and the player’s primary
+            Matches use position, experience, and the player’s primary
             goal.
           </p>
           <div className="match-list">
@@ -640,7 +637,7 @@ export function Admin({
           </div>
           {!PROFILES.some((p) => matches(draft, p)) && (
             <Notice>
-              No sample profile matches all four selections. You can edit the
+              No sample profile matches this position, level and goal. You can edit the
               audience or publish for a different fictional profile created in
               onboarding.
             </Notice>
@@ -687,8 +684,8 @@ export function Admin({
               setError("Choose a sample file first.");
               return;
             }
-            if (!ages.length || !levels.length) {
-              setError("Select at least one age group and experience level.");
+            if (!levels.length) {
+              setError("Select at least one experience level.");
               return;
             }
             if (draft.steps.length === 0) {
@@ -840,7 +837,7 @@ export function Admin({
                     rows={5}
                     maxLength={4000}
                     placeholder={
-                      "One clear step per line.\nUse age-appropriate, noncontact sample activities."
+                      "One clear step per line.\nUse noncontact activities that work for all ages."
                     }
                     value={instructions}
                     onChange={(e) => setInstructions(e.target.value)}
@@ -884,7 +881,7 @@ export function Admin({
                 >
                   <strong>Quick start: choose a sample audience</strong>
                   <p>
-                    Sets ages, position, experience and skill. Check each choice
+                    Sets position, experience and skill. Check each choice
                     fits your content before publishing.
                   </p>
                   <div className="actions">
@@ -894,7 +891,6 @@ export function Admin({
                         type="button"
                         key={profile.id}
                         onClick={() => {
-                          setAges([profile.age]);
                           setPosition(profile.position);
                           setLevels([profile.level]);
                           setGoal(profile.goal);
@@ -905,26 +901,7 @@ export function Admin({
                     ))}
                   </div>
                 </div>
-                <fieldset>
-                  <legend>
-                    Intended ages <span>Choose at least one</span>
-                  </legend>
-                  <div className="chips">
-                    {AGES.map((a) => (
-                      <label
-                        className={`check-chip ${ages.includes(a) ? "selected" : ""}`}
-                        key={a}
-                      >
-                        <input
-                          type="checkbox"
-                          checked={ages.includes(a)}
-                          onChange={() => toggle(a, ages, setAges)}
-                        />
-                        {a === "18+" ? "18+ & adults" : `Ages ${a}`}
-                      </label>
-                    ))}
-                  </div>
-                </fieldset>
+                <p>All ages share this training. Choose the experience level and position below.</p>
                 <fieldset>
                   <legend>
                     Experience <span>Choose at least one</span>
@@ -953,7 +930,7 @@ export function Admin({
                       onChange={(e) => setPosition(e.target.value)}
                     >
                       <option value="">All positions</option>
-                      {POSITIONS.map((p) => (
+                      {POSITIONS.slice(1).map((p) => (
                         <option key={p}>{p}</option>
                       ))}
                     </select>

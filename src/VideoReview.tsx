@@ -300,13 +300,19 @@ export function AthleteVideoReview({
       )}
       {state && (
         <>
+          {state.can_submit && state.monthly_remaining !== undefined && (
+            <p role="status">
+              {state.monthly_remaining} of 2 reviews available this month for {player.nickname}.
+              {" "}Drafts reserve a review. The allowance resets on the first of each month, Central time.
+            </p>
+          )}
           {(state.grouped_reviews_ready || state.groups.length > 0) && (
             <GroupedReviewPanel
               client={client}
               player={player}
               drills={drills}
               groups={state.groups}
-              canCreate={state.grouped_reviews_ready}
+              canCreate={state.grouped_reviews_ready && state.monthly_remaining !== 0}
               remaining={state.remaining_slots}
               actor={user}
               pendingRequest={
@@ -320,7 +326,7 @@ export function AthleteVideoReview({
           {state.can_submit && !state.grouped_reviews_ready ? (
             <button
               className="button secondary"
-              disabled={!drills.length || state.remaining_slots === 0}
+              disabled={!drills.length || state.remaining_slots === 0 || state.monthly_remaining === 0}
               onClick={() => {
                 setDrillId(drills[0]?.id || "");
                 setCompose(true);
@@ -338,11 +344,11 @@ export function AthleteVideoReview({
           ) : null}
           {state.can_submit && (
             <p className="member-fineprint">
-              Storage: {state.remaining_slots} of 5 stored-clip spaces available
+              Storage: {state.remaining_slots} of {state.storage_limit} stored-clip spaces available
               across this account’s athletes. This is storage capacity, not a
               monthly review balance.{" "}
               {state.grouped_reviews_ready
-                ? "Grouped reviews accept up to three 60-second clips, at most three minutes total. Four fully retained three-clip reviews will not fit the current five-space account cap."
+                ? "Grouped reviews accept up to three 60-second clips, at most three minutes total. Each set counts as one review."
                 : "The current pilot accepts one clip per review, up to 60 seconds."}{" "}
               Clips remain stored until you delete them; no automatic retention
               schedule is active. Deleting a clip also removes its attached

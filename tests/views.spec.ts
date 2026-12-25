@@ -29,7 +29,7 @@ test("the public website has one customer demo entry, with parent and solo journ
     await page.setViewportSize({ width: 320, height: 800 });
   await page.goto("./#home");
   await expect(
-    page.getByRole("heading", { name: /Football training\s*for every position\./i }),
+    page.getByRole("heading", { name: /Football training\s*for 12 positions\./i }),
   ).toBeVisible();
   const header = page.getByRole("banner");
   await expect(header.locator('a[href="#demo"]')).toHaveCount(0);

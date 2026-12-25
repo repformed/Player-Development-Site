@@ -1,3 +1,4 @@
+import { ParentRequest } from "./ParentRequest";
 import { PasswordField } from "./PasswordField";
 import { FamilyProfileCard } from "./FamilyProfileCard";
 import { useEffect, useRef, useState, type FormEvent } from "react";
@@ -1052,6 +1053,9 @@ function ConnectedAccount({
               </button>
             </div>
           </div>}
+          {familyOverview && !selectedFamilyPlayer && !draft && userId &&
+            window.location.origin === "https://repformed-v2-stage-20261216.pages.dev" &&
+            <ParentRequest key={userId} client={client} />}
           {draft ? (
             <PlayerEditor
               key={draft.id}
@@ -1486,7 +1490,8 @@ function PlayerEditor({
                 change("position", e.target.value as PlayerInput["position"])
               }
             >
-              {POSITIONS.map((p) => (
+              <option value="Explore all positions" disabled>Choose a position</option>
+              {POSITIONS.slice(1).map((p) => (
                 <option key={p}>{p}</option>
               ))}
             </select>

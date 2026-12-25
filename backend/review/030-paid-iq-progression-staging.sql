@@ -12,10 +12,13 @@ create table paid_iq_staging.enrollments (
   state text not null check(state in ('pending','active','paused','ended')),
   access_started_at timestamptz,
   verified_at timestamptz,
+  paid_until timestamptz,
+  check(paid_until is null or isfinite(paid_until)),
   check(access_started_at is null or isfinite(access_started_at)),
   check(verified_at is null or isfinite(verified_at)),
   check(state <> 'active' or (
-    access_started_at is not null and verified_at is not null and verified_at <= access_started_at
+    access_started_at is not null and verified_at is not null and paid_until is not null
+    and access_started_at <= verified_at and verified_at < paid_until
   ))
 );
 
@@ -60,6 +63,7 @@ returns boolean language sql stable set search_path='' as $function$
       and enrollment.state = 'active'
       and at_time >= enrollment.access_started_at
       and at_time >= enrollment.verified_at
+      and at_time < enrollment.paid_until
       and resource.status = 'published' and resource.review_stage = 'approved'
       and resource.visibility = 'member_only'
   ), false)

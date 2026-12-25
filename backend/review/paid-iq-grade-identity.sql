@@ -14,7 +14,8 @@ language sql stable set search_path='' as $$
  join paid_iq_staging.enrollments e on e.profile_id=a.profile_id
  where (athlete is null or a.profile_id=athlete)
    and (lesson is null or a.resource_id=lesson)
-   and e.state='active' and a.submitted_at between e.access_started_at and now()
+   and e.state='active' and now() >= e.verified_at and now() < e.paid_until
+   and a.submitted_at between e.access_started_at and now()
    and jsonb_array_length(a.questions)>0
    and a.correct between 0 and jsonb_array_length(a.questions)
    and (

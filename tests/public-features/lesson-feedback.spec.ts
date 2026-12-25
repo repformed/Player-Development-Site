@@ -84,16 +84,17 @@ test("The key covers offense, defense and specialists without adding a required 
   await page.keyboard.press("Enter");
   await expect(examples.locator("dt")).toHaveText([
     "Quarterback",
-    "Running back or fullback",
+    "Running back",
     "Wide receiver",
     "Tight end",
     "Offensive line",
     "Defensive line",
     "Linebacker",
-    "Cornerback or safety",
-    "Kicker or punter",
+    "Safety",
+    "Cornerback",
+    "Kicker",
+    "Punter",
     "Long snapper",
-    "Returner",
   ]);
   for (const row of await examples.locator("dd").all())
     await expect(row).toBeVisible();

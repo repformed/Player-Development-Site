@@ -40,6 +40,7 @@ beforeAll(async () => {
     "002-private-profiles.sql",
     "003-account-levels.sql",
     "004-family-athletes.sql",
+    "review/shared-practice-catalog.sql",
   ])
     await db.exec(
       readFileSync(new URL("../backend/" + file, import.meta.url), "utf8"),
@@ -91,7 +92,7 @@ async function report(id = workout, profile = adultProfile) {
     [id, profile],
   );
 }
-it("the server catalog matches the original sample drill metadata", async () => {
+it("the server catalog matches the shared sample drill metadata", async () => {
   const rows = await db.query<{
     id: string;
     title: string;
@@ -317,7 +318,7 @@ it("other households and staff Owners have no implicit permission to see or appr
     ]),
   ).rejects.toThrow(/Only this athlete/);
 });
-it("the server rejects forged completion metadata and age-inappropriate sessions", async () => {
+it("the server rejects forged completion metadata and mismatched experience levels", async () => {
   await connect();
   await db.exec("savepoint forged");
   await expect(
@@ -329,10 +330,18 @@ it("the server rejects forged completion metadata and age-inappropriate sessions
   await db.exec("rollback to savepoint forged");
   await expect(
     db.query(
-      "select public.report_athlete_workout($1,$2,array['little-steps'])",
+      "select public.report_athlete_workout($1,$2,array['qb-reset'])",
       [workout, adultProfile],
     ),
   ).rejects.toThrow(/does not match/);
+});
+it("allows a formerly age-specific drill for a matching athlete", async () => {
+  await connect();
+  const result = await db.query<{minutes:number}>(
+    "select (public.report_athlete_workout($1,$2,array['little-steps'])).minutes as minutes",
+    [workout, adultProfile],
+  );
+  expect(result.rows[0].minutes).toBe(3);
 });
 it("a minor connection requires trusted consent and cannot escape parent management after revocation", async () => {
   await db.exec(
@@ -440,3 +449,4 @@ it("changing a known minor profile to an adult age band cannot bypass child cons
     db.query("select public.create_athlete_invite($1)", [childProfile]),
   ).rejects.toThrow(/consent review/);
 });
+

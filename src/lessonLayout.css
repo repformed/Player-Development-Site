@@ -59,3 +59,7 @@
 .rf-ask input {width:100%;min-width:0;}
 .rf-ask-suggestions {display:flex;flex-wrap:wrap;gap:.4rem 1rem;}
 .rf-ask-body p,.rf-ask-body strong {overflow-wrap:anywhere;}
+.lesson-reader {max-width:100%;text-align:left;white-space:normal}
+.lesson-reader .text-button {min-height:44px;text-decoration:underline;text-underline-offset:4px}
+.lesson-reader .reader-line {background:#10263a;color:#fff;border-radius:.65rem;padding:.85rem 1rem;line-height:1.48;font-size:clamp(1.1rem,2vw,1.4rem);font-weight:600;overflow-wrap:anywhere;min-height:4.8em}
+.lesson-reader .reader-actions {display:flex;flex-wrap:wrap;align-items:center;gap:.2rem 1rem;font-size:.95rem}

@@ -44,8 +44,8 @@ test("four athlete submissions, two households, owner first load, retry and week
  CREATE ROLE authenticated; CREATE ROLE anon; CREATE ROLE service_role;
  CREATE SCHEMA auth;
  CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$ SELECT current_setting('fixture.actor')::uuid $$;
- CREATE TABLE auth.users(id uuid PRIMARY KEY,email_confirmed_at timestamptz);
- CREATE TABLE player_profiles(id uuid PRIMARY KEY, owner_id uuid, nickname text, age_group text, created_at timestamptz DEFAULT now()-interval '9 days');
+ CREATE TABLE auth.users(id uuid PRIMARY KEY,email_confirmed_at timestamptz,email text);
+ CREATE TABLE player_profiles(id uuid PRIMARY KEY, owner_id uuid, nickname text, age_group text, guardian_confirmed boolean default false, created_at timestamptz DEFAULT now()-interval '9 days');
  CREATE TABLE showcase_profiles(id uuid PRIMARY KEY,owner_id uuid);
  CREATE TABLE delivery_client_settings(client_id uuid,state text);
  CREATE TABLE delivery_athlete_settings(profile_id uuid,state text,package_id uuid);
@@ -63,10 +63,15 @@ test("four athlete submissions, two households, owner first load, retry and week
  INSERT INTO account_roles VALUES ('${uid(1)}','owner'),
  ('${uid(2)}','parent'),('${uid(9)}','parent'),('${uid(88)}','athlete'),
  ('${uid(89)}','athlete'),('${uid(90)}','athlete'),('${uid(91)}','athlete');
- CREATE FUNCTION public.operational_staff_eligible(a uuid,p uuid) RETURNS boolean LANGUAGE sql STABLE AS $$ SELECT false $$;
- INSERT INTO auth.users VALUES ('${uid(1)}',now());
-
- INSERT INTO delivery_client_settings VALUES ('${uid(2)}','active'),('${uid(9)}','active');
+ CREATE TABLE public.athlete_service_coaches(profile_id uuid,coach_id uuid);
+ CREATE TABLE public.member_accounts(user_id uuid,account_type text);
+ CREATE TABLE public.guardian_managed_athletes(user_id uuid);
+ INSERT INTO account_roles VALUES ('${uid(41)}','manager'),('${uid(42)}','coach'),('${uid(43)}','coach'),('${uid(44)}','manager');
+ INSERT INTO auth.users SELECT user_id,now(),user_id::text||'@example.invalid' FROM account_roles;
+ UPDATE auth.users SET email_confirmed_at=null WHERE id='${uid(44)}';
+ INSERT INTO public.member_accounts SELECT user_id,role FROM account_roles;
+ INSERT INTO public.athlete_service_coaches VALUES ('${profileId}','${uid(42)}');
+  INSERT INTO delivery_client_settings VALUES ('${uid(2)}','active'),('${uid(9)}','active');
  `);
     // Exercise the project's actual family viewer and account closure rules.
     for (const [file, marker] of [
@@ -82,6 +87,14 @@ test("four athlete submissions, two households, owner first load, retry and week
       [
         "010-account-invitations-and-closure.sql",
         "create or replace function public.can_view_athlete(",
+      ],
+      [
+        "016-delivery-monitoring-and-inbox.sql",
+        "create function public.delivery_recipient(",
+      ],
+      [
+        "017-staff-operational-notifications.sql",
+        "create function public.operational_staff_eligible(",
       ],
     ]) {
       const source = sql(file);
@@ -119,6 +132,15 @@ test("four athlete submissions, two households, owner first load, retry and week
     await db.exec(procedures);
     await db.exec(sql("024-owner-showcase-grades.sql"));
     await db.exec(sql("review/paid-iq-calendar.sql"));
+    await db.exec(sql("review/paid-iq-rewatch.sql"));
+    // Disposable DB adapter. The invoker-only helper and the underlying
+    // linked-athlete procedure are both checked in the same transaction.
+    await db.exec(`create function public.fixture_paid_finish(athlete uuid,lesson uuid)
+      returns void language sql security definer set search_path='' as $$
+        select paid_iq_staging.rewatch(athlete,lesson)
+      $$;
+      revoke all on function public.fixture_paid_finish(uuid,uuid) from public,anon;
+      grant execute on function public.fixture_paid_finish(uuid,uuid) to authenticated;`);
     await db.exec(sql("review/paid-iq-grade-identity.sql"));
     await db.exec(`CREATE FUNCTION public.parent_iq_calendar(athlete uuid) RETURNS jsonb LANGUAGE sql STABLE AS $$ SELECT paid_iq_staging.parent_calendar(athlete) $$;
     CREATE FUNCTION public.athlete_iq_progress(athlete uuid) RETURNS TABLE(resource_id uuid,watched boolean,best_percent numeric,ordinal integer)
@@ -143,16 +165,13 @@ test("four athlete submissions, two households, owner first load, retry and week
         "insert into player_profiles(id,owner_id,nickname,age_group) values($1,$2,$3,'18+')",
         [a.id, a.owner_id, a.nickname],
       );
-      await db.query("insert into showcase_profiles values($1,$2)", [
-        a.id,
-        a.owner_id,
-      ]);
+      // Paid athletes must not inherit the complimentary showcase exception.
       await db.query(
         "insert into delivery_athlete_settings values($1,'active',$2)",
         [a.id, packageId],
       );
       await db.query(
-        "insert into paid_iq_staging.enrollments values($1,$2,'active',now()-interval '9 days',now()-interval '9 days')",
+        "insert into paid_iq_staging.enrollments values($1,$2,'active',now()-interval '9 days',now()-interval '9 days',now()+interval '21 days')",
         [a.id, tiers[index]],
       );
     }
@@ -358,7 +377,7 @@ test("four athlete submissions, two households, owner first load, retry and week
           )
             await tx.query("set local role authenticated");
           if (name === "finish_lesson_video")
-            return get("select public.finish_lesson_video($1,$2)", [
+            return get("select public.fixture_paid_finish($1,$2)", [
               actor,
               lesson,
             ]);
@@ -395,6 +414,12 @@ test("four athlete submissions, two households, owner first load, retry and week
       await page.goto("./?source=app#workspace");
       return page;
     }
+    // A previous activation recorded this exact resource. The first watch
+    // of this enrollment must survive a response lost after the write.
+    await db.query(
+      "insert into lesson_video_completions values($1,$2,now()-interval '30 days')",
+      [profileId,data.resources[0].id],
+    );
     const page = await open("athlete", uid(88));
     athleteTabs.push(page);
     const lessons = page.getByRole("region", { name: "Lessons", exact: true });
@@ -408,6 +433,7 @@ test("four athlete submissions, two households, owner first load, retry and week
       .first();
     await expect(lessons.getByText("Football IQ · Week 1")).toBeVisible();
     await a.locator("summary").first().click();
+    await expect(a).toContainText("Video to watch");
     await a.locator("video").press("Space");
     await a.getByRole("button", { name: "Retry saving video" }).click();
     await expect(a).toContainText("Video watched");
@@ -449,6 +475,13 @@ test("four athlete submissions, two households, owner first load, retry and week
         "select id from lesson_quiz_attempts where submitted_at is not null",
       )
     ).rows[0].id;
+    for (const actor of [1, 2, 9, 89, 90, 91]) {
+      await expect(db.transaction(async tx => {
+        await tx.query("select set_config('fixture.actor',$1,true)", [uid(actor)]);
+        await tx.query("set local role authenticated");
+        await tx.query("select public.fixture_paid_finish($1,$2)", [profileId,data.resources[0].id]);
+      })).rejects.toThrow(/Linked athlete required|Lesson unavailable/);
+    }
     const rejectWrites = async (actor: string, revoked = false) => {
       for (const [query, params] of [
         [
@@ -619,6 +652,10 @@ test("four athlete submissions, two households, owner first load, retry and week
         [uid(90), [outside]],
         [uid(91), [fourth]],
         [uid(1), [profileId, other, outside, fourth]],
+        [uid(41), [profileId, other, outside, fourth]],
+        [uid(42), [profileId]],
+        [uid(43), []],
+        [uid(44), []],
         [uid(55), []],
       ] as const) {
         await tx.query("select set_config('fixture.actor',$1,true)", [caller]);
@@ -639,6 +676,9 @@ test("four athlete submissions, two households, owner first load, retry and week
         }
       }
     });
+    expect(
+      (await db.query("select id from showcase_profiles")).rows,
+    ).toHaveLength(0);
     const owner = await open("owner", uid(1));
     const groups = owner.locator(".owner-report-list .owner-grade-row");
     const rows = groups.locator(".owner-grade-scores li");

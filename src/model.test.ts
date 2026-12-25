@@ -15,7 +15,7 @@ import {
 } from "./model";
 import { DRILLS } from "./data";
 import { validateFile } from "./storage";
-describe("age-aware matching", () => {
+describe("shared training", () => {
   it("provides an eligible, goal-first plan for every supported age, position, level and goal", () => {
     for (const age of AGES)
       for (const position of POSITIONS)
@@ -23,7 +23,7 @@ describe("age-aware matching", () => {
           for (const goal of GOALS) {
             const p = { ...PROFILES[0], age, position, level, goal };
             const plan = planFor(p, DRILLS);
-            expect(plan.length).toBe(age === "5–7" ? 2 : 3);
+            expect(plan.length).toBe(3);
             expect(plan[0].skill).toBe(goal);
             for (const d of plan) {
               expect(d.ages).toContain(age);
@@ -34,14 +34,13 @@ describe("age-aware matching", () => {
             }
           }
   });
-  it("keeps the youngest plans short and separate from older activities", () => {
-    const plan = planFor(PROFILES[0], DRILLS);
-    expect(plan.every((d) => d.ages.length === 1 && d.ages[0] === "5–7")).toBe(
-      true,
-    );
-    expect(plan.reduce((n, d) => n + d.minutes, 0)).toBe(6);
+  it("uses the same activities for every account age", () => {
+    for(const age of AGES) for(const profile of PROFILES) {
+      expect(planFor({...profile,age},DRILLS)).toEqual(planFor(profile,DRILLS));
+    }
+    for(const d of DRILLS) expect(d.ages).toEqual([...AGES]);
   });
-  it("matches coach resources on all four audience attributes", () => {
+  it("matches coach resources by position, level and goal", () => {
     const d = { ...DRILLS[0], positions: ["Explore all positions" as const] };
     expect(matches(d, PROFILES[0])).toBe(true);
     for (const p of PROFILES.slice(1)) expect(matches(d, p)).toBe(false);
@@ -105,7 +104,7 @@ describe("practice records", () => {
   });
 });
 describe("library and uploads", () => {
-  it("combines query, age, position, level, and skill filters", () => {
+  it("combines query, position, level, and skill filters", () => {
     const result = filterDrills(DRILLS, {
       query: "  QUARTERBACK ",
       age: "13–17",
@@ -144,3 +143,4 @@ describe("library and uploads", () => {
     ).toBe(false);
   });
 });
+

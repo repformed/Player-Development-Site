@@ -78,7 +78,7 @@ it("uses one paid progression rule across four tiers and leaves invited profiles
     for (const [i, tier] of tiers.entries()) {
       const n = i + 1;
       await db.query(
-        "insert into paid_iq_staging.enrollments values($1,$2,'active',$3,$3)",
+        "insert into paid_iq_staging.enrollments values($1,$2,'active',$3,$3,$3::timestamptz+interval '1 year')",
         [id(n), tier, start],
       );
       expect(await gate(n, 1, "2027-03-12T18:59:59Z")).toBe(false);
@@ -119,9 +119,17 @@ it("uses one paid progression rule across four tiers and leaves invited profiles
         expect(await gate(n, first + 2, next)).toBe(week < 24);
       }
     }
+    // An expiry is exclusive, even with a passing quiz history.
+    expect(await gate(1, 1, "2028-03-12T19:00:00Z")).toBe(false);
+    await expect(
+      db.query(
+        "insert into paid_iq_staging.enrollments values($1,'foundation','active',now(),now(),null)",
+        [id(7)],
+      ),
+    ).rejects.toThrow(/check constraint/);
     // Sibling 8 has a paid grant of its own but none of the other four profiles' grades.
     await db.query(
-      "insert into paid_iq_staging.enrollments values($1,'elite-coaching','active',$2,$2)",
+      "insert into paid_iq_staging.enrollments values($1,'elite-coaching','active',$2,$2,$2::timestamptz+interval '1 year')",
       [id(8), start],
     );
     expect(await gate(8, 2, monday)).toBe(true);
@@ -130,7 +138,7 @@ it("uses one paid progression rule across four tiers and leaves invited profiles
     // on Sunday and the last second before Monday must stay locked.
     await db.query("insert into player_profiles(id) values($1)", [id(9)]);
     await db.query(
-      "insert into paid_iq_staging.enrollments values($1,'foundation','active',$2,$2)",
+      "insert into paid_iq_staging.enrollments values($1,'foundation','active',$2,$2,$2::timestamptz+interval '1 year')",
       [id(9), "2027-11-01T05:00:00Z"],
     );
     await save(9, 1, 4, "2027-11-02T19:00:00Z");
