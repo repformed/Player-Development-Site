@@ -20,7 +20,7 @@ export const PACKAGE_PROPOSALS = [
     cadence: "2 football-IQ videos + 2 lesson quizzes per week · no drills",
     includes: "Football learning, from the ground up",
     items: [
-      "Two age-appropriate football-IQ videos each week, with a quiz for each lesson",
+      "Two Football IQ videos each week, with a quiz for each lesson",
       "Rules, terminology, field markings, positions, reading plays and each player’s job",
       "Introductory offense, defense and special teams",
       "Progress checklist, achievement badges, guardian dashboard and Foundation lesson library",
@@ -48,7 +48,7 @@ export const PACKAGE_PROPOSALS = [
       "Two fundamental movement training sessions each week",
       "Skill players: stance, starts, footwork, catching and ball security",
       "Linemen: stance, first step, leverage, hand placement and blocking movement",
-      "Clear demonstrations, coaching cues, age-appropriate practice expectations and completed lesson/training progress",
+      "Clear demonstrations, coaching cues, practice goals for each session and completed lesson/training progress",
     ],
   },
   {

@@ -54,7 +54,7 @@ test("homepage is responsive and sample demo is obvious", async ({
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("./");
   await expect(
-    page.getByRole("heading", { name: /Football training\s*for every position\./i, level: 1 }),
+    page.getByRole("heading", { name: /Football training\s*for 12 positions\./i, level: 1 }),
   ).toBeVisible();
   const primaryDemo = page.locator(".hero").getByRole("link", { name: "Try the free demo", exact: true });
   await expect(primaryDemo).toBeInViewport();

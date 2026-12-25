@@ -29,7 +29,7 @@ test("signed-out visitors can reach the free demo from Guides and answer the sam
       privateRequests.push(request.method() + " " + url.pathname);
   });
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(/Football training\s*for every position\./i);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(/Football training\s*for 12 positions\./i);
   await expect(page.locator(".hero").getByRole("link", { name: "Try the free demo" })).toBeInViewport();
   const menu = page.getByRole("button", { name: "Open navigation", exact: true });
   if (await menu.isVisible()) await menu.click();

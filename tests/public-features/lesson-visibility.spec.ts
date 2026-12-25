@@ -49,7 +49,7 @@ for (const [width, height, method] of [
     await checkStep("Read the example");
     const invitation = demo.locator("summary");
     const question = button("Try the sample question");
-    await expect(invitation).toHaveText("See 11 position examples");
+    await expect(invitation).toHaveText("See 12 position examples");
     await expect(invitation).toBeInViewport({ ratio: 1 });
     await expect(question).toBeInViewport({ ratio: 1 });
     const box = await invitation.boundingBox();
@@ -61,7 +61,7 @@ for (const [width, height, method] of [
       await expect(invitation).toBeFocused();
     }
     await activate(invitation);
-    await expect(demo.locator("dt:visible")).toHaveCount(11);
+    await expect(demo.locator("dt:visible")).toHaveCount(12);
     await activate(invitation);
     await activate(question);
     await checkStep("Try a question");

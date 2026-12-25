@@ -98,7 +98,7 @@ export function Home() {
           <h1 tabIndex={-1}>
             Football training
             <br />
-            <span className="electric-text">for every position.</span>
+            <span className="electric-text">for 12 positions.</span>
           </h1>
           <p className="hero-description">
             See how your position fits the play. Parents and adult athletes
@@ -194,6 +194,7 @@ export function Home() {
               </li>
             ))}
           </ol>
+          <p><strong>Position training</strong> · QB, RB, TE, OL, WR, DL, LB, safety, cornerback, kicker, punter and long snapper.</p>
           <div className="home-package-path-footer">
             <span>Planned package features. Enrollment is not open.</span>
             <a className="text-button" href="#membership">
@@ -271,7 +272,7 @@ export function Home() {
                   diagram and explain your job in your own words.
                 </p>
                 <span className="path-detail">
-                  Progression designed around age, position and experience.
+                  One progression for all ages, tailored to position and experience.
                 </span>
               </div>
             </article>

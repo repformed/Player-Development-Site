@@ -65,7 +65,7 @@ it("explains each added benefit plainly without changing the proposed allowance 
   const [foundation, fundamentals, position, elite] = PACKAGE_PROPOSALS;
   for (const phrase of ["rules", "positions", "terminology", "read plays", "each player’s job"])
     expect(foundation.benefit).toContain(phrase);
-  expect(foundation.items[0]).toBe("Two age-appropriate football-IQ videos each week, with a quiz for each lesson");
+  expect(foundation.items[0]).toBe("Two Football IQ videos each week, with a quiz for each lesson");
   expect(foundation.comparison.movement).toBe("No drills");
   expect(fundamentals.benefit).toContain("two guided movement sessions each week");
   expect(position.benefit).toContain("two drills a week for one selected position");

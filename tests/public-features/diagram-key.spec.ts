@@ -14,14 +14,14 @@ test("The same play arrow stays visible in the lesson and quiz", async ({page, c
   }
 });
 
-test("All 11 position buttons show a distinct path by keyboard", async ({page, context}) => {
+test("All 12 position buttons show a distinct path by keyboard", async ({page, context}) => {
   await disableBackend(context);
   await page.setViewportSize({width:320,height:568});
   await page.goto("./#demo");
   await page.getByRole("button",{name:"Start the free lesson"}).click();
   await page.locator(".position-examples summary").press("Enter");
   const rows=page.locator(".position-examples dt button");
-  await expect(rows).toHaveCount(11);
+  await expect(rows).toHaveCount(12);
   const paths=new Set<string>();
   for(const row of await rows.all()){
     await row.press("Enter");
@@ -37,5 +37,5 @@ test("All 11 position buttons show a distinct path by keyboard", async ({page, c
     paths.add((await path.locator("path").nth(1).getAttribute("d"))!);
     expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
   }
-  expect(paths.size).toBe(11);
+  expect(paths.size).toBe(12);
 });
