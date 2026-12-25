@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { publicChange, validateIntroRelease } from "../pages-release-routing.mjs";
-const [html, spec] = [{"path":"index.html","before":"f274db35f4539822698ecb0f526d9e1f71a325a3","after":"f4e345d8f1407d1925d172db35877de28e03c79e"},{"path":"tests/public-features/fast-intro.spec.ts","after":"3c97e1e9f53d4de34e7915d4e905473044815812"}];
+const [html, spec] = [{"path":"index.html","before":"f274db35f4539822698ecb0f526d9e1f71a325a3","after":"c104a22b1556cbaede844c8f5e5d313f83f48e2e"},{"path":"tests/public-features/fast-intro.spec.ts","after":"8c56631973b1a1064ad917f0af31dc080cbc2e72"}];
 test("mobile intro must match the exact HTML transition and its new test", () => {
   const parents = ["base","head"];
   assert.ok(publicChange(html));
