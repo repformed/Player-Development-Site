@@ -94,6 +94,39 @@
       .startup-fallback .startup-plans dt { color:#f5d895; font-weight:700; }
       .startup-fallback .startup-plans dd { margin:.25rem 0 0; }
       @media (max-width:360px) { .startup-fallback h1 {font-size:2rem;} }
+      @media (max-width:700px) {
+        .startup-fallback .startup-intro {
+          box-sizing:border-box;
+          position:relative;
+          isolation:isolate;
+          overflow:hidden;
+          margin-inline:calc(-1 * clamp(1.25rem, 5vw, 4rem));
+          min-height:min(720px, calc(100svh - 80px));
+          padding:clamp(2rem, calc(48svh - 14rem), 12rem) 22px 2rem;
+          background:#111;
+        }
+        .startup-intro .startup-portrait {
+          position:absolute;
+          inset:0 -58% 0 auto;
+          width:165%;
+          max-width:none;
+          height:100%;
+          object-fit:cover;
+          object-position:center 88%;
+          filter:brightness(.38);
+          mask-image:linear-gradient(black 32%,transparent 94%);
+          z-index:-1;
+          pointer-events:none;
+        }
+      }
+      @media (min-width:440px) and (max-width:700px) {
+        .startup-intro .startup-portrait {
+          width:720px;
+          right:calc(25% - 360px);
+          object-position:center 77%;
+        }
+      }
+      @media (min-width:701px) { .startup-portrait { display:none; } }
     </style>
     <noscript><style>.interactive-loading { display: none; }</style></noscript>
   </head>
@@ -147,6 +180,16 @@
         portrait.fetchPriority = "high";
         portrait.href = "./assets/solo-football.webp";
         document.head.append(portrait);
+        const intro = document.querySelector(".startup-intro");
+        if (intro && matchMedia("(max-width:700px)").matches) {
+          const photo = new Image();
+          photo.alt = "";
+          photo.className = "startup-portrait";
+          photo.fetchPriority = "high";
+          photo.onerror = () => photo.remove();
+          photo.src = portrait.href;
+          intro.prepend(photo);
+        }
       }
       // Chrome can offer installation before the React event handlers are ready.
       let pending;

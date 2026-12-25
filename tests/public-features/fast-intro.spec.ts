@@ -21,6 +21,11 @@ test("the public intro and hero request do not wait on the main app", async ({ p
     await expect(page.locator(".startup-fallback h1")).toBeVisible();
     await expect(page.locator(".startup-fallback a.startup-lesson")).toBeInViewport();
     await expect.poll(() => photos.length).toBe(1);
+    const portrait = page.locator(".startup-intro .startup-portrait");
+    await expect(portrait).toBeInViewport();
+    await expect(portrait).toHaveAttribute("alt", "");
+    await portrait.evaluate((image: HTMLImageElement) => image.decode());
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
     await expect(page.locator(".startup-fallback h1")).toBeInViewport();
   } finally {
     release();
@@ -42,6 +47,7 @@ test("an install offer during startup waits for the visitor's choice", async ({p
     await page.goto("./#install", {waitUntil:"domcontentloaded"});
     await expect(page.locator(".startup-fallback h1")).toBeVisible();
     await expect(page.locator('link[href*="solo-football.webp"]')).toHaveCount(0);
+    await expect(page.locator(".startup-portrait")).toHaveCount(0);
     await page.evaluate(() => {
       const offer = new Event("beforeinstallprompt");
       Object.assign(offer, {prompt: async () => undefined,
