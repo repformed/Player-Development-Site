@@ -87,6 +87,12 @@ it("reads a timed text sample with its own MP4 clock", () => {
   expect(readLessonText(bytes.buffer)).toEqual([
     { start: 0, end: 1.75, text: "Snap" },
   ]);
+  const large = new Uint8Array(50 * 1024 * 1024);
+  large.set(bytes);
+  new DataView(large.buffer).setUint32(bytes.length, large.length - bytes.length);
+  large.set(chars("free"), bytes.length + 4);
+  expect(readLessonText(large.buffer)).toEqual(readLessonText(bytes.buffer));
+  expect(() => readLessonText(new ArrayBuffer(large.length + 1))).toThrow("size");
   bytes[9] = 50;
   expect(() => readLessonText(bytes.buffer)).toThrow();
 });

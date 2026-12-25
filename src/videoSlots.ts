@@ -87,15 +87,39 @@ export async function changeVideo(
       .upload(uploaded, file, { upsert: false, contentType: "video/mp4" });
     if (error) throw Error("Upload failed. Your current video is unchanged.");
   }
-  const { data, error } = await client.rpc("fictional_video_set", {
-    chosen_track: slot.track,
-    chosen_unit: slot.unit,
-    expected_revision: slot.revision,
-    operation,
-    uploaded,
-  });
-  if (error || data !== slot.revision + 1)
-    throw Error(
-      "Could not confirm the change. Refresh the catalog before trying again.",
-    );
+  try {
+    const { data, error } = await client.rpc("fictional_video_set", {
+      chosen_track: slot.track,
+      chosen_unit: slot.unit,
+      expected_revision: slot.revision,
+      operation,
+      uploaded,
+    });
+    if (!error && data === slot.revision + 1) return;
+  } catch {
+    // The write may have committed even if the response was lost.
+  }
+  if (uploaded) {
+    try {
+      const result = await client.rpc("fictional_abandon_clip", { candidate: uploaded });
+      if (!result.error && result.data === true) {
+        await client.storage.from(slotBucket).remove([uploaded]);
+      }
+    } catch {
+      // Never infer permission to delete from a timeout.
+    }
+  }
+  throw Error("Could not confirm the change. Refresh the catalog before trying again.");
+}
+
+export function assignedLessons<T extends { id: string }>(
+  included: readonly T[],
+  drills: readonly T[],
+  ids: ReadonlySet<unknown>,
+) {
+  const lessons = new Map(included.map(item => [item.id, item]));
+  for (const drill of drills) {
+    if (ids.has(drill.id) && !lessons.has(drill.id)) lessons.set(drill.id, drill);
+  }
+  return lessons;
 }

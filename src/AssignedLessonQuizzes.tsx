@@ -1,3 +1,4 @@
+import { assignedLessons } from "./videoSlots";
 import { lessonCue } from "./sharedCurriculum";
 import { PracticeLibrary } from "./PracticeLibrary";
 import { withProgressDeadline } from "./progressDeadline";
@@ -220,8 +221,7 @@ export function AssignedLessonQuizzes({
             (row: { resource_id: string }) => row.resource_id,
           ),
         );
-        const combined = new Map(included.map((d) => [d.id, d]));
-        for (const d of drills) if (ids.has(d.id)) combined.set(d.id, d);
+        const combined = assignedLessons(included, drills, ids);
         for (const [id, expected] of awaitingRead.current) {
           // A missing assignment overrides any local grade or video state.
           const row = nextScores.get(id);

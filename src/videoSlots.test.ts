@@ -2,6 +2,7 @@ import { expect, it, vi } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { TRAINING_POSITIONS } from "./model";
 import {
+  assignedLessons,
   changeVideo,
   slotCount,
   videoIssue,
@@ -82,4 +83,28 @@ it("does not confirm a stale revision or failed upload", async () => {
     operation: "restore",
     uploaded: null,
   });
+});
+
+it("keeps assigned package media and fills only assigned gaps", () => {
+  const current = { id: "lesson", video: "approved" };
+  const extra = { id: "extra", video: "supplement" };
+  const result = assignedLessons([current], [
+    { id: "lesson", video: "previous" }, extra, { id: "other", video: "unassigned" },
+  ], new Set(["lesson", "extra"]));
+  expect([...result.values()]).toEqual([current, extra]);
+});
+
+it.each([true, false, null])("requires confirmed abandonment before cleanup (%s)", async allowed => {
+  const remove = vi.fn();
+  const rpc = vi.fn().mockRejectedValueOnce(Error("lost response"))
+    .mockResolvedValueOnce({ data: allowed });
+  const upload = vi.fn().mockResolvedValue({});
+  const client = { rpc, storage: { from: () => ({ upload, remove }) } } as unknown as SupabaseClient;
+  await expect(changeVideo(client, "owner", catalog[0], "publish", {
+    name: "a.mp4", type: "video/mp4", size: 20,
+  } as File)).rejects.toThrow("Refresh");
+  const candidate = upload.mock.calls[0][0];
+  expect(rpc).toHaveBeenLastCalledWith("fictional_abandon_clip", { candidate });
+  if (allowed) expect(remove).toHaveBeenCalledWith([candidate]);
+  else expect(remove).not.toHaveBeenCalled();
 });

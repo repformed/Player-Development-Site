@@ -45,7 +45,7 @@ async function embedded(video: HTMLVideoElement, signal: AbortSignal) {
     const { value, done } = await reader.read();
     if (done) break;
     bytes += value.byteLength;
-    if (bytes > 32 * 1024 * 1024) {
+    if (bytes > 50 * 1024 * 1024) {
       await reader.cancel();
       throw Error("size");
     }

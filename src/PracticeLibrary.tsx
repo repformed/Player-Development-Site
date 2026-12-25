@@ -158,6 +158,7 @@ export function PracticeLibrary(props: Props) {
 }
 function LibraryForProfile({ client, athlete, refresh, onSaved }: Props) {
   const preview = useContext(PracticePreview);
+  const [clipError, setClipError] = useState(false);
   const [clips, setClips] = useState<Playback[]>([]);
   const [cards, setCards] = useState<Card[]>([]);
   const [week, setWeek] = useState(0);
@@ -181,11 +182,9 @@ function LibraryForProfile({ client, athlete, refresh, onSaved }: Props) {
         if (!current) return;
         if (error) throw error;
         if (!Array.isArray(data) || !data.length) return;
-        const assigned = await assignedClips(client, athlete, controller.signal);
-        if (!current) return;
-        setClips(assigned);
         setCards(data);
         setWeek(data[0].wk);
+
       } catch {
         if (current) setFailed(true);
       }
@@ -198,6 +197,24 @@ function LibraryForProfile({ client, athlete, refresh, onSaved }: Props) {
       active.current = null;
     };
   }, [athlete, client, retry, refresh]);
+  const [clipRetry, setClipRetry] = useState(0);
+  const hasCards = cards.length > 0;
+  useEffect(() => {
+    if (!hasCards) return;
+    let current = true;
+    const controller = new AbortController();
+    withProgressDeadline(controller, assignedClips(client, athlete, controller.signal))
+      .then(assigned => {
+        if (current) setClips(assigned);
+      })
+      .catch(() => {
+        if (current) setClipError(true);
+      });
+    return () => {
+      current = false;
+      controller.abort();
+    };
+  }, [athlete, client, clipRetry, hasCards]);
   async function sign(card: Card) {
     if (active.current || preview || !card.can_sign || card.signed_at) return;
     const controller = new AbortController();
@@ -294,6 +311,13 @@ function LibraryForProfile({ client, athlete, refresh, onSaved }: Props) {
         each action without contact. Stop if anything hurts. Use a second day
         for session B.
       </p>
+      {clipError && <p role="status">
+        Videos could not load. You can still use the written steps.{" "}
+        <button type="button" className="button secondary" onClick={() => {
+          setClipError(false);
+          setClipRetry(v => v + 1);
+        }}>Retry videos</button>
+      </p>}
       {list.map((c) => (
         <details
           key={key(c)}

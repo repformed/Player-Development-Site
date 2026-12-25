@@ -3,7 +3,7 @@
 export type Cue = { start: number; end: number; text: string };
 export function readLessonText(buffer: ArrayBuffer): Cue[] {
   const v = new DataView(buffer);
-  if (v.byteLength > 32 * 1024 * 1024) throw Error("size");
+  if (v.byteLength > 50 * 1024 * 1024) throw Error("size");
   const u = (i: number) => v.getUint32(i);
   const name = (i: number) =>
     String.fromCharCode(...new Uint8Array(buffer, i, 4));

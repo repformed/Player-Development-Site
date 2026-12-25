@@ -35,6 +35,7 @@ export function SandboxCheckout({
   useEffect(() => {
     if (window.location.origin !== origin) return;
     mounted.current = true;
+    onVerified?.("");
     let current = true;
     const controller = new AbortController();
     async function verify() {
@@ -148,13 +149,15 @@ export function SandboxCheckout({
       window.location.assign(destination);
     } catch {
       if (mounted.current)
-        setError("We couldn’t open test billing. Refresh the profile and try again.");
+        setError("Test billing is unavailable. Check payment status or contact support. Do not start another subscription.");
     } finally {
       pending.current = false;
       if (mounted.current) setBusy(false);
     }
   }
   function retry() {
+    if (pending.current) return;
+    onVerified?.("");
     setError("");
     setVerifiedPlan("");
     setChecking(true);
@@ -213,7 +216,7 @@ export function SandboxCheckout({
         )}
         {error && <p role="alert">{error}</p>}
         {["review", "offline", "waiting", "payment_due"].includes(status) && (
-          <button type="button" className="button" onClick={retry}>
+          <button type="button" className="button" disabled={busy} onClick={retry}>
             Check payment status
           </button>
         )}
@@ -230,7 +233,8 @@ export function SandboxCheckout({
     setBusy(true);
     setError("");
     try {
-      const { data, error } = await client.functions.invoke(
+      const controller = new AbortController();
+      const { data, error } = await withProgressDeadline(controller, client.functions.invoke(
         "athlete-test-checkout",
         {
           body: {
@@ -239,8 +243,9 @@ export function SandboxCheckout({
             plan: choice.name,
             interval: annual ? "year" : "month",
           },
+          signal: controller.signal,
         },
-      );
+      ));
       if (!mounted.current) return;
       const destination = sandboxDestination(data?.url);
       if (error || !destination) {
@@ -278,7 +283,7 @@ export function SandboxCheckout({
               {resuming ? "Your original package and billing period are selected. Resume the same checkout below."
                 : "A checkout is open. Select the original package and billing period to resume it."}
             </p>
-            <button type="button" className="button" onClick={retry}>
+            <button type="button" className="button" disabled={busy} onClick={retry}>
               Check payment status
             </button>
           </>
