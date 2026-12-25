@@ -103,7 +103,9 @@ test("The key covers offense, defense and specialists without adding a required 
     320,
   );
   for (const name of ["Punter", "Cornerback"]) {
-    await examples.getByRole("button", { name, exact: true }).click();
+    const control = examples.locator("dt button").filter({ hasText: name });
+    await expect(control).toHaveAccessibleName(new RegExp(name, "i"));
+    await control.click();
     const diagram = examples.getByRole("img", { name: name + " example path from P" });
     await expect(diagram).toBeVisible();
     // Leave room outside the player circle for the arrowhead and a visible shaft.
