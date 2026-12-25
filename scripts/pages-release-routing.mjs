@@ -21,8 +21,8 @@ import {
   sameSourceAuthorization,
 } from "./pages-public-evidence.mjs";
 import { createHash } from "node:crypto";
-// Start the next controller only from the reviewed and deployed #109 merge.
-export const operationalBootstrapBase = "ad336cce1ba4d487674b126502bd60ec20b48c3d";
+// Start the next controller only from the reviewed and deployed #117 merge.
+export const operationalBootstrapBase = "e239aeef9d767b1a2356f0894920e8d6d77551de";
 
 // Only the complete 53-path transition from 767ad78 to 7141df7.
 // Pin paths AND before/after Git blob identities. No general path expansion.
@@ -237,8 +237,17 @@ export function validatePreloadRelease(delta, parents) {
     delta.every(x => matches(x, preloadRelease)),
     "The early preload requires the complete reviewed merge");
 }
+// Validate the complete independently reviewed screen-loading change.
+const screenRelease = new Map([["src/App.tsx",["f3d898b1fbc868543f18bc83fdf7d9daaf94ffd9","a4048f7860e68f7459383e7add4be04c85c437bf"]],["tests/public-features/deferred-screens.spec.ts",[null,"2b4567ee15522d4c0478bda38b851d316c3ff09c"]]]);
+export function validateScreenRelease(delta, parents) {
+  if (!delta.some(x => matches(x, screenRelease))) return;
+  must(parents.length === 2 && delta.length === screenRelease.size &&
+    new Set(delta.map(x => x.path)).size === screenRelease.size &&
+    delta.every(x => matches(x, screenRelease)),
+    "Deferred screens require their exact matching test and reviewed merge");
+}
 export function publicChange(change) {
-  return publicPath(change.path) || matches(change, guideTransitions) || matches(change, timingProtected) || matches(change, menuProtected) || matches(change, introRelease) || matches(change, portraitRelease) || matches(change, preloadRelease);
+  return publicPath(change.path) || matches(change, guideTransitions) || matches(change, timingProtected) || matches(change, menuProtected) || matches(change, introRelease) || matches(change, portraitRelease) || matches(change, preloadRelease) || matches(change, screenRelease);
 }
 export function frozenControls(source, control, selected) {
   const changes = changedPaths(source, control, selected);
@@ -304,6 +313,7 @@ export async function routedScope(
   validateIntroRelease(delta, parents);
   validatePortraitRelease(delta, parents);
   validatePreloadRelease(delta, parents);
+  validateScreenRelease(delta, parents);
   let kind;
   const exactControlTree = inherited.every((x) => x.path === workflowPath);
   if (
