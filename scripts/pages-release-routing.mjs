@@ -22,7 +22,7 @@ import {
 } from "./pages-public-evidence.mjs";
 import { createHash } from "node:crypto";
 // Start the next controller only from the reviewed and deployed #109 merge.
-export const operationalBootstrapBase = "dd6542cd6e996c3dcbbfe297b72380967f5e9c2c";
+export const operationalBootstrapBase = "ad336cce1ba4d487674b126502bd60ec20b48c3d";
 
 // Only the complete 53-path transition from 767ad78 to 7141df7.
 // Pin paths AND before/after Git blob identities. No general path expansion.
@@ -225,8 +225,20 @@ export function validatePortraitRelease(delta, parents) {
     delta.every(x => matches(x, portraitRelease)),
     "The mobile portrait requires the complete reviewed merge");
 }
+// The early preload can ship only with its corresponding delayed-load check.
+const preloadRelease = new Map([
+  ["index.html",["ef73e71158c67a2db2706f22e5d30aea4bb69f5b","c17724808d224cf50e1dbea248185d1a3c1d90c5"]],
+  ["tests/public-features/fast-intro.spec.ts",["a969f867f9b550b2f306db21c6d60c4b90872935","be1c665d060c26f98a3854f7d0bd8c3d3290f64a"]],
+]);
+export function validatePreloadRelease(delta, parents) {
+  if (!delta.some(x => matches(x, preloadRelease))) return;
+  must(parents.length === 2 && delta.length === preloadRelease.size &&
+    new Set(delta.map(x => x.path)).size === preloadRelease.size &&
+    delta.every(x => matches(x, preloadRelease)),
+    "The early preload requires the complete reviewed merge");
+}
 export function publicChange(change) {
-  return publicPath(change.path) || matches(change, guideTransitions) || matches(change, timingProtected) || matches(change, menuProtected) || matches(change, introRelease) || matches(change, portraitRelease);
+  return publicPath(change.path) || matches(change, guideTransitions) || matches(change, timingProtected) || matches(change, menuProtected) || matches(change, introRelease) || matches(change, portraitRelease) || matches(change, preloadRelease);
 }
 export function frozenControls(source, control, selected) {
   const changes = changedPaths(source, control, selected);
@@ -291,6 +303,7 @@ export async function routedScope(
   validateMenuRelease(delta, parents);
   validateIntroRelease(delta, parents);
   validatePortraitRelease(delta, parents);
+  validatePreloadRelease(delta, parents);
   let kind;
   const exactControlTree = inherited.every((x) => x.path === workflowPath);
   if (
