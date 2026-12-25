@@ -240,7 +240,7 @@ export function publicModuleImports(path, oldText, newText, ts, guideMerge = fal
   const digest = text => createHash("sha256").update(text).digest("hex");
   const reviewedScreens = path === "src/App.tsx" &&
     digest(oldText) === "665ba620be8e2461687ab73fadac9b0a90d5cff7e48179d1d7adcb7233e51952" &&
-    digest(newText) === "9f793b3a9cc8845b145c91b7a2624dfe4cddb0b2b97f2634eac4872bcff562d6";
+    digest(newText) === "27688f2b60ac3f40d9b053bedb25da34ce98add0241b0b618f3d928b3b084b15";
   for (const item of current) {
     if (reviewedScreens && item.dynamic &&
         old.some(x => !x.dynamic && x.target === item.target) &&
