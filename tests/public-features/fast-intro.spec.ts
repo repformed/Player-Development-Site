@@ -78,6 +78,9 @@ test("mobile visitors can tap the lesson in the same place as the app loads", as
       await page.goto("./", {waitUntil:"commit"});
       await expect(page.locator('link#early-portrait[as="image"]')).toHaveCount(1);
       await expect(lesson).toBeInViewport();
+      const photo = page.locator(".startup-intro .startup-portrait");
+      await expect(photo).toBeInViewport({ timeout: 2500 });
+      await photo.evaluate((image: HTMLImageElement) => image.decode());
       before = await lesson.boundingBox();
     } finally {
       release();

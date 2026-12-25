@@ -198,7 +198,7 @@
       </main>
     </div>
     <!-- Keep the inline fallback readable while Vite fetches the app and its CSS together. -->
-    <script type="module">
+    <script>
       if (!location.search && (!location.hash || location.hash === "#home")) {
         let portrait = document.getElementById("early-portrait");
         if (!portrait) {
@@ -221,6 +221,8 @@
           intro.prepend(photo);
         }
       }
+    </script>
+    <script type="module">
       // Chrome can offer installation before the React event handlers are ready.
       let pending;
       const remember = event => {
