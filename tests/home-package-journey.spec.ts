@@ -12,7 +12,7 @@ test("home connects the four shared package stages to learning, practice and par
 }) => {
   await page.goto("./#home");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-    /Football training\s*for every position\./,
+    /Football training\s*for 12 positions\./,
   );
   const ladder = page.locator(".home-package-ladder");
   await expect(ladder.getByRole("heading", { level: 3 })).toHaveText([

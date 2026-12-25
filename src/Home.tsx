@@ -61,7 +61,7 @@ export function Home() {
             <span className="electric-text">for 12 positions.</span>
           </h1>
           <p className="hero-description">
-            Train at QB, RB, TE, OL, WR, DL, LB, safety, CB, kicker, punter or long snapper. Parents and adult athletes
+            See how your position fits the play. Parents and adult athletes
             can try a free Football IQ lesson and quiz. No account needed.
           </p>
           <p className="home-availability">
@@ -156,6 +156,7 @@ export function Home() {
               </li>
             ))}
           </ol>
+          <p><strong>Position training</strong> · QB, RB, TE, OL, WR, DL, LB, safety, cornerback, kicker, punter and long snapper.</p>
           <div className="home-package-path-footer">
             <span>Planned package features. Enrollment is not open.</span>
             <a className="text-button" href="#membership">

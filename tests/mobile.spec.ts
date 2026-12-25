@@ -69,7 +69,7 @@ test("app navigation and forms fit small phones while the normal website stays i
   await expect(page).toHaveURL(/source=app#account$/);
   await page.goto("./#home");
   await expect(
-    page.getByRole("heading", { name: /Football training\s*for every position/ }),
+    page.getByRole("heading", { name: /Football training\s*for 12 positions/ }),
   ).toBeVisible();
   await expect(
     page.getByRole("navigation", { name: "App navigation" }),
