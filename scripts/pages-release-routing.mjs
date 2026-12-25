@@ -21,8 +21,8 @@ import {
   sameSourceAuthorization,
 } from "./pages-public-evidence.mjs";
 import { createHash } from "node:crypto";
-// Start the next controller only from the reviewed and deployed #103 merge.
-export const operationalBootstrapBase = "7e791217505a35190f6509b0450311d73496b235";
+// Start the next controller only from the reviewed and deployed #104 merge.
+export const operationalBootstrapBase = "c2ffc1ad8efdf8d2d641213f5505731ba140d6c9";
 
 // Only the complete 53-path transition from 767ad78 to 7141df7.
 // Pin paths AND before/after Git blob identities. No general path expansion.
@@ -200,13 +200,14 @@ export function validateMenuRelease(delta, parents) {
     "Protected navigation files require the complete reviewed #79 merge",
   );
 }
-// The shared HTML entry stays protected except for this exact two-file change.
+// The shared HTML entry stays protected except for this exact three-file change.
 const introRelease = new Map([
-  ["index.html", ["f274db35f4539822698ecb0f526d9e1f71a325a3", "c104a22b1556cbaede844c8f5e5d313f83f48e2e"]],
-  ["tests/public-features/fast-intro.spec.ts", [null, "8c56631973b1a1064ad917f0af31dc080cbc2e72"]],
+  ["index.html",["f274db35f4539822698ecb0f526d9e1f71a325a3","c5f9a3e7ee123c042ade456473b89b4d1b85cefe"]],
+  ["tests/public-features/fast-intro.spec.ts",[null,"798534aee562774f1a9c5e206b8170b45f4ddf66"]],
+  ["src/pwa.ts",["44a05e3b5439b97dd7114072d8610bb56859d587","a116186027ad124a1c3af06a07b80dd69d2b410c"]],
 ]);
 export function validateIntroRelease(delta, parents) {
-  if (!delta.some(x => x.path === "index.html" && matches(x, introRelease))) return;
+  if (!delta.some(x => matches(x, introRelease))) return;
   must(parents.length === 2 && delta.length === introRelease.size &&
     new Set(delta.map(x => x.path)).size === introRelease.size &&
     delta.every(x => matches(x, introRelease)),
