@@ -46,6 +46,10 @@ export function usePwa() {
     window.addEventListener("offline", connection);
     window.addEventListener("beforeinstallprompt", installPrompt);
     window.addEventListener("appinstalled", installedEvent);
+    const early = (window as Window & {
+      takeRepformedInstallPrompt?: () => InstallPrompt | undefined;
+    }).takeRepformedInstallPrompt?.();
+    if (early) queueMicrotask(() => setPrompt(early));
     let stopped = false;
     let worker: ServiceWorker | null = null;
     const workerState = () => {

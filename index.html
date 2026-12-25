@@ -52,7 +52,7 @@
         padding:0 clamp(1.25rem, 5vw, 4rem) 4rem;
         color:#faf5eb;
         background:#111;
-        font:1rem/1.55 "DM Sans", system-ui, sans-serif;
+        font:1rem/1.55 system-ui, sans-serif;
         overflow-wrap:anywhere;
       }
       .startup-fallback .startup-brand {
@@ -61,14 +61,14 @@
         gap:.75rem;
         min-height:4.5rem;
         border-bottom:1px solid #48453e;
-        font:700 1.4rem/1 "Barlow Condensed", system-ui, sans-serif;
+        font:700 1.4rem/1 system-ui, sans-serif;
         letter-spacing:.04em;
       }
       .startup-fallback .startup-intro { padding:clamp(2rem,8vh,6rem) 0 2rem; }
       .startup-fallback h1, .startup-fallback h2 {
         margin:0 0 1rem;
         color:inherit;
-        font:700 clamp(2.6rem, 9vw, 5.6rem)/.99 "Barlow Condensed", system-ui, sans-serif;
+        font:700 clamp(2.6rem, 9vw, 5.6rem)/.99 system-ui, sans-serif;
         letter-spacing:-.02em;
         text-transform:uppercase;
         max-width:14ch;
@@ -137,6 +137,34 @@
         </section>
       </main>
     </div>
-    <script type="module" src="/src/main.tsx"></script>
+    <!-- Keep the inline fallback readable while Vite fetches the app and its CSS together. -->
+    <script type="module">
+      if (!location.search && (!location.hash || location.hash === "#home")) {
+        const portrait = document.createElement("link");
+        portrait.rel = "preload";
+        portrait.as = "image";
+        portrait.type = "image/webp";
+        portrait.fetchPriority = "high";
+        portrait.href = "./assets/solo-football.webp";
+        document.head.append(portrait);
+      }
+      // Chrome can offer installation before the React event handlers are ready.
+      let pending;
+      const remember = event => {
+        if (typeof event.prompt !== "function") return;
+        event.preventDefault();
+        pending = event;
+      };
+      const forget = () => { pending = undefined; };
+      window.addEventListener("beforeinstallprompt", remember);
+      window.addEventListener("appinstalled", forget);
+      window.takeRepformedInstallPrompt = () => {
+        window.removeEventListener("beforeinstallprompt", remember);
+        window.removeEventListener("appinstalled", forget);
+        delete window.takeRepformedInstallPrompt;
+        return pending;
+      };
+      import("./src/main.tsx");
+    </script>
   </body>
 </html>
