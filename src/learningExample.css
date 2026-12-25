@@ -438,3 +438,19 @@ html:has(.position-examples[open], .learning-example fieldset) {
   }
   .lesson-preview svg { width: 100%; height: 100%; }
 }
+
+/* Keep the demo header and title on one line while phone fonts load. */
+@media (max-width: 360px) {
+  .experience:has(.customer-demo) .header-inner {
+    column-gap: 4px;
+  }
+  .experience:has(.customer-demo) .header-inner .brand-name {
+    font-size: 1rem;
+  }
+  .experience:has(.customer-demo) .header-account {
+    padding-inline: 5px;
+  }
+  .experience .customer-demo .learning-example > h2 {
+    font-size: 1.25rem;
+  }
+}
