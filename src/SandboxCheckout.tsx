@@ -2,6 +2,7 @@ import { billingDestination } from "../backend/functions/athlete-test-checkout/p
 import { useEffect, useRef, useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { PrivatePlayer } from "./accounts";
+import { TRAINING_POSITIONS } from "./model";
 import { PACKAGE_PROPOSALS } from "./packageProposals";
 import { origin } from "../backend/functions/athlete-test-checkout/policy";
 
@@ -213,8 +214,11 @@ export function SandboxCheckout({
     ) : null;
   }
   const choice = PACKAGE_PROPOSALS[plan];
+  const needsPosition =
+    (choice.id === "position-development" || choice.id === "elite-coaching") &&
+    !TRAINING_POSITIONS.some((position) => position === player.position);
   async function checkout() {
-    if (pending.current) return;
+    if (pending.current || needsPosition) return;
     pending.current = true;
     setBusy(true);
     setError("");
@@ -306,9 +310,16 @@ export function SandboxCheckout({
           ${annual ? choice.annual : choice.monthly} per{" "}
           {annual ? "year" : "month"} for one athlete, plus applicable tax.
         </p>
+        {needsPosition && (
+          <p role="status">
+            {choice.name} includes position drills. Edit {player.nickname}’s
+            profile and choose a football position before checkout.
+          </p>
+        )}
         <button
           type="button"
           className="button primary"
+          disabled={needsPosition}
           onClick={() => void checkout()}
         >
           {busy ? "Opening Stripe…" : resuming ? "Resume Stripe test checkout" : "Continue to Stripe test checkout"}
