@@ -194,7 +194,7 @@ export function Home() {
               </li>
             ))}
           </ol>
-          <p><strong>Position training</strong> · QB, RB, TE, OL, WR, DL, LB, safety, cornerback, kicker, punter and long snapper.</p>
+          <p><strong>Position training</strong> · Quarterback, running back, tight end, offensive line, wide receiver, defensive line, linebacker, safety, cornerback, kicker, punter and long snapper.</p>
           <div className="home-package-path-footer">
             <span>Planned package features. Enrollment is not open.</span>
             <a className="text-button" href="#membership">
