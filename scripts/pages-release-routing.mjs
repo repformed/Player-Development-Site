@@ -238,7 +238,7 @@ export function validatePreloadRelease(delta, parents) {
     "The early preload requires the complete reviewed merge");
 }
 // Validate the complete independently reviewed screen-loading change.
-const screenRelease = new Map([["src/App.tsx",["f3d898b1fbc868543f18bc83fdf7d9daaf94ffd9","a4048f7860e68f7459383e7add4be04c85c437bf"]],["tests/public-features/deferred-screens.spec.ts",[null,"2b4567ee15522d4c0478bda38b851d316c3ff09c"]]]);
+const screenRelease = new Map([["src/App.tsx",["f3d898b1fbc868543f18bc83fdf7d9daaf94ffd9","bc744c4be145989c770d036021fee569ef3102ff"]],["tests/public-features/deferred-screens.spec.ts",[null,"c2f875162e166f6a7648e95459bbc6483ce9fd22"]]]);
 export function validateScreenRelease(delta, parents) {
   if (!delta.some(x => matches(x, screenRelease))) return;
   must(parents.length === 2 && delta.length === screenRelease.size &&

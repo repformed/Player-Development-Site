@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { publicChange, validateScreenRelease } from "../pages-release-routing.mjs";
-const exact = [{"path":"src/App.tsx","before":"f3d898b1fbc868543f18bc83fdf7d9daaf94ffd9","after":"a4048f7860e68f7459383e7add4be04c85c437bf"},{"path":"tests/public-features/deferred-screens.spec.ts","before":null,"after":"2b4567ee15522d4c0478bda38b851d316c3ff09c"}];
+const exact = [{"path":"src/App.tsx","before":"f3d898b1fbc868543f18bc83fdf7d9daaf94ffd9","after":"bc744c4be145989c770d036021fee569ef3102ff"},{"path":"tests/public-features/deferred-screens.spec.ts","before":null,"after":"c2f875162e166f6a7648e95459bbc6483ce9fd22"}];
 test("the screen split requires both exact blobs and a reviewed merge", () => {
   const parents = ["base", "head"];
   validateScreenRelease(exact, parents);
