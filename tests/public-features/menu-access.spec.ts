@@ -185,7 +185,7 @@ test("A direct public route and browser history restore the right title", async 
     .getByRole("link", { name: "Home", exact: true })
     .click();
   await expect(page).toHaveTitle(
-    "Football Training for Every Position | Repformed",
+    "Football Training for 12 Positions | Repformed",
   );
   await page.goBack();
   await expect(page).toHaveTitle("Contact | Repformed");
