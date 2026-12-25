@@ -1,11 +1,4 @@
-import {
-  TrainingWorkspace,
-  AssignTrainingWorkspace,
-  IndividualTrainingAccess,
-  StaffDeliveryWorkspace,
-} from "./StaffTraining";
-import { StaffSettingsWorkspace } from "./Workspaces";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Component, lazy, Suspense, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   ArrowLeft,
   ArrowRight,
@@ -52,13 +45,11 @@ import {
   Notice,
   Tag,
 } from "./components";
-import { ContentStudio } from "./ContentStudio";
 import { useSharedContent } from "./useSharedContent";
 import { AccountInvitationGate } from "./AccountInvitationGate";
 import { MotionShell } from "./Experience";
 import { usePwa } from "./pwa";
 import { InstallApp } from "./InstallApp";
-import { MemberAccountPage } from "./MemberAccount";
 import { FamilyDemo } from "./FamilyDemo";
 import { Home } from "./Home";
 import { Membership } from "./Membership";
@@ -75,21 +66,47 @@ import {
   MobileWelcome,
 } from "./MobileApp";
 import { useNativeApp } from "./useNativeApp";
-import { MobileTraining } from "./MobileTraining";
-import { MobileStaffHome } from "./MobileStaffHome";
-import { CoachVideoReviews } from "./VideoReview";
 import { isStaff } from "./roles";
-import { ContentApprovals } from "./ContentApprovals";
-import { WorkoutBuilder } from "./WorkoutBuilder";
-import {
-  Workspace,
-  AccessWorkspace,
-  WorkspaceLibrary,
-  LaunchReadiness,
-  InterestWorkspace,
-} from "./Workspaces";
 import { navigationFor, isDemoPage } from "./views";
 import { PrivateHeader, PrivateFooter } from "./PrivateShell";
+// Load member and staff screens only when the active route needs them.
+const TrainingWorkspace = lazy(() => import("./StaffTraining").then(m => ({ default: m.TrainingWorkspace })));
+const AssignTrainingWorkspace = lazy(() => import("./StaffTraining").then(m => ({ default: m.AssignTrainingWorkspace })));
+const IndividualTrainingAccess = lazy(() => import("./StaffTraining").then(m => ({ default: m.IndividualTrainingAccess })));
+const StaffDeliveryWorkspace = lazy(() => import("./StaffTraining").then(m => ({ default: m.StaffDeliveryWorkspace })));
+const StaffSettingsWorkspace = lazy(() => import("./Workspaces").then(m => ({ default: m.StaffSettingsWorkspace })));
+const ContentStudio = lazy(() => import("./ContentStudio").then(m => ({ default: m.ContentStudio })));
+const MemberAccountPage = lazy(() => import("./MemberAccount").then(m => ({ default: m.MemberAccountPage })));
+const MobileTraining = lazy(() => import("./MobileTraining").then(m => ({ default: m.MobileTraining })));
+const MobileStaffHome = lazy(() => import("./MobileStaffHome").then(m => ({ default: m.MobileStaffHome })));
+const CoachVideoReviews = lazy(() => import("./VideoReview").then(m => ({ default: m.CoachVideoReviews })));
+const ContentApprovals = lazy(() => import("./ContentApprovals").then(m => ({ default: m.ContentApprovals })));
+const WorkoutBuilder = lazy(() => import("./WorkoutBuilder").then(m => ({ default: m.WorkoutBuilder })));
+const Workspace = lazy(() => import("./Workspaces").then(m => ({ default: m.Workspace })));
+const AccessWorkspace = lazy(() => import("./Workspaces").then(m => ({ default: m.AccessWorkspace })));
+const WorkspaceLibrary = lazy(() => import("./Workspaces").then(m => ({ default: m.WorkspaceLibrary })));
+const LaunchReadiness = lazy(() => import("./Workspaces").then(m => ({ default: m.LaunchReadiness })));
+const InterestWorkspace = lazy(() => import("./Workspaces").then(m => ({ default: m.InterestWorkspace })));
+
+class ScreenBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  render() {
+    if (this.state.failed) {
+      return (
+        <section className="page" role="alert">
+          <h2>This screen could not open</h2>
+          <p>Check your connection and reload to try again.</p>
+          <button className="button" onClick={() => window.location.reload()}>Reload screen</button>
+        </section>
+      );
+    }
+    return this.props.children;
+  }
+}
+
 const safeHash = () => {
   const hash = window.location.hash.slice(1);
   const value = hash === "demo-lesson" ? "demo" : hash;
@@ -662,6 +679,8 @@ export default function App() {
                 ["app", "home", "app-workouts", "app-progress"].includes(page))
             }
           >
+            <ScreenBoundary>
+            <Suspense fallback={<p className="page" role="status">Opening your screen…</p>}>
             {onboarding ? (
               <Onboarding
                 current={profile}
@@ -800,6 +819,8 @@ export default function App() {
                 interestLoading={shared.interestLoading}
               />
             )}
+            </Suspense>
+            </ScreenBoundary>
           </AccountInvitationGate>
         </div>
         {mobile ? (
