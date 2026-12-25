@@ -22,7 +22,7 @@ import {
 } from "./pages-public-evidence.mjs";
 import { createHash } from "node:crypto";
 // Start the next controller only from the reviewed and deployed #117 merge.
-export const operationalBootstrapBase = "e239aeef9d767b1a2356f0894920e8d6d77551de";
+export const operationalBootstrapBase = "7641e325fa943effcd222ce2c92e47982399c841";
 
 // Only the complete 53-path transition from 767ad78 to 7141df7.
 // Pin paths AND before/after Git blob identities. No general path expansion.
@@ -238,13 +238,13 @@ export function validatePreloadRelease(delta, parents) {
     "The early preload requires the complete reviewed merge");
 }
 // Validate the complete independently reviewed screen-loading change.
-const screenRelease = new Map([["src/App.tsx",["f3d898b1fbc868543f18bc83fdf7d9daaf94ffd9","a4048f7860e68f7459383e7add4be04c85c437bf"]],["tests/public-features/deferred-screens.spec.ts",[null,"2b4567ee15522d4c0478bda38b851d316c3ff09c"]]]);
+const screenRelease = new Map([["tests/accounts.spec.ts",["ee1db4b66773b128a7552e0fa739fdc8a27054fd","d57c9bcb428e01d4663e790efe5c70c0cefadcf2"]],["src/App.tsx",["f3d898b1fbc868543f18bc83fdf7d9daaf94ffd9","16273ea17c0c967070abdde8864ed9ceb8b1ffb0"]],["tests/public-features/deferred-screens.spec.ts",[null,"1d9d42ea2b7181bb14abdbfdedb242f0907214e1"]]]);
 export function validateScreenRelease(delta, parents) {
   if (!delta.some(x => matches(x, screenRelease))) return;
   must(parents.length === 2 && delta.length === screenRelease.size &&
     new Set(delta.map(x => x.path)).size === screenRelease.size &&
     delta.every(x => matches(x, screenRelease)),
-    "Deferred screens require their exact matching test and reviewed merge");
+    "Deferred screens require their exact matching tests and reviewed merge");
 }
 export function publicChange(change) {
   return publicPath(change.path) || matches(change, guideTransitions) || matches(change, timingProtected) || matches(change, menuProtected) || matches(change, introRelease) || matches(change, portraitRelease) || matches(change, preloadRelease) || matches(change, screenRelease);
