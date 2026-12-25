@@ -66,6 +66,28 @@ Deno.serve(async (req) => {
       buyer: user.id,
       athlete: profile,
     }).throwOnError();
+    const buyerId = user.id;
+    async function loginBlock() {
+      const link = await db.from("family_athlete_links").select("athlete_user_id")
+        .eq("profile_id",profile).is("revoked_at",null).maybeSingle().throwOnError();
+      const learner = link.data?.athlete_user_id;
+      if (!learner || learner === buyerId) return denied();
+      const auth = await db.auth.admin.getUserById(learner);
+      if (auth.error && auth.error.status !== 404) return unavailable();
+      if (!athleteSignedIn(learner,auth.data.user,Date.now())) {
+        return checkOnly
+          ? reply(200,{eligible:false,status:"login_required"})
+          : reply(422,{error:"Athlete sign-in required before test checkout."});
+      }
+      return null;
+    }
+    async function eligibilityReply(body: {eligible:boolean;status:string;resume?:unknown}) {
+      if (body.eligible) {
+        const blocked = await loginBlock();
+        if (blocked) return blocked;
+      }
+      return reply(200,body);
+    }
     // On return from Stripe the authenticated parent can refresh a prior reservation.
     // Refuse caller-supplied session IDs, receipts, plans and status.
     if(checkOnly){
@@ -103,7 +125,7 @@ Deno.serve(async (req) => {
       if (r && !r.session_id && resume) {
         const retry = checkoutAction(r, resume, user.id, Date.now());
         return retry.kind === "create"
-          ? reply(200,{eligible:true,status:"waiting",resume})
+          ? await eligibilityReply({eligible:true,status:"waiting",resume})
           : reply(200,{eligible:false,status:"review"});
       }
       if(r?.session_id){
@@ -128,7 +150,7 @@ Deno.serve(async (req) => {
           }).throwOnError();
           if(!released)return reply(200,{eligible:false,status:"closed"});
           const ready=await db.rpc("fictional_checkout_eligible",{buyer:user.id,athlete:profile}).throwOnError();
-          return reply(200,{eligible:ready.data===true,status:"closed"});
+          return await eligibilityReply({eligible:ready.data===true,status:"closed"});
         }
         const decision=await reconcile(r,state?.previous??null,read,Math.floor(Date.now()/1000));
         if(decision.action==="review" && eligibility.data===false &&
@@ -141,7 +163,7 @@ Deno.serve(async (req) => {
         } else if(decision.action==="expired"&&!state) {
           await db.from("fictional_pending_checkout").delete().eq("intent_id",r.intent_id).eq("session_id",r.session_id).throwOnError();
         }
-        return reply(200,{
+        return await eligibilityReply({
           eligible:eligibility.data===true && (decision.action==="expired" ||
             (decision.action==="waiting" && !state && !!resume)),
           status:decision.action,
@@ -153,17 +175,8 @@ Deno.serve(async (req) => {
     if (eligibility.data !== true) {
       return checkOnly ? reply(200, {eligible:false}) : denied();
     }
-    const link = await db.from("family_athlete_links").select("athlete_user_id")
-      .eq("profile_id",profile).is("revoked_at",null).maybeSingle().throwOnError();
-    const learner = link.data?.athlete_user_id;
-    if (!learner || learner === user.id) return denied();
-    const auth = await db.auth.admin.getUserById(learner);
-    if (auth.error && auth.error.status !== 404) return unavailable();
-    if (!athleteSignedIn(learner,auth.data.user,Date.now())) {
-      return checkOnly
-        ? reply(200,{eligible:false,status:"login_required"})
-        : reply(422,{error:"Athlete sign-in required before test checkout."});
-    }
+    const blocked = await loginBlock();
+    if (blocked) return blocked;
     if (checkOnly) return reply(200,{eligible:true});
     const stripe = new Stripe(key);
     if ((await stripe.accounts.retrieve()).id !== account) return unavailable();
