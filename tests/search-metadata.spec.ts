@@ -6,7 +6,7 @@ test("compiled homepage supplies crawlable prelaunch copy and consistent search 
   const page = await context.newPage();
   try {
     await page.goto(baseURL!);
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Football Training for Every Position");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Football Training for 12 Positions");
     await expect(page.locator("main")).toContainText("Membership enrollment is not open");
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", "https://repformed.com/");
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", "index,follow");

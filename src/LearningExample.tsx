@@ -11,9 +11,10 @@ const assignments = [
   [41, 22, "M41 22 L74 59", "74 59", 48],
   [85, 15, "M85 15 L57 58", "57 58", 123],
   [27, 34, "M27 34 L83 10", "83 10", -23],
+  [107, 32, "M107 32 L107 9", "107 9", -90],
   [29, 57, "M29 57 Q52 55 73 28", "73 28", -52],
+  [64, 57, "M64 57 L64 40", "64 40", -90],
   [64, 44, "M64 44 L86 10", "86 10", -57],
-  [53, 55, "M53 55 L73 32 L114 14", "114 14", -24],
 ] as const;
 
 function PositionPath({ index, position }: { index: number; position: string }) {
@@ -219,7 +220,7 @@ export function LearningExample({ onPractice }: { onPractice: () => void }) {
                 <RouteKey />
                 <p className="diagram-review">Reading only. Coach review pending.</p>
                 <details className="position-examples">
-                  <summary>See 11 position examples</summary>
+                  <summary>See {assignments.length} position examples</summary>
                   <p>
                     Choose a position to see its path. Each arrow starts at P.
                     These examples come from different plays.
@@ -227,16 +228,17 @@ export function LearningExample({ onPractice }: { onPractice: () => void }) {
                   <dl>
                     {[
                       ["Quarterback", "A curved arrow to the right shows a rollout toward that sideline."],
-                      ["Running back or fullback", "The arrow runs between the center (C) and guard (G). That space is the A gap."],
+                      ["Running back", "The arrow runs between the center (C) and guard (G). That space is the A gap."],
                       ["Wide receiver", "An arrow straight upfield that turns inside shows where the route breaks."],
                       ["Tight end", "An arrow across the formation shows the path to the other side."],
                       ["Offensive line", "An arrow from a guard behind the center shows a pull across the formation."],
                       ["Defensive line", "An arrow from a tackle toward the next gap shows a slant."],
                       ["Linebacker", "An arrow toward the line shows which gap to attack on a blitz."],
-                      ["Cornerback or safety", "An arrow away from the line shows a defensive back dropping into coverage."],
-                      ["Kicker or punter", "An arrow starting at your symbol can show your approach. It does not show the flight of the ball."],
-                      ["Long snapper", "An arrow upfield shows your coverage path after the snap."],
-                      ["Returner", "An arrow toward the sideline shows the planned return path. It cannot predict how far the return will go."],
+                      ["Safety", "The arrow leads toward the deep middle to help cover a pass."],
+                      ["Cornerback", "The arrow shows the corner dropping back along the sideline."],
+                      ["Kicker", "The curved arrow shows your approach to the ball."],
+                      ["Punter", "The short arrow shows your first step after you catch the snap."],
+                      ["Long snapper", "The arrow shows your coverage path after the snap."],
                     ].map(([role, example], index) => (
                       <div key={role}>
                         <dt>

@@ -17,7 +17,7 @@ test("skip link is the first keyboard stop and moves focus without changing rout
   await expect(page.locator("#main-content")).toBeFocused();
   await expect(page).toHaveURL(/#home$/);
   await expect(
-    page.getByRole("heading", { name: /Football training\s*for every position/ }),
+    page.getByRole("heading", { name: /Football training\s*for 12 positions/ }),
   ).toBeVisible();
 });
 test("interest privacy has a linked brand and top return navigation without changing its notice", async ({
