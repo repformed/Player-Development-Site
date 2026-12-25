@@ -124,7 +124,7 @@ export function SandboxCheckout({
     }
   }
   async function manageBilling() {
-    if (pending.current || !verifiedPlan) return;
+    if (pending.current || (!verifiedPlan && status !== "payment_due")) return;
     pending.current = true;
     setBusy(true);
     setError("");
@@ -167,6 +167,7 @@ export function SandboxCheckout({
   if (!eligible) {
     const messages: Record<string, string> = {
       unchanged: "Test payment verified. Training is active.",
+      payment_due: "The renewal payment didn’t go through. Training is paused. Check the invoice and update your test card in billing, then check payment status here. Your progress is saved.",
       offline:
         "We couldn’t check your test payment. Check your connection and try again.",
       waiting: "Waiting for Stripe to confirm your test payment.",
@@ -202,10 +203,16 @@ export function SandboxCheckout({
               {busy ? "Opening Stripe…" : "Manage test billing for " + player.nickname}
             </button>
             <p>View invoices, change the test card or cancel at the end of the paid period.</p>
-            {error && <p role="alert">{error}</p>}
           </>
         )}
-        {["review", "offline", "waiting"].includes(status) && (
+        {status === "payment_due" && (
+          <button type="button" className="button primary" disabled={busy}
+            onClick={() => void manageBilling()}>
+            {busy ? "Opening Stripe…" : "Review test invoice for " + player.nickname}
+          </button>
+        )}
+        {error && <p role="alert">{error}</p>}
+        {["review", "offline", "waiting", "payment_due"].includes(status) && (
           <button type="button" className="button" onClick={retry}>
             Check payment status
           </button>

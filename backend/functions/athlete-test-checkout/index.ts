@@ -1,4 +1,4 @@
-import { allowedPortal, billingDestination, billingRequest, portalConfig } from "./portal.ts";
+import { allowedPortal, billingDestination, billingRequest, renewalBilling, portalConfig } from "./portal.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { checkoutAction, matchesSession, type Pending } from "./pending.ts";
 import { reconcile, stripeReader } from "./sync.ts";
@@ -77,12 +77,16 @@ Deno.serve(async (req) => {
           reservation:r.intent_id
         }).throwOnError();
         const now = Math.floor(Date.now()/1000);
-        const params = billingRequest(user.id, profile, r, current, now);
-        if (!params) return denied();
+        if (!current?.previous || current.closed !== false) return denied();
         const read = stripeReader(key);
         if ((await read("account")).id !== account) return unavailable();
         const decision = await reconcile(r, current.previous, read, now);
-        if (decision.action !== "unchanged") return unavailable();
+        const params = decision.action === "unchanged"
+          ? billingRequest(user.id, profile, r, current, now)
+          : decision.action === "review"
+          ? await renewalBilling(user.id, profile, r, current, now, read)
+          : null;
+        if (!params) return denied();
         if (!allowedPortal(await read("billing_portal/configurations/"+portalConfig)))
           return unavailable();
         const stripe = new Stripe(key);
@@ -126,6 +130,10 @@ Deno.serve(async (req) => {
           return reply(200,{eligible:ready.data===true,status:"closed"});
         }
         const decision=await reconcile(r,state?.previous??null,read,Math.floor(Date.now()/1000));
+        if(decision.action==="review" && eligibility.data===false &&
+           await renewalBilling(user.id,profile,r,state,Math.floor(Date.now()/1000),read)){
+          return reply(200,{eligible:false,status:"payment_due"});
+        }
         if("evidence" in decision){
           await db.rpc("fictional_paid_apply",{reservation:r.intent_id,session_ref:r.session_id,
             prior_invoice:state?.previous?.invoice??null,action:decision.action,evidence:decision.evidence}).throwOnError();
