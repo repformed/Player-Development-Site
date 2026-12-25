@@ -21,8 +21,8 @@ import {
   sameSourceAuthorization,
 } from "./pages-public-evidence.mjs";
 import { createHash } from "node:crypto";
-// Start the next controller only from the reviewed and deployed #104 merge.
-export const operationalBootstrapBase = "c2ffc1ad8efdf8d2d641213f5505731ba140d6c9";
+// Start the next controller only from the reviewed and deployed #106 merge.
+export const operationalBootstrapBase = "7a4a85f2e6714a07af7ad72a530eab655317c161";
 
 // Only the complete 53-path transition from 767ad78 to 7141df7.
 // Pin paths AND before/after Git blob identities. No general path expansion.
@@ -204,7 +204,7 @@ export function validateMenuRelease(delta, parents) {
 const introRelease = new Map([
   ["index.html",["f274db35f4539822698ecb0f526d9e1f71a325a3","c5f9a3e7ee123c042ade456473b89b4d1b85cefe"]],
   ["tests/public-features/fast-intro.spec.ts",[null,"798534aee562774f1a9c5e206b8170b45f4ddf66"]],
-  ["src/pwa.ts",["44a05e3b5439b97dd7114072d8610bb56859d587","a116186027ad124a1c3af06a07b80dd69d2b410c"]],
+  ["src/pwa.ts",["44a05e3b5439b97dd7114072d8610bb56859d587","792b3f83a8f460144499f2580dd045b11dfba6d1"]],
 ]);
 export function validateIntroRelease(delta, parents) {
   if (!delta.some(x => matches(x, introRelease))) return;
