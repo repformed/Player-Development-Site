@@ -73,6 +73,8 @@ test("Free Guides lists all four destinations without scripting", async ({ brows
 test("visitors can go straight to Free Guides from the public demo menu", async ({ page, context }) => {
   await disableBackend(context);
   await page.goto("./#demo");
+  // The static fallback can paint before React mounts the responsive navigation.
+  await expect(page.getByRole("banner")).toBeVisible();
   const menu = page.getByRole("button", { name: "Open navigation" });
   if (await menu.isVisible()) await menu.click();
   const guides = page.getByRole("banner").getByRole("link", { name: "Free Guides", exact: true });
