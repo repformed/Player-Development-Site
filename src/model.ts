@@ -1,23 +1,11 @@
 import { z } from "zod";
 export const AGES = ["5–7", "8–12", "13–17", "18+"] as const;
-export const POSITIONS = [
-  "Explore all positions",
-  "Quarterback",
-  "Wide receiver",
-  "Running back",
-  "Offensive line",
-  "Defensive line",
-  "Linebacker",
-  "Defensive back",
-  "Fullback",
-  "Tight end",
-  "Cornerback",
-  "Safety",
-  "Kicker",
-  "Punter",
-  "Long snapper",
-  "Returner",
+export const TRAINING_POSITIONS = [
+  "Quarterback", "Running back", "Tight end", "Offensive line", "Wide receiver",
+  "Defensive line", "Linebacker", "Safety", "Cornerback", "Kicker", "Punter", "Long snapper",
 ] as const;
+// The neutral value is a general demo preference, never a training track.
+export const POSITIONS = ["Explore all positions", ...TRAINING_POSITIONS] as const;
 export const LEVELS = [
   "New to the game",
   "Building fundamentals",
@@ -75,7 +63,7 @@ export const PROFILES: Profile[] = [
     id: "morgan",
     name: "Morgan",
     age: "18+",
-    position: "Defensive back",
+    position: "Cornerback",
     level: "Experienced",
     goal: "Game understanding",
     guardian: false,

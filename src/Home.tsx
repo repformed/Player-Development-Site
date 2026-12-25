@@ -58,10 +58,10 @@ export function Home() {
           <h1 tabIndex={-1}>
             Football training
             <br />
-            <span className="electric-text">for every position.</span>
+            <span className="electric-text">for 12 positions.</span>
           </h1>
           <p className="hero-description">
-            See how your position fits the play. Parents and adult athletes
+            Train at QB, RB, TE, OL, WR, DL, LB, safety, CB, kicker, punter or long snapper. Parents and adult athletes
             can try a free Football IQ lesson and quiz. No account needed.
           </p>
           <p className="home-availability">

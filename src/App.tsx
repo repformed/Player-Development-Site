@@ -1011,7 +1011,8 @@ function Onboarding({
               value={form.position}
               onChange={(e) => update("position", e.target.value)}
             >
-              {POSITIONS.map((p) => (
+              <option value="Explore all positions" disabled>Choose a position</option>
+              {POSITIONS.slice(1).map((p) => (
                 <option key={p}>{p}</option>
               ))}
             </select>
@@ -1315,7 +1316,7 @@ function Library({
               onChange={(e) => set("position", e.target.value)}
             >
               <option value="">All positions</option>
-              {POSITIONS.map((p) => (
+              {POSITIONS.slice(1).map((p) => (
                 <option key={p}>{p}</option>
               ))}
             </select>

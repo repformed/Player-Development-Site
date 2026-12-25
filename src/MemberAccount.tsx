@@ -1490,7 +1490,8 @@ function PlayerEditor({
                 change("position", e.target.value as PlayerInput["position"])
               }
             >
-              {POSITIONS.map((p) => (
+              <option value="Explore all positions" disabled>Choose a position</option>
+              {POSITIONS.slice(1).map((p) => (
                 <option key={p}>{p}</option>
               ))}
             </select>

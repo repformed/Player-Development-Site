@@ -12,7 +12,7 @@ it("provides a cue for every weekly lesson in both title formats",()=>{
 });
 it("covers every position and both movement tracks",()=>{
  expect(Object.keys(walkthroughs).sort()).toEqual([...POSITIONS.slice(1),"Line movement","Skill movement"].sort());
- expect(new Set(Object.values(walkthroughs)).size).toBe(17);
+ expect(new Set(Object.values(walkthroughs)).size).toBe(14);
 });
 
 import {AGES,PROFILES} from "./model";
@@ -26,6 +26,6 @@ it("ignores old age labels but keeps the assignment and position checks",()=>{
   const profile={...PROFILES[0],position:"Quarterback" as const,age};
   expect(orderedWorkoutPlan(assignment,drills,profile)).toEqual(drills);
   expect(orderedWorkoutPlan({...assignment,eligible:false},drills,profile)).toEqual([]);
-  expect(orderedWorkoutPlan(assignment,drills,{...profile,position:"Kicker"})).toEqual([]);
+  expect(orderedWorkoutPlan(assignment,drills,{...profile,position:"Safety"})).toEqual([]);
  }
 });

@@ -183,7 +183,7 @@ export const DRILLS: Drill[] = [
     title: "See the receiving window",
     skill: "Game understanding",
     ages: [...AGES],
-    positions: ["Wide receiver", "Defensive back"],
+    positions: ["Wide receiver", "Cornerback", "Safety"],
     levels: [...LEVELS],
     minutes: 4,
     equipment: "Paper · a pencil",

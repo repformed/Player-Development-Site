@@ -25,7 +25,8 @@ async function embedded(video: HTMLVideoElement, signal: AbortSignal) {
     !(
       url.protocol === "https:" &&
       url.hostname.endsWith(".supabase.co") &&
-      url.pathname.startsWith("/storage/v1/object/sign/training-media/")
+      (url.pathname.startsWith("/storage/v1/object/sign/training-media/") ||
+        url.pathname.startsWith("/storage/v1/object/sign/course-video-slots/"))
     )
   )
     throw Error("unsupported source");

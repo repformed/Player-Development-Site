@@ -430,3 +430,9 @@ button.workflow-bank-row {
     grid-template-columns: 1fr;
   }
 }
+
+.slot-manager { min-width: 0; overflow-wrap: anywhere; margin-block: 1rem; }
+.slot-manager fieldset { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+.slot-manager label:not(.checkbox-label) { display: grid; gap: .5rem; min-width: 0; }
+.slot-manager :is(select, input[type=file], button) { max-width: 100%; min-width: 0; min-height: 44px; white-space: normal; }
+.slot-manager select { width: 100%; text-overflow: ellipsis; }

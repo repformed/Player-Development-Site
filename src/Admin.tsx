@@ -930,7 +930,7 @@ export function Admin({
                       onChange={(e) => setPosition(e.target.value)}
                     >
                       <option value="">All positions</option>
-                      {POSITIONS.map((p) => (
+                      {POSITIONS.slice(1).map((p) => (
                         <option key={p}>{p}</option>
                       ))}
                     </select>

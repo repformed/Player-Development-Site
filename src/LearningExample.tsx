@@ -102,16 +102,17 @@ export function LearningExample({ onPractice }: { onPractice: () => void }) {
                   <dl>
                     {[
                       ["Quarterback", "A curved arrow to the right shows a rollout toward that sideline."],
-                      ["Running back or fullback", "An arrow between the center and guard points through the A gap."],
+                      ["Running back", "An arrow between the center and guard points through the A gap."],
                       ["Wide receiver", "An arrow straight upfield that turns inside shows where the route breaks."],
                       ["Tight end", "An arrow across the formation shows the path to the other side."],
                       ["Offensive line", "An arrow from a guard behind the center shows a pull across the formation."],
                       ["Defensive line", "An arrow from a tackle toward the next gap shows a slant."],
                       ["Linebacker", "An arrow toward the line shows which gap to attack on a blitz."],
-                      ["Cornerback or safety", "An arrow away from the line shows a defensive back dropping into coverage."],
-                      ["Kicker or punter", "An arrow starting at your symbol can show your approach. It does not show the flight of the ball."],
-                      ["Long snapper", "An arrow upfield shows your coverage path after the snap."],
-                      ["Returner", "An arrow toward the sideline shows the planned return path. It cannot predict how far the return will go."],
+                      ["Safety", "An arrow toward the middle shows where to give deep help."],
+                      ["Cornerback", "An arrow toward the sideline shows where to follow an outside release."],
+                      ["Kicker", "A diagonal arrow toward the ball shows the angle of approach."],
+                      ["Punter", "A short arrow forward shows the first step after the catch."],
+                      ["Long snapper", "An arrow back to the holder shows the snap path."],
                     ].map(([role, example]) => (
                       <div key={role}>
                         <dt>{role}</dt>

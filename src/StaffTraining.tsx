@@ -1,3 +1,5 @@
+import { VideoSlots } from "./VideoManager";
+import { slotHost } from "./videoSlots";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, FileUp, Plus, Search } from "lucide-react";
 import { AssetPreview, Modal, Notice, Tag } from "./components";
@@ -136,6 +138,9 @@ function TrainingHome({ shared }: { shared: SharedState }) {
           </StaffLink>
         </div>}
       </header>
+      {shared.role === "owner" && slotHost() && (
+        <VideoSlots client={shared.service!.client} owner={shared.session!.user.id} />
+      )}
       <div className="workflow-library-tools">
         <div
           className="workflow-segments"

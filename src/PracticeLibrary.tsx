@@ -1,3 +1,4 @@
+import { assignedClips, clipUrl, unitOf, type Playback } from "./videoSlots";
 import { walkthroughs } from "./sharedCurriculum";
 import { useContext, useEffect, useState, useRef } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -24,25 +25,22 @@ function key(c: Card) {
   return [c.wk, c.session_no, c.track].join("/");
 }
 // Private coach-review assets only. Never resolve these paths on public hosts.
-const reviewTracks = [
-  "Fullback",
-  "Tight end",
-  "Cornerback",
-  "Safety",
-  "Kicker",
-  "Punter",
-  "Long snapper",
-  "Returner",
-  "Skill movement",
-  "Line movement",
-  "Quarterback",
-  "Wide receiver",
-  "Running back",
-  "Offensive line",
-  "Defensive line",
-  "Linebacker",
-  "Defensive back",
-];
+const reviewTracks: Record<string, number> = {
+  "Tight end": 1,
+  "Cornerback": 2,
+  "Safety": 3,
+  "Kicker": 4,
+  "Punter": 5,
+  "Long snapper": 6,
+  "Skill movement": 8,
+  "Line movement": 9,
+  "Quarterback": 10,
+  "Wide receiver": 11,
+  "Running back": 12,
+  "Offensive line": 13,
+  "Defensive line": 14,
+  "Linebacker": 15,
+};
 
 function reviewClip(card: Card) {
   if (
@@ -50,7 +48,7 @@ function reviewClip(card: Card) {
     window.location.origin !== "https://repformed-v2-stage-20261216.pages.dev"
   )
     return null;
-  const track = reviewTracks.indexOf(card.track);
+  const track = reviewTracks[card.track] ?? -1;
   const week = card.wk;
   if (track < 0 || !Number.isInteger(week) || week < 1 || week > 24)
     return null;
@@ -58,6 +56,18 @@ function reviewClip(card: Card) {
   return `/practice-review/clips/${String(index).padStart(3, "0")}.mp4`;
 }
 
+function PrivateClip({ client, path }: { client: SupabaseClient; path: string }) {
+  const [url, setUrl] = useState("");
+  const [failed, setFailed] = useState(false);
+  return url ? (
+    <video controls playsInline preload="metadata" style={{maxWidth:"100%"}} src={url}
+      onError={() => { setFailed(true); setUrl(""); }} />
+  ) : (
+    <button type="button" className="button secondary" onClick={async () => {
+      try { setUrl(await clipUrl(client, path)); } catch { setFailed(true); }
+    }}>{failed ? "Retry demonstration" : "Watch demonstration"}</button>
+  );
+}
 function ReviewDiagram({ card }: { card: Card }) {
   const src = reviewClip(card);
   const [failed, setFailed] = useState(false);
@@ -148,6 +158,7 @@ export function PracticeLibrary(props: Props) {
 }
 function LibraryForProfile({ client, athlete, refresh, onSaved }: Props) {
   const preview = useContext(PracticePreview);
+  const [clips, setClips] = useState<Playback[]>([]);
   const [cards, setCards] = useState<Card[]>([]);
   const [week, setWeek] = useState(0);
   const [retry, setRetry] = useState(0);
@@ -170,6 +181,9 @@ function LibraryForProfile({ client, athlete, refresh, onSaved }: Props) {
         if (!current) return;
         if (error) throw error;
         if (!Array.isArray(data) || !data.length) return;
+        const assigned = await assignedClips(client, athlete, controller.signal);
+        if (!current) return;
+        setClips(assigned);
         setCards(data);
         setWeek(data[0].wk);
       } catch {
@@ -299,7 +313,10 @@ function LibraryForProfile({ client, athlete, refresh, onSaved }: Props) {
             <p><strong>Try it on paper</strong> · {walkthroughs[c.track]}</p>
           )}
           <p><strong>Walk it through</strong> · {c.steps}</p>
-          <ReviewDiagram card={c} />
+          {(() => {
+            const clip = clips.find(x => x.track === c.track && x.unit === unitOf(c.wk));
+            return clip ? <PrivateClip key={clip.object_path} client={client} path={clip.object_path} /> : <ReviewDiagram card={c} />;
+          })()}
           <p>
             <b>Check your rep</b> · {c.checkpoint}.
           </p>

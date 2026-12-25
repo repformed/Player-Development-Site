@@ -1,3 +1,4 @@
+import { assignedClips, clipUrl, slotHost } from "./videoSlots";
 import { z } from "zod";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { drillSchema, type Drill } from "./model";
@@ -230,7 +231,14 @@ export class SharedContent {
     });
     const { data, error } = await (signal ? query.abortSignal(signal) : query);
     if (error) throw error;
-    return Promise.all((data || []).map((row: unknown) => this.convert(row)));
+    const items = await Promise.all((data || []).map((row: unknown) => this.convert(row)));
+    if (!slotHost()) return items;
+    const assigned = await assignedClips(this.client, athlete, signal);
+    return Promise.all(items.map(async d => {
+      const clip = assigned.find(x => x.track === "Football IQ" && x.resource === d.id);
+      return clip ? { ...d, assetUrl: await clipUrl(this.client, clip.object_path),
+        assetId: clip.object_path, assetType: "video/mp4" } : d;
+    }));
   }
   async listForPlayer(profileId: string, signal?: AbortSignal) {
     const query = this.client.rpc("athlete_training_plan", {
