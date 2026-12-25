@@ -22,7 +22,7 @@ import {
 } from "./pages-public-evidence.mjs";
 import { createHash } from "node:crypto";
 // Start the next controller only from the reviewed and deployed #109 merge.
-export const operationalBootstrapBase = "dd6542cd6e996c3dcbbfe297b72380967f5e9c2c";
+export const operationalBootstrapBase = "ad336cce1ba4d487674b126502bd60ec20b48c3d";
 
 // Only the complete 53-path transition from 767ad78 to 7141df7.
 // Pin paths AND before/after Git blob identities. No general path expansion.
