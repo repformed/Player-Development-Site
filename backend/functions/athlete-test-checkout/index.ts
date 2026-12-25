@@ -1,3 +1,4 @@
+import { athleteSignedIn } from "./athleteLogin.ts";
 import { allowedPortal, billingDestination, billingRequest, renewalBilling, portalConfig } from "./portal.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { checkoutAction, matchesSession, type Pending } from "./pending.ts";
@@ -148,8 +149,22 @@ Deno.serve(async (req) => {
         });
       }
     }
-    if (checkOnly) return reply(200, { eligible: eligibility.data === true });
-    if (eligibility.data !== true) return denied();
+    // Keep billing and reconciliation available for existing receipts.
+    if (eligibility.data !== true) {
+      return checkOnly ? reply(200, {eligible:false}) : denied();
+    }
+    const link = await db.from("family_athlete_links").select("athlete_user_id")
+      .eq("profile_id",profile).is("revoked_at",null).maybeSingle().throwOnError();
+    const learner = link.data?.athlete_user_id;
+    if (!learner || learner === user.id) return denied();
+    const auth = await db.auth.admin.getUserById(learner);
+    if (auth.error && auth.error.status !== 404) return unavailable();
+    if (!athleteSignedIn(learner,auth.data.user,Date.now())) {
+      return checkOnly
+        ? reply(200,{eligible:false,status:"login_required"})
+        : reply(422,{error:"Athlete sign-in required before test checkout."});
+    }
+    if (checkOnly) return reply(200,{eligible:true});
     const stripe = new Stripe(key);
     if ((await stripe.accounts.retrieve()).id !== account) return unavailable();
     const settings = await stripe.tax.settings.retrieve();

@@ -179,6 +179,7 @@ export function SandboxCheckout({
       shorten: "Test training is active until the scheduled cancellation.",
       end: "Test access has ended.",
       closed: "Test access has ended.",
+      login_required: "Have the athlete sign in first, then return here and check access. If they cannot sign in, contact Repformed for login help before paying.",
       review:
         "We couldn’t confirm your payment. Please contact support before trying again.",
     };
@@ -215,9 +216,9 @@ export function SandboxCheckout({
           </button>
         )}
         {error && <p role="alert">{error}</p>}
-        {["review", "offline", "waiting", "payment_due"].includes(status) && (
+        {["login_required", "review", "offline", "waiting", "payment_due"].includes(status) && (
           <button type="button" className="button" disabled={busy} onClick={retry}>
-            Check payment status
+            {status === "login_required" ? "Check athlete access" : "Check payment status"}
           </button>
         )}
       </div>
@@ -249,6 +250,11 @@ export function SandboxCheckout({
       if (!mounted.current) return;
       const destination = sandboxDestination(data?.url);
       if (error || !destination) {
+        if (error?.context?.status === 422) {
+          setEligible(false);
+          setStatus("login_required");
+          return;
+        }
         setError(
           error?.context?.status === 409
             ? "A checkout is already in progress. Select the original package and billing period to resume."
