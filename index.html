@@ -7,6 +7,18 @@
       name="viewport"
       content="width=device-width, initial-scale=1.0, viewport-fit=cover"
     />
+    <script>
+      if (!location.search && (!location.hash || location.hash === "#home") && matchMedia("(max-width:700px)").matches) {
+        const preload = document.createElement("link");
+        preload.rel = "preload";
+        preload.as = "image";
+        preload.type = "image/webp";
+        preload.fetchPriority = "high";
+        preload.href = "./assets/solo-football.webp";
+        preload.id = "early-portrait";
+        document.head.append(preload);
+      }
+    </script>
     <meta name="theme-color" content="#181818" />
     <meta
       name="description"
@@ -102,9 +114,21 @@
           overflow:hidden;
           margin-inline:calc(-1 * clamp(1.25rem, 5vw, 4rem));
           min-height:min(720px, calc(100svh - 80px));
-          padding:clamp(2rem, calc(48svh - 14rem), 12rem) 22px 2rem;
+          display:flex;
+          flex-direction:column;
+          align-items:flex-start;
+          justify-content:flex-end;
+          padding:20px 22px 60px;
           background:#111;
         }
+        .startup-intro .startup-availability {
+          border-left:2px solid #dec07a;
+          padding-left:12px;
+          font-size:.875rem;
+          margin:8px 0 14px;
+        }
+        .startup-fallback .startup-intro p:first-of-type { margin-top:0; font-size:.9375rem; }
+        .startup-fallback a.startup-lesson { min-width:min(178px,calc(100% - 32px)); text-align:center; margin:0 0 8px; }
         .startup-intro .startup-portrait {
           position:absolute;
           inset:0 -58% 0 auto;
@@ -118,6 +142,9 @@
           z-index:-1;
           pointer-events:none;
         }
+      }
+      @media (max-width:340px) {
+        .startup-fallback .startup-intro { min-height:clamp(591px, calc(100svh - 80px), 720px); }
       }
       @media (min-width:440px) and (max-width:700px) {
         .startup-intro .startup-portrait {
@@ -140,9 +167,9 @@
         <div class="startup-intro" id="demo">
           <h1>Football Training <span>for 12 Positions</span></h1>
           <p>See how your position fits the play. Try a free Football IQ lesson and check your answer without an account.</p>
+          <p class="startup-availability">Membership enrollment is not open. The invited adult pilot is separate.</p>
           <a class="startup-lesson" href="/football-iq/#diagram">Try the free lesson</a>
           <a href="/learn/">Browse free guides</a>
-          <p>Membership enrollment is not open. The invited adult pilot is separate.</p>
         </div>
         <section id="membership" aria-labelledby="startup-packages">
           <h2 id="startup-packages">Compare proposed packages</h2>
@@ -173,13 +200,16 @@
     <!-- Keep the inline fallback readable while Vite fetches the app and its CSS together. -->
     <script type="module">
       if (!location.search && (!location.hash || location.hash === "#home")) {
-        const portrait = document.createElement("link");
-        portrait.rel = "preload";
-        portrait.as = "image";
-        portrait.type = "image/webp";
-        portrait.fetchPriority = "high";
-        portrait.href = "./assets/solo-football.webp";
-        document.head.append(portrait);
+        let portrait = document.getElementById("early-portrait");
+        if (!portrait) {
+          portrait = document.createElement("link");
+          portrait.rel = "preload";
+          portrait.as = "image";
+          portrait.type = "image/webp";
+          portrait.fetchPriority = "high";
+          portrait.href = "./assets/solo-football.webp";
+          document.head.append(portrait);
+        }
         const intro = document.querySelector(".startup-intro");
         if (intro && matchMedia("(max-width:700px)").matches) {
           const photo = new Image();

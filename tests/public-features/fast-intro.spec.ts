@@ -60,3 +60,34 @@ test("an install offer during startup waits for the visitor's choice", async ({p
   await page.getByRole("button",{name:"Install app",exact:true}).click();
   await expect(page.getByText("Installation canceled. You can keep using the website.")).toBeVisible();
 });
+
+test("mobile visitors can tap the lesson in the same place as the app loads", async ({page, context}) => {
+  await disableBackend(context);
+  for (const [width, height] of [[320,568], [390,844], [412,823]]) {
+    await page.setViewportSize({width, height});
+    let release!: () => void;
+    const hold = new Promise<void>(resolve => { release = resolve; });
+    const pattern = /\/assets\/index-[^/]+\.js$/;
+    await page.route(pattern, async route => {
+      await hold;
+      await route.continue();
+    });
+    const lesson = page.locator(".startup-lesson");
+    let before;
+    try {
+      await page.goto("./", {waitUntil:"commit"});
+      await expect(page.locator('link#early-portrait[as="image"]')).toHaveCount(1);
+      await expect(lesson).toBeInViewport();
+      before = await lesson.boundingBox();
+    } finally {
+      release();
+    }
+    const demo = page.locator(".hero .actions .button").first();
+    await expect(demo).toBeVisible();
+    await page.evaluate(() => document.fonts.ready.then(() => true));
+    const after = await demo.boundingBox();
+    expect(Math.abs(after!.y - before!.y)).toBeLessThan(12);
+    expect(Math.abs(after!.x - before!.x)).toBeLessThan(12);
+    await page.unroute(pattern);
+  }
+});
