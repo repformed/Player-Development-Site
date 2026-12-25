@@ -1,0 +1,56 @@
+import { expect, test } from "@playwright/test";
+import { disableBackend } from "../backendFixture";
+
+test("the public intro and hero request do not wait on the main app", async ({ page, context }) => {
+  await disableBackend(context);
+  await page.setViewportSize({width: 390, height: 844});
+  let release!: () => void;
+  const gate = new Promise<void>(resolve => { release = resolve; });
+  const photos: string[] = [];
+  page.on("request", request => {
+    if (new URL(request.url()).pathname.endsWith("/assets/solo-football.webp"))
+      photos.push(request.url());
+  });
+  await page.route(/\/assets\/main-[^/]+\.(?:js|css)$/, async route => {
+    await gate;
+    await route.continue();
+  });
+  try {
+    const response = await page.goto("./", { waitUntil: "commit" });
+    expect(await response!.text()).not.toMatch(/<link[^>]+rel=["']stylesheet["']/i);
+    await expect(page.locator(".startup-fallback h1")).toBeVisible();
+    await expect(page.locator(".startup-fallback a.startup-lesson")).toBeInViewport();
+    await expect.poll(() => photos.length).toBe(1);
+    await expect(page.locator(".startup-fallback h1")).toBeInViewport();
+  } finally {
+    release();
+  }
+  await expect(page.locator(".hero .training-poster")).toBeAttached();
+  await expect(page.locator(".startup-fallback")).toHaveCount(0);
+  expect(photos).toHaveLength(1);
+});
+
+test("an install offer during startup waits for the visitor's choice", async ({page,context}) => {
+  await disableBackend(context);
+  let release!: () => void;
+  const gate = new Promise<void>(resolve => { release = resolve; });
+  await page.route(/\/assets\/main-[^/]+\.js$/, async route => {
+    await gate;
+    await route.continue();
+  });
+  try {
+    await page.goto("./#install", {waitUntil:"domcontentloaded"});
+    await expect(page.locator(".startup-fallback h1")).toBeVisible();
+    await expect(page.locator('link[href*="solo-football.webp"]')).toHaveCount(0);
+    await page.evaluate(() => {
+      const offer = new Event("beforeinstallprompt");
+      Object.assign(offer, {prompt: async () => undefined,
+        userChoice: Promise.resolve({outcome:"dismissed"})});
+      window.dispatchEvent(offer);
+    });
+  } finally {
+    release();
+  }
+  await page.getByRole("button",{name:"Install app",exact:true}).click();
+  await expect(page.getByText("Installation canceled. You can keep using the website.")).toBeVisible();
+});
