@@ -241,7 +241,14 @@ export function publicModuleImports(path, oldText, newText, ts, guideMerge = fal
   const reviewedScreens = path === "src/App.tsx" &&
     digest(oldText) === "665ba620be8e2461687ab73fadac9b0a90d5cff7e48179d1d7adcb7233e51952" &&
     digest(newText) === "27688f2b60ac3f40d9b053bedb25da34ce98add0241b0b618f3d928b3b084b15";
+  // Only the reviewed App pair may keep previous lazy screens and defer these five routes.
+  const visitorScreens = path === "src/App.tsx" &&
+    digest(oldText) === "27688f2b60ac3f40d9b053bedb25da34ce98add0241b0b618f3d928b3b084b15" &&
+    digest(newText) === "f2be63c71cdf9f62a21ad5ecf88b47dad5544066ea04126826e80df05029d8aa";
   for (const item of current) {
+    if (visitorScreens && item.dynamic &&
+        old.some(x => x.target === item.target && (x.dynamic ||
+          ["./FamilyDemo", "./Contact", "./Membership", "./MeetTheStaff"].includes(x.target)))) continue;
     if (reviewedScreens && item.dynamic &&
         old.some(x => !x.dynamic && x.target === item.target) &&
         ["./StaffTraining","./Workspaces","./ContentStudio","./MemberAccount",
