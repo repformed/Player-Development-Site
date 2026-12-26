@@ -120,3 +120,47 @@ test("Owner assigns distinct sibling plans; parent completion, selection and his
     expect(backend.counts.reports).toBe(2);
   } finally { await parent.close(); }
 });
+
+for (const role of ["owner", "parent"]) {
+  test(role + " sees a better quiz grade without reloading or switching tabs", async ({page,context}) => {
+    await fixture(context, state(), role);
+    const owner = role === "owner";
+    const rpc = owner ? "lesson_quiz_grades" : "parent_iq_calendar";
+    let improved = false;
+    let reads = 0;
+    let mediaReads = 0;
+    await context.route("**/rpc/package_iq_lessons", route => {
+      mediaReads++;
+      return route.fallback();
+    });
+    await context.route("**/rpc/" + rpc, route => {
+      reads++;
+      const lessons = [1, 2].map(n => ({
+        n, id: uid(80 + n), title: "Fictional lesson " + n, watched: true,
+        best: improved && n === 1 ? 100 : 60, attempts: [],
+      }));
+      const rows = [1,2,3,4].flatMap(i => lessons.map(row => ({
+        profile_id: uid(100 + i), nickname: "Runner " + i, title: row.title,
+        resource_id: row.id, ordinal: row.n, correct: i === 1 ? row.best / 20 : 3,
+        total: 5, review: [], submitted_at: "2026-12-15T12:00:00Z",
+      })));
+      return route.fulfill({ json: owner ? rows : { monday: "2026-12-14", week: 1, lessons } });
+    });
+    await page.goto(owner ? "./#workspace" : "./?source=app#app-progress");
+    const scores = page.locator(owner ? ".owner-grade-scores b" : ".rf-lesson > p");
+    await expect(scores).toHaveCount(owner ? 8 : 2);
+    await expect(scores.first()).toContainText("60%");
+    if (owner) await page.getByLabel("Find athlete or lesson").fill("Runner 1");
+    const previous = reads;
+    const initialMedia = mediaReads;
+    improved = true;
+    await expect(scores.first()).toContainText("100%", {timeout: 9500});
+    await expect(scores.nth(1)).toContainText("60%");
+    expect(reads).toBeGreaterThan(previous);
+    expect(mediaReads).toBe(initialMedia);
+    if (owner) {
+      await expect(page.getByLabel("Find athlete or lesson")).toHaveValue("Runner 1");
+      await expect(scores).toHaveCount(2);
+    }
+  });
+}

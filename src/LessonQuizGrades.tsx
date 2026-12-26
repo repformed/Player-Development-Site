@@ -1,3 +1,4 @@
+import { withProgressDeadline } from "./progressDeadline";
 import { athleteNames } from "./athleteNames";
 import { gradePercent, lessonLabel, lessonSlot } from "./lessonIdentity";
 import { useEffect, useState } from "react";
@@ -235,36 +236,52 @@ function ScopedQuizGrades({
   const [retry, setRetry] = useState(0);
   useEffect(() => {
     let active = true;
-    // A late grades response must never clear an earlier roster failure.
-    void Promise.all([
-      client.rpc("lesson_quiz_grades", {
-        athlete: athlete || null,
-        lesson: lesson || null,
-      }),
-      lesson ? client.rpc("lesson_quiz_roster", { lesson }) : null,
-    ])
-      .then(([results, members]) => {
+    let pending: AbortController | undefined;
+    let failed = false;
+    const dashboard = !athlete && !lesson;
+    async function load() {
+      if (pending || failed || !active) return;
+      const current = new AbortController();
+      pending = current;
+      try {
+        const [results, members] = await withProgressDeadline(current, Promise.all([
+          client.rpc("lesson_quiz_grades", {
+            athlete: athlete || null,
+            lesson: lesson || null,
+          }).abortSignal(current.signal),
+          lesson ? client.rpc("lesson_quiz_roster", { lesson }).abortSignal(current.signal) : null,
+        ]));
         if (!active) return;
         if (results.error || members?.error) {
-          setError(
-            results.error
-              ? "Results could not be loaded."
-              : "Roster could not be loaded.",
-          );
+          failed = true;
+          setError(results.error ? "Results could not be loaded." : "Roster could not be loaded.");
         } else {
-          setRows(results.data || []);
-          setRoster(members?.data || []);
+          const grades = results.data || [];
+          setRows(old => JSON.stringify(old) === JSON.stringify(grades) ? old : grades);
+          if (members) setRoster(members.data || []);
         }
-        setLoading(false);
-      })
-      .catch(() => {
+      } catch {
         if (active) {
+          failed = true;
           setError("Results could not be loaded.");
-          setLoading(false);
         }
-      });
+      } finally {
+        current.abort();
+        pending = undefined;
+        if (active) setLoading(false);
+      }
+    }
+    function check() {
+      if (!document.hidden) void load();
+    }
+    void load();
+    const timer = dashboard ? window.setInterval(check, 5000) : undefined;
+    if (dashboard) document.addEventListener("visibilitychange", check);
     return () => {
       active = false;
+      pending?.abort();
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", check);
     };
   }, [client, athlete, lesson, retry]);
   const best = new Map<string, Grade>();
