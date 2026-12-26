@@ -90,7 +90,10 @@ test("Widening the menu transfers keyboard focus to the desktop navigation", asy
   const menu = page.getByRole("navigation", { name: "Mobile navigation" });
   const desktop = page.getByRole("navigation", { name: "Main navigation" });
   for (const fromLink of [true, false]) {
+    // Check each transition before sending a keyboard event after resize.
+    await expect(trigger).toBeVisible();
     await trigger.focus();
+    await expect(trigger).toBeFocused();
     await page.keyboard.press("Enter");
     await expect(menu).toBeVisible();
     if (fromLink)
