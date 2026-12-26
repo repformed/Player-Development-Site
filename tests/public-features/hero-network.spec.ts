@@ -67,3 +67,30 @@ for (const width of [390, 640, 641, 1280]) {
     expect([...clips]).toEqual([new URL(original).pathname]);
   });
 }
+
+for (const connection of [undefined, { downlink: 0 }]) {
+  test(`Phone waits for Play with ${connection ? "zero downlink" : "no connection API"}`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.addInitScript(value => {
+      Object.defineProperty(navigator, "connection", { configurable: true, value });
+    }, connection);
+    const clips = new Set<string>();
+    page.on("request", request => {
+      const path = new URL(request.url()).pathname;
+      if (/training-loop\.(webm|mp4)$/.test(path)) clips.add(path);
+    });
+    await page.goto("./");
+    const play = page.getByRole("button", { name: "Play background video" });
+    await expect(play).toBeVisible();
+    await page.locator(".training-poster").evaluate((img: HTMLImageElement) => img.decode());
+    await expect(page.locator(".hero-training-video")).toHaveCount(0);
+    expect([...clips]).toEqual([]);
+    await play.click();
+    const film = page.locator(".hero-training-video");
+    await expect(film).toHaveClass(/is-playing/);
+    const source = await film.evaluate((el: HTMLVideoElement) => el.currentSrc);
+    expect([...clips]).toEqual([new URL(source).pathname]);
+    await page.getByRole("button", { name: "Pause background video" }).click();
+    await expect(film).toHaveJSProperty("paused", true);
+  });
+}

@@ -77,6 +77,8 @@ export function Home() {
     }).connection;
     return (
       network?.saveData === true ||
+      // Without a speed estimate, let phone visitors choose when to fetch the loop.
+      ((network?.downlink ?? 0) <= 0 && window.matchMedia("(max-width:700px)").matches) ||
       (network?.downlink !== undefined && network.downlink > 0 && network.downlink < 2.5) ||
       ["slow-2g", "2g", "3g"].includes(network?.effectiveType ?? "") ||
       window.matchMedia("(prefers-reduced-data: reduce)").matches
