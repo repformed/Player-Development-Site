@@ -323,7 +323,7 @@ export function AssignedLessonQuizzes({
         // A withdrawn lesson must also invalidate a start still in flight.
         // Its eventual reply cannot replace a newer quiz, even on reassignment.
         if (opening.current && !combined.has(opening.current.lesson)) {
-          opening.current.controller.abort();
+          // Detach the old request immediately. Its own deadline still applies.
           opening.current = null;
           setBusy(false);
         }
