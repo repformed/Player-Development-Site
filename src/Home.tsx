@@ -1,6 +1,6 @@
 import { FootballPhoto } from "./publicFeatures/FootballPhoto";
 import BackToTop from "./publicFeatures/BackToTop";
-import { useEffect, useRef, useState } from "react";
+import { memo, useEffect, useRef, useState } from "react";
 import {
   ArrowRight,
   ArrowUpRight,
@@ -68,6 +68,12 @@ function FieldIllustration() {
 
 export function Home() {
   const { enabled } = useMotion();
+  return <HomeContent enabled={enabled} />;
+}
+
+// Account and library updates can render the shell several times on startup.
+// Pass only the motion flag so unrelated updates skip the public page.
+const HomeContent = memo(function HomeContent({ enabled }: { enabled: boolean }) {
   // Start on the same still as reduced-motion visitors when bandwidth is scarce.
   // A deliberate play request only applies to this visit.
   const [waitForPlay, setWaitForPlay] = useState(() => {
@@ -401,5 +407,5 @@ export function Home() {
       <BackToTop animate={enabled} />
     </main>
   );
-}
+});
 import "./publicFeatures/contact-reflow.css";
