@@ -1,0 +1,36 @@
+import { expect, test } from "@playwright/test";
+import { disableBackend } from "../backendFixture";
+
+test("Phone lays out each home section as it approaches and retains it on return", async ({ context, page }) => {
+  await disableBackend(context);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("./#home");
+  const sections = page.locator("main.home > .reveal");
+  await expect(sections).toHaveCount(5);
+  const finish = sections.last();
+  await expect(finish).toHaveCSS("content-visibility", "auto");
+  for (const section of await sections.all()) {
+    await section.evaluate(el => el.scrollIntoView({ block: "center", behavior: "instant" }));
+    await expect(section).toHaveAttribute("data-visible", "true");
+    await expect(section).toHaveCSS("content-visibility", "visible");
+    await expect(section).toBeInViewport();
+  }
+  const back = page.getByRole("button", { name: "Back to top", exact: true });
+  await back.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("main.home h1")).toBeFocused();
+  await expect(page.locator("main.home h1")).toBeInViewport();
+  await expect(finish).toHaveCSS("content-visibility", "visible");
+});
+
+test("Phone visitors using reduced motion get the complete layout immediately", async ({ context, page }) => {
+  await disableBackend(context);
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("./#home");
+  const finish = page.locator("main.home > .reveal").last();
+  await expect(finish).toHaveCSS("content-visibility", "visible");
+  await expect(finish).toHaveCSS("opacity", "1");
+  await expect(finish.getByRole("link", { name: "Explore packages" })).toBeVisible();
+});
