@@ -34,3 +34,21 @@ test("Phone visitors using reduced motion get the complete layout immediately", 
   await expect(finish).toHaveCSS("opacity", "1");
   await expect(finish.getByRole("link", { name: "Explore packages" })).toBeVisible();
 });
+
+test("Keyboard focus can enter the final phone section before manual scrolling", async ({ context, page }) => {
+  await disableBackend(context);
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("./#home");
+  const finish = page.locator("main.home > .reveal").last();
+  await expect(finish).toHaveCSS("content-visibility", "auto");
+  const interest = finish.getByRole("link", { name: "Express interest" });
+  await interest.focus();
+  await expect(interest).toBeFocused();
+  await expect(interest).toBeInViewport();
+  await expect(finish).toHaveCSS("content-visibility", "visible");
+  await page.keyboard.press("Tab");
+  const packages = finish.getByRole("link", { name: "Explore packages" });
+  await expect(packages).toBeFocused();
+  await expect(packages).toBeInViewport();
+});
