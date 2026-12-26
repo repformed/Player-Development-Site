@@ -94,3 +94,40 @@ test("mobile visitors can tap the lesson in the same place as the app loads", as
     await page.unroute(pattern);
   }
 });
+
+test("the phone portrait appears while the photo and scripts are stalled", async ({page, context}) => {
+  await disableBackend(context);
+  await page.setViewportSize({width: 412, height: 823});
+  let showPhoto!: () => void;
+  let startApp!: () => void;
+  const imageGate = new Promise<void>(resolve => { showPhoto = resolve; });
+  const entryGate = new Promise<void>(resolve => { startApp = resolve; });
+  await page.route("**/assets/solo-football.webp", async route => {
+    await imageGate;
+    await route.continue();
+  });
+  await page.route(/\/assets\/index-[^/]+\.js$/, async route => {
+    await entryGate;
+    await route.continue();
+  });
+  try {
+    await page.goto("./", {waitUntil:"commit"});
+    const preview = page.locator(".startup-preview");
+    await expect(preview).toBeInViewport();
+    await preview.evaluate((image: HTMLImageElement) => image.decode());
+    await expect(preview).toHaveAttribute("alt", "");
+    const before = await preview.boundingBox();
+    const lesson = page.locator(".startup-lesson");
+    const target = await lesson.boundingBox();
+    showPhoto();
+    await expect(preview).toHaveCount(0);
+    const full = page.locator(".startup-portrait");
+    await expect(full).toHaveAttribute("src", /solo-football\.webp$/);
+    expect(await full.boundingBox()).toEqual(before);
+    expect(await lesson.boundingBox()).toEqual(target);
+  } finally {
+    showPhoto();
+    startApp();
+  }
+  await expect(page.locator(".hero .training-poster")).toBeVisible();
+});
