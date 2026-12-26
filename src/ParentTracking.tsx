@@ -653,13 +653,13 @@ export function ParentTracking({
         </header>
         {weekSection(calendar.week)}
         {history.length > 0 && (
-          <details className="rf-history" key={player.id}>
+          <details className="rf-history" key={"history:" + player.id}>
             <summary>Earlier weeks ({history.length})</summary>
             {history.map(weekSection)}
           </details>
         )}
-        <PracticeLibrary key={player.id} client={client} athlete={player.id} refresh={0} onSaved={()=>refreshActivity(v=>v+1)} />
-        <WeekOnePractice key={player.id} client={client} athlete={player.id} onSaved={()=>refreshActivity(v=>v+1)} />
+        <PracticeLibrary key={"practice:" + player.id} client={client} athlete={player.id} refresh={0} onSaved={()=>refreshActivity(v=>v+1)} />
+        <WeekOnePractice key={"sample:" + player.id} client={client} athlete={player.id} onSaved={()=>refreshActivity(v=>v+1)} />
         {plan && plan !== "Foundation" && extra.length > 0 && (
           <section>
             <h3>Assigned training</h3>
