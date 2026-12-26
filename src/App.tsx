@@ -51,6 +51,8 @@ import { MotionShell } from "./Experience";
 import { usePwa } from "./pwa";
 import { InstallApp } from "./InstallApp";
 import { Home } from "./Home";
+// CustomerHelp also provides shared header styles on every route.
+import { CustomerHelp } from "./CustomerHelp";
 import { SocialLinks } from "./SocialLinks";
 import { QuickHelp } from "./QuickHelp";
 import { appSurface, nativeApp } from "./mobile";
@@ -67,7 +69,6 @@ import { PrivateHeader, PrivateFooter } from "./PrivateShell";
 // Keep the homepage independent of screens a visitor has not opened.
 const Membership = lazy(() => import("./Membership").then(m => ({ default: m.Membership })));
 const FamilyDemo = lazy(() => import("./FamilyDemo").then(m => ({ default: m.FamilyDemo })));
-const CustomerHelp = lazy(() => import("./CustomerHelp").then(m => ({ default: m.CustomerHelp })));
 const MeetTheStaff = lazy(() => import("./MeetTheStaff").then(m => ({ default: m.MeetTheStaff })));
 const Contact = lazy(() => import("./Contact").then(m => ({ default: m.Contact })));
 

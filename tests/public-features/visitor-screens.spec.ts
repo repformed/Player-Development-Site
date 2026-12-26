@@ -7,7 +7,7 @@ test("Home waits to fetch each public screen until it is opened", async ({ page,
   await disableBackend(context);
   const loaded = new Set<string>();
   page.on("request", req => {
-    const chunk = new URL(req.url()).pathname.match(/\/assets\/(FamilyDemo|Membership|CustomerHelp|MeetTheStaff|Contact)-[\w-]+\.js$/);
+    const chunk = new URL(req.url()).pathname.match(/\/assets\/(FamilyDemo|Membership|MeetTheStaff|Contact)-[\w-]+\.js$/);
     if (chunk) loaded.add(chunk[1]);
   });
   await page.goto("./");
@@ -18,7 +18,6 @@ test("Home waits to fetch each public screen until it is opened", async ({ page,
     ["membership", "Membership"],
     ["staff", "MeetTheStaff"],
     ["contact", "Contact"],
-    ["customer-help", "CustomerHelp"],
     ["demo", "FamilyDemo"],
   ]) {
     await page.goto("./#" + hash);
