@@ -1,5 +1,6 @@
 import { FootballPhoto } from "./publicFeatures/FootballPhoto";
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import BackToTop from "./publicFeatures/BackToTop";
+import { useEffect, useRef, useState } from "react";
 import {
   ArrowRight,
   ArrowUpRight,
@@ -34,8 +35,6 @@ function preserveStartupFocus() {
   observer.observe(root, { childList: true });
 }
 preserveStartupFocus();
-
-const BackToTop = lazy(() => import("./publicFeatures/BackToTop"));
 
 const media = `${import.meta.env.BASE_URL}media/`;
 
@@ -399,9 +398,7 @@ export function Home() {
           </div>
         </section>
       </Reveal>
-      <Suspense fallback={null}>
-        <BackToTop animate={enabled} />
-      </Suspense>
+      <BackToTop animate={enabled} />
     </main>
   );
 }
