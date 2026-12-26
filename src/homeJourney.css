@@ -809,3 +809,10 @@
     contain-intrinsic-block-size: auto clamp(490px, calc(850px - 68vw), 585px);
   }
 }
+
+/* Keep the phone intro stationary when the interactive page replaces it. */
+@media (max-width: 700px) {
+  .website-layout:not(.is-private) .page-transition:has(> main.home-package-journey) {
+    animation: none;
+  }
+}

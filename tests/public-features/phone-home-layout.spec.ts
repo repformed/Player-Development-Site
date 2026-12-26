@@ -52,3 +52,22 @@ test("Keyboard focus can enter the final phone section before manual scrolling",
   await expect(packages).toBeFocused();
   await expect(packages).toBeInViewport();
 });
+
+test("The phone homepage stays stationary through startup and return from the demo", async ({ context, page }) => {
+  await disableBackend(context);
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("./");
+  const home = page.locator("#main-content:has(> main.home)");
+  await expect(home).toHaveCSS("animation-name", "none");
+  await expect(home).toHaveCSS("transform", "none");
+  await page.locator(".hero a[href='#demo']").click();
+  await expect(page.locator("#main-content h1").first()).toBeVisible();
+  await page.setViewportSize({ width: 700, height: 900 });
+  await page.goto("./#home");
+  await expect(home).toHaveCSS("animation-name", "none");
+  await expect(home).toHaveCSS("transform", "none");
+  await expect(page.locator(".hero a[href='#demo']")).toBeInViewport();
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await expect(home).toHaveCSS("animation-name", "page-arrive");
+});
