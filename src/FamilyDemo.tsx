@@ -2,7 +2,7 @@ import { LearningExample } from "./LearningExample";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { z } from "zod";
 import { PROFILES } from "./model";
-import { DRILLS } from "./data";
+import { demoPractice } from "./publicFeatures/demoPractice";
 import { playerSchema } from "./accounts";
 import { workoutSchema, type FamilyService, type FamilyState } from "./family";
 import { AthleteTraining } from "./FamilyTraining";
@@ -141,7 +141,7 @@ export function FamilyDemo({ app = false, signedIn = false }: { app?: boolean; s
           throw new Error("The parent has paused independent recording.");
         if (state.workouts.some((w) => w.id === id)) return;
         const selectedDrills = drills.map((d) =>
-          DRILLS.find((x) => x.id === d)!,
+          demoPractice.find((x) => x.id === d)!,
         );
         save({
           ...state,
@@ -344,7 +344,7 @@ export function FamilyDemo({ app = false, signedIn = false }: { app?: boolean; s
           >
             <strong>{p.nickname}</strong>
             <span>
-              Age {p.age_group} · {p.position}
+              {p.position === "Defensive back" ? "Safety" : p.position}
             </span>
           </button>
         ))}
