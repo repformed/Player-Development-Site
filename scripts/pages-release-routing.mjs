@@ -21,8 +21,8 @@ import {
   sameSourceAuthorization,
 } from "./pages-public-evidence.mjs";
 import { createHash } from "node:crypto";
-// Start the next controller only from the reviewed and deployed #121 merge.
-export const operationalBootstrapBase = "d3176ae6cb6171ccd413e7f0bed25c652adbdeff";
+// Start the next controller only from the reviewed and deployed #124 merge.
+export const operationalBootstrapBase = "ed42bec220c0a0c0b920d07c8b161dd66edca869";
 
 // Only the complete 53-path transition from 767ad78 to 7141df7.
 // Pin paths AND before/after Git blob identities. No general path expansion.
@@ -245,6 +245,14 @@ export function validateFirstPaintRelease(delta, parents) {
     delta.every(x => matches(x, firstPaintRelease)),
     "The early photo display requires the complete reviewed merge");
 }
+const previewPhotoRelease = new Map([["index.html",["bf4d213bdd60462ca5f5a9d369f93938412da702","601a066094daa8a30e137dc6a0f6b37b16c0bdef"]],["tests/public-features/fast-intro.spec.ts",["113367506004050c8bb3c7fc0ff65f6ccd8641e0","a39b86285df82e14975334763c33c12d18eaaa79"]]]);
+export function validatePreviewPhotoRelease(delta, parents) {
+  if (!delta.some(x => matches(x, previewPhotoRelease))) return;
+  must(parents.length === 2 && delta.length === previewPhotoRelease.size &&
+    new Set(delta.map(x => x.path)).size === previewPhotoRelease.size &&
+    delta.every(x => matches(x, previewPhotoRelease)),
+    "The initial portrait preview display requires the complete reviewed merge");
+}
 // Validate the complete independently reviewed screen-loading change.
 const screenRelease = new Map([["tests/accounts.spec.ts",["ee1db4b66773b128a7552e0fa739fdc8a27054fd","d57c9bcb428e01d4663e790efe5c70c0cefadcf2"]],["src/App.tsx",["f3d898b1fbc868543f18bc83fdf7d9daaf94ffd9","16273ea17c0c967070abdde8864ed9ceb8b1ffb0"]],["tests/public-features/deferred-screens.spec.ts",[null,"1d9d42ea2b7181bb14abdbfdedb242f0907214e1"]]]);
 export function validateScreenRelease(delta, parents) {
@@ -255,7 +263,7 @@ export function validateScreenRelease(delta, parents) {
     "Deferred screens require their exact matching tests and reviewed merge");
 }
 export function publicChange(change) {
-  return publicPath(change.path) || matches(change, guideTransitions) || matches(change, timingProtected) || matches(change, menuProtected) || matches(change, introRelease) || matches(change, portraitRelease) || matches(change, preloadRelease) || matches(change, firstPaintRelease) || matches(change, screenRelease);
+  return publicPath(change.path) || matches(change, guideTransitions) || matches(change, timingProtected) || matches(change, menuProtected) || matches(change, introRelease) || matches(change, portraitRelease) || matches(change, preloadRelease) || matches(change, firstPaintRelease) || matches(change, previewPhotoRelease) || matches(change, screenRelease);
 }
 export function frozenControls(source, control, selected) {
   const changes = changedPaths(source, control, selected);
@@ -322,6 +330,7 @@ export async function routedScope(
   validatePortraitRelease(delta, parents);
   validatePreloadRelease(delta, parents);
   validateFirstPaintRelease(delta, parents);
+  validatePreviewPhotoRelease(delta, parents);
   validateScreenRelease(delta, parents);
   let kind;
   const exactControlTree = inherited.every((x) => x.path === workflowPath);
