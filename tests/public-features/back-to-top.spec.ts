@@ -107,3 +107,20 @@ test("Back to top keeps all lines of the phone headline below the sticky bar", a
     el.getBoundingClientRect().top >= document.querySelector("header")!.getBoundingClientRect().bottom
   )).toBe(true);
 });
+
+test("Home and the demo stay usable without a separate back-to-top download", async ({ page }) => {
+  const requested: string[] = [];
+  await page.route(/\/(?:assets\/BackToTop-[\w-]+\.(?:js|css)|features\/back-to-top\.svg)$/, route => {
+    requested.push(route.request().url());
+    return route.abort();
+  });
+  await page.goto("/#home");
+  const back = page.getByRole("button", { name: "Back to top", exact: true });
+  await expect(back).toBeVisible();
+  await expect(back.locator('svg[aria-hidden="true"]')).toHaveCount(1);
+  await back.press("Enter");
+  await expect(page.locator("main.home h1")).toBeFocused();
+  await page.locator(".hero a[href='#demo']").click();
+  await expect(page.locator("main.family-demo h1")).toBeVisible();
+  expect(requested).toEqual([]);
+});

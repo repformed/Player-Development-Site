@@ -25,7 +25,7 @@
   outline: 3px solid #fff;
   outline-offset: 5px;
 }
-.public-back-top img {
+.public-back-top svg {
   flex: none;
 }
 @media (prefers-reduced-motion: reduce) {
