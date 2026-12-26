@@ -400,7 +400,47 @@ export function ParentTracking({
     let active = true;
     let pending: AbortController | undefined;
     const athlete = player.id;
+    let ready = false;
+    // Recheck only the calendar. Expensive media and activity reads are needed
+    // only on a changed report, focus, or an explicit refresh.
+    async function poll() {
+      if (!active || !ready || pending || document.hidden) return;
+      const current = new AbortController();
+      pending = current;
+      try {
+        const report = await withProgressDeadline(current,
+          client.rpc("parent_iq_calendar", { athlete }).abortSignal(current.signal),
+        );
+        if (!active || pending !== current) return;
+        if (report.error || !report.data ||
+            !consistentCalendar(report.data, athlete, confirmedCalendar.current))
+          throw Error("Calendar unavailable");
+        const previous = confirmedCalendar.current;
+        const next: Calendar = report.data;
+        if (JSON.stringify(previous) === JSON.stringify(next)) return;
+        // Grade changes alone must not replace the signed URL of a playing video.
+        const structure = (value: Calendar) => JSON.stringify({
+          ...value,
+          lessons: value.lessons.map(({ id, title, n }) => ({ id, title, n })),
+        });
+        if (previous && structure(previous) === structure(next)) {
+          confirmedCalendar.current = next;
+          setCalendar(next);
+        } else {
+          void refresh();
+        }
+      } catch {
+        if (active && pending === current) {
+          ready = false;
+          setFailed(true);
+        }
+      } finally {
+        current.abort();
+        if (pending === current) pending = undefined;
+      }
+    }
     async function refresh() {
+      ready = false;
       pending?.abort();
       const current = new AbortController();
       pending = current;
@@ -439,6 +479,7 @@ export function ParentTracking({
         if (active && current === pending) {
           if (!consistentCalendar(report.data, athlete, confirmedCalendar.current))
             throw Error("Inconsistent calendar response");
+          ready = true;
           confirmedCalendar.current = report.data;
           setReports(workouts.data || []);
           setActivity([...(completed.data || []), ...((report.data as Calendar).field_cards ?? []).filter(c=>c.finished_at).map(c=>({date:c.finished_at!,title:c.title,kind:c.kind})), ...(practice.data || []).filter((i: WeekOneItem)=>i.finished_at).map((i: WeekOneItem)=>({date:i.finished_at!,title:i.title,kind:i.kind}))]);
@@ -459,10 +500,12 @@ export function ParentTracking({
       }
     }
     void refresh();
+    const timer = window.setInterval(poll, 5000);
     window.addEventListener("focus", refresh);
     return () => {
       active = false;
       pending?.abort();
+      window.clearInterval(timer);
       window.removeEventListener("focus", refresh);
     };
   }, [client, player.id, revision]);
