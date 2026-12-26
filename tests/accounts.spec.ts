@@ -1815,3 +1815,49 @@ test("app login reaches the dashboard while a restored settings route stays in s
     page.getByRole("heading", { name: "Account settings." }),
   ).toBeVisible();
 });
+
+test("an athlete can retry a stalled quiz start without a second automatic request", async ({ page, context }) => {
+  const backend = fixture(true, false, "parent");
+  await backend.install(context);
+  backend.accounts.set(parentId, {
+    user_id: parentId, account_type: "parent", privacy_version: "prototype-2026-01",
+  });
+  const child = appProfile(parentId, "Fictional Athlete");
+  backend.players.set(child.id, child);
+  backend.links.set(child.id, otherId);
+  backend.levels.set(otherId, { role: "athlete", version: 1 });
+  backend.controls.set(child.id, { allowed: true, version: 1 });
+  const resource_id = DRILLS[0].id;
+  await context.route("**/rpc/package_iq_lessons", r => r.fulfill({ json: [] }));
+  await context.route("**/rpc/profile_lesson_quizzes", r => r.fulfill({ json: [{ resource_id }] }));
+  await context.route("**/rpc/athlete_iq_progress", r => r.fulfill({
+    json: [{ resource_id, watched: true, best_percent: null }],
+  }));
+  let starts = 0;
+  let release!: () => void;
+  const held = new Promise<void>(resolve => { release = resolve; });
+  await context.route("**/rpc/start_lesson_quiz", async route => {
+    const first = ++starts === 1;
+    if (first) await held;
+    await route.fulfill({ json: {
+      id: "same-attempt",
+      questions: [{ prompt: first ? "Late response" : "Which line?", choices: ["Goal line", "Sideline"], diagram: "choices" }],
+    } });
+  });
+  await signIn(page, "fictional-adult@example.test");
+  const start = page.getByRole("button", { name: "Take quiz", exact: true });
+  try {
+    await start.click();
+    await expect(start).toBeDisabled();
+    await expect(page.getByText(/quiz took too long to open/i)).toBeVisible({ timeout: 15000 });
+    await expect(start).toBeEnabled();
+    expect(starts).toBe(1);
+    await start.click();
+    await expect(page.getByText("Which line?", { exact: true })).toBeVisible();
+  } finally {
+    release();
+  }
+  await expect(page.getByRole("button", { name: "Goal line", exact: true })).toBeVisible();
+  await expect(page.getByText("Late response")).toHaveCount(0);
+  expect(starts).toBe(2);
+});

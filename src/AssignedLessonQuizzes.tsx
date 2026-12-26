@@ -174,7 +174,11 @@ export function AssignedLessonQuizzes({
     lesson: string;
     questions: QuizQuestion[];
   } | null>(null);
-  const opening = useRef<{ lesson: string } | null>(null);
+  const opening = useRef<{ lesson: string; controller: AbortController } | null>(null);
+  const [timedOut, setTimedOut] = useState<string | null>(null);
+  useEffect(() => () => {
+    opening.current?.controller.abort("context changed");
+  }, [client, athlete, readOnly]);
   const submission = useRef<AbortController | null>(null);
   useEffect(() => () => {
     submission.current?.abort();
@@ -319,6 +323,7 @@ export function AssignedLessonQuizzes({
         // A withdrawn lesson must also invalidate a start still in flight.
         // Its eventual reply cannot replace a newer quiz, even on reassignment.
         if (opening.current && !combined.has(opening.current.lesson)) {
+          opening.current.controller.abort();
           opening.current = null;
           setBusy(false);
         }
@@ -363,22 +368,27 @@ export function AssignedLessonQuizzes({
   }
   async function start(lesson: string) {
     if (busy || opening.current || (attempt && !finished)) return;
-    const request = { lesson };
+    const request = { lesson, controller: new AbortController() };
+    setTimedOut(null);
     opening.current = request;
     setBusy(true);
     setError("");
     try {
-      const { data, error } = await client.rpc("start_lesson_quiz", {
-        athlete,
-        lesson,
-      });
+      const { data, error } = await withProgressDeadline(
+        request.controller,
+        client.rpc("start_lesson_quiz", { athlete, lesson })
+          .abortSignal(request.controller.signal),
+      );
       if (error) throw error;
-      if (opening.current !== request) return;
+      if (opening.current !== request || request.controller.signal.aborted) return;
       setAttempt({ ...data, lesson });
       setResult(null);
     } catch {
-      if (opening.current === request)
-        setError("This quiz could not be opened for this athlete.");
+      if (opening.current === request) {
+        if (request.controller.signal.reason === "context changed") return;
+        if (request.controller.signal.aborted) setTimedOut(lesson);
+        else setError("This quiz could not be opened for this athlete.");
+      }
     } finally {
       if (opening.current === request) {
         opening.current = null;
@@ -499,6 +509,9 @@ export function AssignedLessonQuizzes({
               Return to your open quiz
             </button>
           </div>
+        )}
+        {!readOnly && timedOut === d.id && (
+          <p role="alert">The quiz took too long to open. Check your connection and try the quiz again.</p>
         )}
         {!readOnly && (!attempt || finished) && (
           <button
