@@ -13,7 +13,7 @@ import {
   RefreshCw,
   ShieldCheck,
 } from "lucide-react";
-import { DRILLS } from "./data";
+import { demoPractice } from "./publicFeatures/demoPractice";
 import { planFor, type Profile, type Drill } from "./model";
 import type { PrivatePlayer } from "./accounts";
 import {
@@ -83,7 +83,7 @@ export function AthleteTraining({
       void Promise.all([
         service.load(player),
         demo
-          ? Promise.resolve(DRILLS)
+          ? Promise.resolve(demoPractice)
           : service.plan
             ? service.plan(player)
             : Promise.resolve([]),
@@ -133,7 +133,7 @@ export function AthleteTraining({
     const [next, items, paused] = await Promise.all([
       service.load(player),
       demo
-        ? Promise.resolve(DRILLS)
+        ? Promise.resolve(demoPractice)
         : service.plan
           ? service.plan(player)
           : Promise.resolve([]),
@@ -185,7 +185,7 @@ export function AthleteTraining({
     guardian: player.age_group !== "18+",
   };
   const assigned = !demo ? state?.assigned_workout : null;
-  const plan = assigned?.eligible
+  const plan = demo ? available : assigned?.eligible
     ? orderedWorkoutPlan(assigned, available, profile)
     : planFor(profile, available);
   if (state && client && !demo && !controlsOnly && state.is_family && !state.is_parent && !assigned?.eligible && !plan.length && !state.workouts.length && !savedPractice && !session) {
@@ -466,12 +466,16 @@ export function AthleteTraining({
               {plan.length > 0 && (
                 <details className="session-fit" open={view !== "today"}>
                   <summary>Why this session?</summary>
-                  <p>
-                    Matched to age {player.age_group},{" "}
-                    {player.experience.toLowerCase()},{" "}
-                    {player.position.toLowerCase()} and{" "}
-                    {player.goal.toLowerCase()}.
-                  </p>
+                  {demo ? (
+                    <p>Every sample athlete practices the same two skills. Read a route and find open space on the field.</p>
+                  ) : (
+                    <p>
+                      Matched to age {player.age_group},{" "}
+                      {player.experience.toLowerCase()},{" "}
+                      {player.position.toLowerCase()} and{" "}
+                      {player.goal.toLowerCase()}.
+                    </p>
+                  )}
                 </details>
               )}
               {!state.can_record && (
@@ -876,7 +880,7 @@ function DemoGuidedWorkout({
     [checked, setChecked] = useState(false),
     [ready, setReady] = useState(false),
     [cancel, setCancel] = useState(false);
-  const drill = DRILLS.find((d) => d.id === drills[index])!;
+  const drill = demoPractice.find((d) => d.id === drills[index])!;
   return (
     <Modal
       title={`${profile.name}’s guided practice`}
