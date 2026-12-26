@@ -50,12 +50,7 @@ import { AccountInvitationGate } from "./AccountInvitationGate";
 import { MotionShell } from "./Experience";
 import { usePwa } from "./pwa";
 import { InstallApp } from "./InstallApp";
-import { FamilyDemo } from "./FamilyDemo";
 import { Home } from "./Home";
-import { Membership } from "./Membership";
-import { Contact } from "./Contact";
-import { MeetTheStaff } from "./MeetTheStaff";
-import { CustomerHelp } from "./CustomerHelp";
 import { SocialLinks } from "./SocialLinks";
 import { QuickHelp } from "./QuickHelp";
 import { appSurface, nativeApp } from "./mobile";
@@ -69,6 +64,13 @@ import { useNativeApp } from "./useNativeApp";
 import { isStaff } from "./roles";
 import { navigationFor, isDemoPage } from "./views";
 import { PrivateHeader, PrivateFooter } from "./PrivateShell";
+// Keep the homepage independent of screens a visitor has not opened.
+const Membership = lazy(() => import("./Membership").then(m => ({ default: m.Membership })));
+const FamilyDemo = lazy(() => import("./FamilyDemo").then(m => ({ default: m.FamilyDemo })));
+const CustomerHelp = lazy(() => import("./CustomerHelp").then(m => ({ default: m.CustomerHelp })));
+const MeetTheStaff = lazy(() => import("./MeetTheStaff").then(m => ({ default: m.MeetTheStaff })));
+const Contact = lazy(() => import("./Contact").then(m => ({ default: m.Contact })));
+
 // Load member and staff screens only when the active route needs them.
 const TrainingWorkspace = lazy(() => import("./StaffTraining").then(m => ({ default: m.TrainingWorkspace })));
 const AssignTrainingWorkspace = lazy(() => import("./StaffTraining").then(m => ({ default: m.AssignTrainingWorkspace })));
