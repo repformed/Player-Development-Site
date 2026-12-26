@@ -241,7 +241,7 @@ export function publicModuleImports(path, oldText, newText, ts, guideMerge = fal
   const reviewedScreens = path === "src/App.tsx" &&
     digest(oldText) === "665ba620be8e2461687ab73fadac9b0a90d5cff7e48179d1d7adcb7233e51952" &&
     digest(newText) === "27688f2b60ac3f40d9b053bedb25da34ce98add0241b0b618f3d928b3b084b15";
-  // Only the reviewed App pair may keep previous lazy screens and defer these five routes.
+  // Only the reviewed App pair may keep previous lazy screens and defer these four routes.
   const visitorScreens = path === "src/App.tsx" &&
     digest(oldText) === "27688f2b60ac3f40d9b053bedb25da34ce98add0241b0b618f3d928b3b084b15" &&
     digest(newText) === "f2be63c71cdf9f62a21ad5ecf88b47dad5544066ea04126826e80df05029d8aa";
