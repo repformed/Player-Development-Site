@@ -13,7 +13,7 @@ import {
   RefreshCw,
   ShieldCheck,
 } from "lucide-react";
-import { DRILLS } from "./data";
+import { demoPractice } from "./publicFeatures/demoPractice";
 import { planFor, type Profile, type Drill } from "./model";
 import type { PrivatePlayer } from "./accounts";
 import {
@@ -82,7 +82,7 @@ export function AthleteTraining({
     // A resume outage must block a new practice, but never erase IQ lessons.
     return Promise.all([
       service.load(player),
-      controlsOnly ? [] : demo ? DRILLS : service.plan?.(player) ?? [],
+      controlsOnly ? [] : demo ? demoPractice : service.plan?.(player) ?? [],
       resumes && !controlsOnly
         ? resumes.load(player.id).catch(() => undefined)
         : null,
@@ -189,7 +189,7 @@ export function AthleteTraining({
     guardian: player.age_group !== "18+",
   };
   const assigned = !demo ? state?.assigned_workout : null;
-  const plan = assigned?.eligible
+  const plan = demo ? available : assigned?.eligible
     ? orderedWorkoutPlan(assigned, available, profile)
     : planFor(profile, available);
   const pausedProgress =
@@ -478,10 +478,14 @@ export function AthleteTraining({
               {plan.length > 0 && (
                 <details className="session-fit" open={view !== "today"}>
                   <summary>Why this session?</summary>
-                  <p>
-                    Your focus is {player.goal.toLowerCase()}.{" "}
-                    {player.position} · {player.experience}
-                  </p>
+                  {demo ? (
+                    <p>Every sample athlete practices the same two skills. Read a route and find open space on the field.</p>
+                  ) : (
+                    <p>
+                      Your focus is {player.goal.toLowerCase()}.{" "}
+                      {player.position} · {player.experience}
+                    </p>
+                  )}
                 </details>
               )}
               {!state.can_record && (
@@ -887,7 +891,7 @@ function DemoGuidedWorkout({
     [checked, setChecked] = useState(false),
     [ready, setReady] = useState(false),
     [cancel, setCancel] = useState(false);
-  const drill = DRILLS.find((d) => d.id === drills[index])!;
+  const drill = demoPractice.find((d) => d.id === drills[index])!;
   return (
     <Modal
       title={`${profile.name}’s guided practice`}

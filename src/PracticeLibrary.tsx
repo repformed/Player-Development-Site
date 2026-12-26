@@ -307,9 +307,8 @@ function LibraryForProfile({ client, athlete, refresh, onSaved }: Props) {
         parent
       </p>
       <p>
-        Start by pointing or drawing. For a walkthrough, use a clear, level space, flat markers and a soft ball when needed. Walk
-        each action without contact. Stop if anything hurts. Use a second day
-        for session B.
+        No equipment needed. Use a clear, level space. Walk each action without
+        contact. Stop if anything hurts. Save session B for another day.
       </p>
       {clipError && <p role="status">
         Videos could not load. You can still use the written steps.{" "}
@@ -334,7 +333,7 @@ function LibraryForProfile({ client, athlete, refresh, onSaved }: Props) {
             <strong>{c.title}</strong>
           </summary>
           {walkthroughs[c.track] && (
-            <p><strong>Try it on paper</strong> · {walkthroughs[c.track]}</p>
+            <p><strong>Picture the play</strong> · {walkthroughs[c.track]}</p>
           )}
           <p><strong>Walk it through</strong> · {c.steps}</p>
           {(() => {
