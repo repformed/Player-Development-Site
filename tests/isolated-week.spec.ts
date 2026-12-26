@@ -409,6 +409,12 @@ test("four athlete submissions, two households, owner first load, retry and week
         return r.fulfill({ json: response });
       });
       const page = await context.newPage();
+      if (role === "owner") {
+        // Keep background reads deterministic while the athlete tabs submit.
+        const now = Date.now();
+        await page.clock.install({ time: now });
+        await page.clock.pauseAt(now + 1000);
+      }
       page.setDefaultTimeout(12000);
       tabs.push(page);
       await page.goto("./?source=app#workspace");
@@ -782,8 +788,11 @@ test("four athlete submissions, two households, owner first load, retry and week
         }
       }
     }
-    await owner.reload();
+    // One scheduled check updates all eight scores before any reload.
+    await owner.clock.fastForward(5000);
     await checkOwner(final, 3);
+    await owner.reload();
+    await checkOwner(final, 4);
     expect(new Set(tabs.map((p) => p.context())).size).toBe(7);
     expect(submitted.size).toBe(4);
     for (const [i, person] of people.entries()) {
@@ -807,7 +816,7 @@ test("four athlete submissions, two households, owner first load, retry and week
         )
       ).rows,
     ).toEqual([{ n: 1 }]);
-    expect(ledger).toEqual({ saves: 16, videos: 2, ownerReads: 3 });
+    expect(ledger).toEqual({ saves: 16, videos: 2, ownerReads: 4 });
     expect(
       (
         await db.query<{ n: number }>(
