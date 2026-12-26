@@ -51,7 +51,8 @@ import { MotionShell } from "./Experience";
 import { usePwa } from "./pwa";
 import { InstallApp } from "./InstallApp";
 import { Home } from "./Home";
-// CustomerHelp also provides shared header styles on every route.
+// Home availability and header layout use these styles before any navigation.
+import "./memberships.css";
 import { CustomerHelp } from "./CustomerHelp";
 import { SocialLinks } from "./SocialLinks";
 import { QuickHelp } from "./QuickHelp";
