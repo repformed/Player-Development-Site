@@ -790,3 +790,22 @@
 @media (min-width: 380px) and (max-width: 760px) {
   .plan-shortcuts .plan-rates { min-inline-size: min(7rem, 32vw); }
 }
+
+/* Reserve space for the five phone sections until each first comes into view.
+   Let the browser lay them out as they approach. Keep keyboard focus, print
+   and reduced-motion layouts independent of the reveal observer. */
+@media screen and (max-width: 700px) and (prefers-reduced-motion: no-preference) {
+  .home-package-journey > :where(.reveal[data-visible="false"]:not(:focus-within)) {
+    content-visibility: auto;
+    contain-intrinsic-block-size: auto 900px;
+  }
+  .home-package-journey > .reveal:has(> .home-package-path) {
+    contain-intrinsic-block-size: auto clamp(1095px, calc(2430px - 190vw), 1820px);
+  }
+  .home-package-journey > .athlete-paths-section {
+    contain-intrinsic-block-size: auto 1320px;
+  }
+  .home-package-journey > .reveal:has(> .home-finish) {
+    contain-intrinsic-block-size: auto clamp(490px, calc(850px - 68vw), 585px);
+  }
+}
