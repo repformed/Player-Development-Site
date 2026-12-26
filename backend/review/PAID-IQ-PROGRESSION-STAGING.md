@@ -1,0 +1,11 @@
+# Paid Football IQ progression gate (isolated review only)
+
+This candidate shared gate is evaluated against disposable data only. It handles every paid tier identically for Football IQ: Week 1 opens when a **trusted** activation is effective, and the next weekly pair opens at Monday 12:00 a.m. America/Chicago only after both quizzes in every earlier pair reached at least 80%. Retakes never lower earned eligibility. A new enrollment cannot use bystander, prior-pilot, before-start, or future quiz attempts. Stable curriculum IDs replace parsing a title. Absence of a paid grant cannot pass this paid gate.
+
+Do not automatically apply or connect this draft. It does not classify existing accounts, alter the invited adult pilot or showcase, accept payment, create entitlements, or change an existing grant. The checked-in generic package policy currently has no trusted purchase-to-activation path. Before release:
+
+1. Reconcile which deployed schema and package entry points are authoritative. Produce the paid grant only from a verified successful server-side fulfillment event (never from client input, redirect, pending payment, profile creation, or a raw test fixture). Review idempotency, corrections, preserving the original activation on continuous renewals, and behavior after an actual lapse. Keep invited accounts on an explicit, reviewed legacy route; a missing paid grant must not fall back to legacy for a paid account.
+2. Approve the 48 stable lesson/resource pairs and matching quiz releases as a complete set. Use one reviewed authorization boundary for paid lesson list, assignment routes, media/signing, completion, quiz start/submit, progress, and applicable staff views. Existing public/assigned/demo paths must not accidentally grant a paid profile future curriculum. Keep guardian/age, ownership and role checks; the internal progression function does not replace them.
+3. In a matching nonproduction environment, replay all four connected roles using disposable records and the real wrappers. Confirm Week 1-on-activation, Monday and both quiz thresholds, distinct sibling isolation, stable progress across reload, old invited access unchanged, and no writes to live accounts. Only ordinary independent review can clear deployment.
+
+Run the policy fixture with `npx vitest run src/paidIqProgression.test.ts --maxWorkers=1`.
