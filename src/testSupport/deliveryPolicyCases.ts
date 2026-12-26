@@ -322,15 +322,15 @@ export function deliveryPolicyCases(
   it("validates time zones and DST at the server, rejecting skipped/repeated local time", async () => {
     await as("", "postgres");
     expect(
-      await result<string>(
-        "select public.delivery_wall_instant('2026-11-01','08:00','America/Chicago')::text r",
+      await result<boolean>(
+        "select public.delivery_wall_instant('2026-11-01','08:00','America/Chicago') = timestamptz '2026-11-01 14:00:00+00' as r",
       ),
-    ).toContain("14:00:00");
+    ).toBe(true);
     expect(
-      await result<string>(
-        "select public.delivery_wall_instant('2026-10-25','08:00','America/Chicago')::text r",
+      await result<boolean>(
+        "select public.delivery_wall_instant('2026-10-25','08:00','America/Chicago') = timestamptz '2026-10-25 13:00:00+00' as r",
       ),
-    ).toContain("13:00:00");
+    ).toBe(true);
     for (const [d, t, z] of [
       ["2026-11-01", "01:30", "America/Chicago"],
       ["2026-03-08", "02:30", "America/Chicago"],

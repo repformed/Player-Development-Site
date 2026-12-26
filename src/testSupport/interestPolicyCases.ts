@@ -249,9 +249,25 @@ export function interestPolicyCases(f: Setup) {
         "select count(*)::integer as v from public.staff_notification_jobs",
       ),
     ).toBe(0);
+    // PGlite can return the same clock tick for submission and activation.
+    // The historical case requires a strictly earlier request (the cutoff is inclusive).
+    await expect
+      .poll(() =>
+        scalar<boolean>(
+          "select created_at < clock_timestamp() as v from public.interest_requests where id=$1",
+          [f.id(400)],
+        ),
+      )
+      .toBe(true);
     await db().exec(
       "update public.staff_notification_settings set email_enabled=true",
     );
+    expect(
+      await scalar<boolean>(
+        "select i.created_at < s.email_since as v from public.interest_requests i cross join public.staff_notification_settings s where i.id=$1",
+        [f.id(400)],
+      ),
+    ).toBe(true);
     await service();
     expect(
       await scalar<number>(
