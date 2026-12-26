@@ -1,0 +1,32 @@
+name: Fictional staging bundle
+on:
+  pull_request:
+    branches: [review/stage-shared-practice-1226]
+permissions:
+  contents: read
+jobs:
+  bundle:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'review/solo-staging-build-1226'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 7b728bf128cc19ab400664f3b3bb37a6fd54d84f
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - run: npm ci --ignore-scripts
+      - run: npm run build
+      - run: |
+          grep -q 'No equipment needed' dist/assets/index-*.js
+          test "$(git rev-parse HEAD)" = "7b728bf128cc19ab400664f3b3bb37a6fd54d84f"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fictional-stage-shell
+          retention-days: 1
+          path: |
+            dist/assets/*.js
+            dist/assets/*.css
+            dist/index.html
+            dist/sw.js
