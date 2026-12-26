@@ -50,8 +50,10 @@ import { AccountInvitationGate } from "./AccountInvitationGate";
 import { MotionShell } from "./Experience";
 import { usePwa } from "./pwa";
 import { InstallApp } from "./InstallApp";
+// Shared keyboard scroll padding, home availability and header styles must
+// be available before any visitor opens the demo or packages.
+import "./learningExample.css";
 import { Home } from "./Home";
-// Home availability and header layout use these styles before any navigation.
 import "./memberships.css";
 import { CustomerHelp } from "./CustomerHelp";
 import { SocialLinks } from "./SocialLinks";
