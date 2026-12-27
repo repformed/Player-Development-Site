@@ -1,0 +1,29 @@
+name: Fictional staging bundle
+on:
+  pull_request:
+    branches: [review/stage-guide-touch-1227]
+permissions:
+  contents: read
+jobs:
+  bundle:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'review/stage-157-bundle'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ecfaf39e3c2ff56268943e746fdd9aa6920f4848
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - run: npm ci --ignore-scripts
+      - run: npm run build
+      - run: |
+          grep -q 'No equipment needed' dist/assets/*.js
+          test "$(git rev-parse HEAD)" = "ecfaf39e3c2ff56268943e746fdd9aa6920f4848"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fictional-stage-shell
+          retention-days: 1
+          include-hidden-files: true
+          path: dist/
