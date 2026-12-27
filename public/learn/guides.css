@@ -6,3 +6,14 @@
 .eyebrow { overflow-wrap: anywhere; }
 .hero > * { min-width: 0; }
 .wrap { overflow-wrap: anywhere; }
+
+/* Keep standalone navigation links easy to tap when text wraps. */
+.crumb > a, .bottom a, .card > a:not(.button) {
+  display: inline-flex;
+  align-items: center;
+  vertical-align: middle;
+  min-height: 44px;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.bottom nav { min-width: 0; }

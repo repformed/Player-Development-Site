@@ -3740,3 +3740,15 @@ footer {
     animation: none !important;
   }
 }
+
+/* Keep help and legal links reachable by touch on the sign-in screen. */
+.private-footer nav > a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.private-footer nav { row-gap: 4px; }
+.private-help { min-width: 44px; justify-content: center; }
+.auth-secondary > a { display: inline-flex; align-items: center; min-height: 44px; max-width: 100%; }
