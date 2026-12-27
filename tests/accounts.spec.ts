@@ -887,7 +887,8 @@ test("Owner manages five levels with protected self access, confirmation, cancel
     name: "All accounts",
     exact: true,
   });
-  if (await allAccounts.isVisible()) await allAccounts.click();
+  await allAccounts.click();
+  await expect(page.locator("details.access-person > summary")).toHaveCount(2);
   for (const summary of await page
     .locator("details.access-person > summary")
     .all())
