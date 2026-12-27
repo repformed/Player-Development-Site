@@ -1815,6 +1815,17 @@ test("app login reaches the dashboard while a restored settings route stays in s
   await expect(
     page.getByRole("heading", { name: "Account settings." }),
   ).toBeVisible();
+  let offline = true;
+  await page.route("**/content-config.json", (route) =>
+    offline ? route.abort("internetdisconnected") : route.fallback(),
+  );
+  await page.reload();
+  const retry = page.getByRole("button", { name: "Try again", exact: true });
+  await expect(retry).toBeVisible();
+  offline = false;
+  await page.evaluate(() => window.dispatchEvent(new Event("online")));
+  await expect(page.getByRole("heading", { name: "Account settings." })).toBeVisible();
+  await expect(page).toHaveURL(/#account$/);
 });
 
 test("an athlete can retry a stalled quiz start without a second automatic request", async ({ page, context }) => {

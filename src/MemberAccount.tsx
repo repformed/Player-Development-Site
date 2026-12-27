@@ -75,6 +75,18 @@ export function MemberAccountPage({
         <p role="status">Checking the secure account service.</p>
       </main>
     );
+  if (shared.retryConfig)
+    return (
+      <main className="page narrow member-page">
+        <h1 tabIndex={-1}>Account connection interrupted</h1>
+        <p role="status">
+          Check your connection. We’ll try again when your device is back online.
+        </p>
+        <button className="button" type="button" onClick={shared.retryConfig}>
+          Try again
+        </button>
+      </main>
+    );
   if (!shared.service || !shared.membersEnabled)
     return (
       <main className="page member-page">

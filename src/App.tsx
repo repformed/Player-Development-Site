@@ -224,7 +224,8 @@ export default function App() {
   useEffect(() => {
     // A restored session must keep its deep link. Only an actual sign-in from
     // the account form should send the user to the dashboard.
-    if (!shared.loading && !shared.signedIn) wasSignedOut.current = true;
+    if (!shared.loading && !shared.signedIn && !shared.retryConfig)
+      wasSignedOut.current = true;
     if (
       mobile &&
       shared.signedIn &&
@@ -235,7 +236,7 @@ export default function App() {
       go("workspace");
     wasSignedIn.current = shared.signedIn;
     if (shared.signedIn) wasSignedOut.current = false;
-  }, [mobile, shared.loading, shared.signedIn, page]);
+  }, [mobile, shared.loading, shared.signedIn, shared.retryConfig, page]);
   useEffect(() => {
     const fn = () => {
       const next = safeHash(),

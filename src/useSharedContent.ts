@@ -1,5 +1,5 @@
 import { createSessionRestoration } from "./sessionRestoration";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import {
   connectSharedContent,
@@ -40,10 +40,13 @@ export function useSharedContent() {
   const [loading, setLoading] = useState(true);
   const [membersEnabled, setMembersEnabled] = useState(false);
   const [signupEnabled, setSignupEnabled] = useState(false);
+  const [configAttempt, setConfigAttempt] = useState(0);
+  const [configUnavailable, setConfigUnavailable] = useState(false);
   const [connectionError, setConnectionError] = useState("");
   useEffect(() => {
     let stopped = false;
     let unsubscribe: (() => void) | undefined;
+    let configRead = false;
     const configRequest = new AbortController();
     const configTimeout = setTimeout(() => configRequest.abort(), 15000);
     const restoration = createSessionRestoration<Session | null>((current) => {
@@ -67,6 +70,7 @@ export function useSharedContent() {
           clearTimeout(configTimeout);
         }
         const config = parseSharedConfig(raw);
+        configRead = true;
         if (stopped) return;
         if (config && raw.interestIntakeEnabled === true)
           setInterestEndpoint(
@@ -123,6 +127,7 @@ export function useSharedContent() {
           return current.data.session;
         });
       } catch (caught) {
+        if (!stopped && !configRead) setConfigUnavailable(true);
         const e = configRequest.signal.aborted
           ? new Error(
               "The account service did not respond. Reload this page while connected to try again.",
@@ -154,7 +159,20 @@ export function useSharedContent() {
       configRequest.abort();
       unsubscribe?.();
     };
-  }, []);
+  }, [configAttempt]);
+  const retryConfig = useCallback(() => {
+    if (!configUnavailable || loading || service) return;
+    setConfigUnavailable(false);
+    setConnectionError("");
+    setError("");
+    setLoading(true);
+    setConfigAttempt((attempt) => attempt + 1);
+  }, [configUnavailable, loading, service]);
+  useEffect(() => {
+    if (!configUnavailable || loading || service) return;
+    window.addEventListener("online", retryConfig, { once: true });
+    return () => window.removeEventListener("online", retryConfig);
+  }, [configUnavailable, loading, service, retryConfig]);
   useEffect(() => {
     let stopped = false;
     if (!service || !session) return;
@@ -267,6 +285,7 @@ export function useSharedContent() {
     membersEnabled,
     signupEnabled,
     connectionError,
+    retryConfig: configUnavailable ? retryConfig : undefined,
     clearConnectionError: () => setConnectionError(""),
     configured: Boolean(service),
     signedIn: Boolean(session),
