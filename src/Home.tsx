@@ -14,6 +14,29 @@ import { useMotion } from "./motion";
 
 const BackToTop = lazy(() => import("./publicFeatures/BackToTop"));
 
+// A visitor can Tab into the static page while React is starting. When that
+// page is replaced, keep the first keyboard stop instead of losing focus.
+function preserveStartupFocus() {
+  const fallback = document.querySelector(".startup-fallback");
+  const root = fallback?.parentElement;
+  if (!fallback || !root || !("MutationObserver" in window)) return;
+  let focused = fallback.contains(document.activeElement);
+  fallback.addEventListener("focusin", () => { focused = true; });
+  fallback.addEventListener("focusout", event => {
+    if ((event as FocusEvent).relatedTarget) focused = false;
+  });
+  const observer = new MutationObserver(() => {
+    if (fallback.isConnected) return;
+    observer.disconnect();
+    if (focused && document.activeElement === document.body &&
+        root.querySelector(".website-layout:not(.is-private) main.home")) {
+      root.querySelector<HTMLElement>(".skip-to-content")?.focus();
+    }
+  });
+  observer.observe(root, { childList: true });
+}
+preserveStartupFocus();
+
 const media = `${import.meta.env.BASE_URL}media/`;
 
 // Some desktop browsers preload native lazy images several screens ahead.
