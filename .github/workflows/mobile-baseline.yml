@@ -1,0 +1,31 @@
+name: Public mobile checks
+on:
+  pull_request:
+    branches: [review/mobile-release-1226]
+permissions: {}
+jobs:
+  mobile:
+    if: github.head_ref == 'review/mobile-verified-1226' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.20.0'
+      - run: npm install --ignore-scripts --no-fund --no-audit lighthouse@12.8.2
+      - name: Mobile visitor check
+        run: |
+          mkdir reports
+          for page in home football-iq learn home parent-guide offensive-line-fundamentals home online-football-training home home; do
+            url=https://repformed.com/
+            if [ "$page" != home ]; then url="$url$page/"; fi
+            file=reports/$page-$RANDOM.json
+            ./node_modules/.bin/lighthouse "$url" --only-categories=performance,accessibility,best-practices,seo --chrome-flags="--headless" --quiet --output=json --output-path="$file"
+            node -e 'let r=JSON.parse(require("node:fs").readFileSync(process.argv[1])); console.log("RESULT",r.finalDisplayedUrl,Object.values(r.categories).map(c=>c.score),["first-contentful-paint","largest-contentful-paint","total-blocking-time","cumulative-layout-shift","speed-index"].map(k=>r.audits[k].numericValue)); for(let v of Object.values(r.audits))if(v.score!=null&&v.score<.91)console.log(v.id,v.displayValue)' "$file"
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: public-mobile-results
+          path: reports/*.json
+          retention-days: 1
