@@ -1,5 +1,5 @@
 import { FootballPhoto } from "./publicFeatures/FootballPhoto";
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { lazy, memo, Suspense, useEffect, useRef, useState } from "react";
 import {
   ArrowRight,
   ArrowUpRight,
@@ -46,11 +46,36 @@ function FieldIllustration() {
 
 export function Home() {
   const { enabled } = useMotion();
+  return <HomeContent enabled={enabled} />;
+}
+
+// Account and library updates can render the shell several times on startup.
+// Pass only the motion flag so unrelated updates skip the public page.
+const HomeContent = memo(function HomeContent({ enabled }: { enabled: boolean }) {
+  // Start on the same still as reduced-motion visitors when bandwidth is scarce.
+  // A deliberate play request only applies to this visit.
+  const [waitForPlay, setWaitForPlay] = useState(() => {
+    const network = (navigator as Navigator & {
+      connection?: { saveData?: boolean; effectiveType?: string; downlink?: number };
+    }).connection;
+    return (
+      network?.saveData === true ||
+      // Without a speed estimate, let phone visitors choose when to fetch the loop.
+      ((network?.downlink ?? 0) <= 0 && window.matchMedia("(max-width:700px)").matches) ||
+      (network?.downlink !== undefined && network.downlink > 0 && network.downlink < 2.5) ||
+      ["slow-2g", "2g", "3g"].includes(network?.effectiveType ?? "") ||
+      window.matchMedia("(prefers-reduced-data: reduce)").matches
+    );
+  });
   const [videoPaused, setVideoPaused] = useState(false);
+  const [filmFailed, setFilmFailed] = useState(false);
+  const filmLabel = waitForPlay
+    ? "Play background video"
+    : videoPaused ? "Resume background video" : "Pause background video";
   return (
     <main className="home home-package-journey">
       <section className="hero">
-        <AthleteScene paused={videoPaused} />
+        <AthleteScene paused={videoPaused} waitForPlay={waitForPlay} onFailure={setFilmFailed} onBlocked={setVideoPaused} />
         <div className="hero-copy">
           <div className="sport-tag">
             <span /> FOOTBALL · PLAYER DEVELOPMENT
@@ -77,20 +102,19 @@ export function Home() {
             <a className="text-button" href="#membership">Compare packages</a>
           </div>
         </div>
-        {enabled && (
+        {enabled && !filmFailed && (
           <button
             className="hero-motion-control"
             type="button"
-            aria-label={
-              videoPaused ? "Resume background video" : "Pause background video"
-            }
-            title={
-              videoPaused ? "Resume background video" : "Pause background video"
-            }
-            aria-pressed={videoPaused}
-            onClick={() => setVideoPaused((value) => !value)}
+            aria-label={filmLabel}
+            title={filmLabel}
+            aria-pressed={waitForPlay ? undefined : videoPaused}
+            onClick={() => {
+              if (waitForPlay) setWaitForPlay(false);
+              else setVideoPaused((value) => !value);
+            }}
           >
-            {videoPaused ? (
+            {waitForPlay || videoPaused ? (
               <Play size={16} aria-hidden="true" />
             ) : (
               <Pause size={16} aria-hidden="true" />
@@ -366,5 +390,5 @@ export function Home() {
       </Suspense>
     </main>
   );
-}
+});
 import "./publicFeatures/contact-reflow.css";

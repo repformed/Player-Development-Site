@@ -7,6 +7,18 @@
       name="viewport"
       content="width=device-width, initial-scale=1.0, viewport-fit=cover"
     />
+    <script>
+      if (!location.search && (!location.hash || location.hash === "#home") && matchMedia("(max-width:700px)").matches) {
+        const preload = document.createElement("link");
+        preload.rel = "preload";
+        preload.as = "image";
+        preload.type = "image/webp";
+        preload.fetchPriority = "high";
+        preload.href = "./assets/solo-football.webp";
+        preload.id = "early-portrait";
+        document.head.append(preload);
+      }
+    </script>
     <meta name="theme-color" content="#181818" />
     <meta
       name="description"
