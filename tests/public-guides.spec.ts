@@ -33,12 +33,22 @@ test("reading checks explain mistakes, allow repeated answers and clear on reset
   page.on("request", r => { if (/\/rest\/v1|\/auth\/v1|\/functions\/v1/.test(r.url())) calls.push(r.url()); });
   for (const slug of ["football-iq", "offensive-line-fundamentals"]) {
     await page.goto(`./${slug}/`);
-    for (const form of await page.locator("form[data-quiz]").all()) {
-      await form.locator('input[value="1"]').check();
+    const answers = slug === "football-iq"
+      ? ["The player’s planned movement", "3rd & 2"]
+      : ["The names and order of the line positions", "No—the play call and team rules are still needed"];
+    const forms = page.locator("form[data-quiz]");
+    await expect(forms).toHaveCount(answers.length);
+    for (const [index, answer] of answers.entries()) {
+      const form = forms.nth(index);
+      const right = form.getByRole("radio", { name: answer, exact: true });
+      const choices = form.getByRole("radio");
+      await expect(choices).toHaveCount(3);
+      const wrong = form.locator("label").filter({ hasNotText: answer }).first().getByRole("radio");
+      await wrong.check();
       await form.getByRole("button", { name: "Check answer", exact: true }).click();
       await expect(form.getByRole("status")).not.toBeEmpty();
       await expect(form.getByRole("status")).not.toContainText("Correct:");
-      await form.locator('input[value="0"]').check();
+      await right.check();
       await expect(form.getByRole("status")).toBeEmpty();
       await form.getByRole("button", { name: "Check answer", exact: true }).dblclick();
       await expect(form.getByRole("status")).toContainText("Correct:");
@@ -75,7 +85,7 @@ test("guides have working public links, keyboard controls and accessible narrow 
     }
     if (slug === "football-iq") {
       const form = page.locator("form[data-quiz]").first();
-      await form.locator('input[value="0"]').focus();
+      await form.getByRole("radio", { name: "The player’s planned movement", exact: true }).focus();
       await page.keyboard.press("Space");
       await form.getByRole("button", { name: "Check answer", exact: true }).focus();
       await page.keyboard.press("Enter");
