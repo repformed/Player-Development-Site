@@ -361,6 +361,7 @@ export function previewShared(
     membersEnabled: true,
     signupEnabled: false,
     connectionError: "",
+    retryConfig: undefined,
     clearConnectionError: () => {},
     configured: true,
     signedIn: Boolean(role),
