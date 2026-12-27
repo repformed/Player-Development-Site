@@ -1,0 +1,30 @@
+name: Fictional staging bundle
+on:
+  pull_request:
+    branches: [review/stage-first-paint-1227]
+permissions:
+  contents: read
+jobs:
+  bundle:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'review/stage-155-bundle'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 5b619e89ea40e494d9c0363a8351dadbe56514f9
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - run: npm ci --ignore-scripts
+      - run: npm run build
+      - run: |
+          grep -q 'No equipment needed' dist/assets/*.js
+          test "$(git rev-parse HEAD)" = "5b619e89ea40e494d9c0363a8351dadbe56514f9"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fictional-stage-shell
+          retention-days: 1
+          include-hidden-files: true
+          path: dist/
+ No newline at end of file
