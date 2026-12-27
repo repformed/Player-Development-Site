@@ -7,6 +7,18 @@
       name="viewport"
       content="width=device-width, initial-scale=1.0, viewport-fit=cover"
     />
+    <script>
+      if (!location.search && (!location.hash || location.hash === "#home") && matchMedia("(max-width:700px)").matches) {
+        const preload = document.createElement("link");
+        preload.rel = "preload";
+        preload.as = "image";
+        preload.type = "image/webp";
+        preload.fetchPriority = "high";
+        preload.href = "./assets/solo-football.webp";
+        preload.id = "early-portrait";
+        document.head.append(preload);
+      }
+    </script>
     <meta name="theme-color" content="#181818" />
     <meta
       name="description"
@@ -43,56 +55,127 @@
       content="black-translucent"
     />
     <style>
+      body:has(.startup-fallback) { margin:0; background:#111; }
       .startup-fallback {
-        max-width: 42rem;
-        margin: 10vh auto;
-        padding: 2rem;
-        background: #181818;
-        color: #f5f1e8;
-        border-top: 3px solid #c7a45c;
-        font:
-          1rem/1.6 system-ui,
-          sans-serif;
+        box-sizing:border-box;
+        max-width:76rem;
+        min-height:100vh;
+        margin:0 auto;
+        padding:0 clamp(1.25rem, 5vw, 4rem) 4rem;
+        color:#faf5eb;
+        background:#111;
+        font:1rem/1.55 system-ui, sans-serif;
+        overflow-wrap:anywhere;
       }
-      .startup-fallback h1 {
-        margin: 0 0 1rem;
-        color: #f5f1e8;
-        font:
-          700 2rem/1.2 system-ui,
-          sans-serif;
+      .startup-fallback .startup-brand {
+        display:flex;
+        align-items:center;
+        gap:.75rem;
+        min-height:4.5rem;
+        border-bottom:1px solid #48453e;
+        font:700 1.4rem/1 system-ui, sans-serif;
+        letter-spacing:.04em;
       }
-      .startup-fallback p {
-        margin: 0.75rem 0;
-        color: inherit;
-        font: inherit;
+      .startup-fallback .startup-intro { padding:clamp(2rem,8vh,6rem) 0 2rem; }
+      .startup-fallback h1, .startup-fallback h2 {
+        margin:0 0 1rem;
+        color:inherit;
+        font:700 clamp(2.6rem, 9vw, 5.6rem)/.99 system-ui, sans-serif;
+        letter-spacing:-.02em;
+        text-transform:uppercase;
+        max-width:14ch;
       }
-      .startup-fallback a {
-        color: #e5c978;
-        text-decoration: underline;
-        text-underline-offset: 3px;
-        overflow-wrap: anywhere;
+      .startup-fallback h1 span { color:#dec07a; display:block; }
+      .startup-fallback h2 { font-size:1.55rem; max-width:none; line-height:1.15; }
+      .startup-fallback section { padding:1.5rem 0 .6rem; border-top:1px solid #48453e; }
+      .startup-fallback p { margin:.75rem 0 1rem; color:inherit; font:inherit; max-width:55ch; }
+      .startup-fallback a { color:#f5d895; text-decoration:underline; text-underline-offset:4px; }
+      .startup-fallback .startup-intro a { display:inline-block; }
+      .startup-fallback .startup-intro a:not(.startup-lesson) { padding:.6rem 0; }
+      .startup-fallback a.startup-lesson {
+        padding:.85rem 1rem;
+        margin:0 1.25rem .8rem 0;
+        font-weight:700;
+        background:#e1c27e;
+        color:#141414;
+        border-radius:4px;
+        text-decoration:none;
       }
-      .startup-fallback a:focus-visible {
-        outline: 3px solid #e5c978;
-        outline-offset: 4px;
+      .startup-fallback a:focus-visible { outline:3px solid #ffe19e; outline-offset:4px; }
+      .startup-fallback .startup-plans { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr)); gap:1.2rem; }
+      .startup-fallback .startup-plans dt { color:#f5d895; font-weight:700; }
+      .startup-fallback .startup-plans dd { margin:.25rem 0 0; }
+      @media (max-width:360px) { .startup-fallback h1 {font-size:2rem;} }
+      @media (max-width:700px) {
+        .startup-fallback .startup-intro {
+          box-sizing:border-box;
+          position:relative;
+          isolation:isolate;
+          overflow:hidden;
+          margin-inline:calc(-1 * clamp(1.25rem, 5vw, 4rem));
+          min-height:min(720px, calc(100svh - 80px));
+          display:flex;
+          flex-direction:column;
+          align-items:flex-start;
+          justify-content:flex-end;
+          padding:20px 22px 60px;
+          background:#111;
+        }
+        .startup-intro .startup-availability {
+          border-left:2px solid #dec07a;
+          padding-left:12px;
+          font-size:.875rem;
+          margin:8px 0 14px;
+        }
+        .startup-fallback .startup-intro p:first-of-type { margin-top:0; font-size:.9375rem; }
+        .startup-fallback a.startup-lesson { min-width:min(178px,calc(100% - 32px)); text-align:center; margin:0 0 8px; }
+        .startup-intro .startup-portrait {
+          position:absolute;
+          inset:0 -58% 0 auto;
+          width:165%;
+          max-width:none;
+          height:100%;
+          object-fit:cover;
+          object-position:center 88%;
+          filter:brightness(.38);
+          mask-image:linear-gradient(black 32%,transparent 94%);
+          z-index:-1;
+          pointer-events:none;
+        }
       }
+      @media (max-width:340px) {
+        .startup-fallback .startup-intro { min-height:clamp(591px, calc(100svh - 80px), 720px); }
+      }
+      @media (min-width:440px) and (max-width:700px) {
+        .startup-intro .startup-portrait {
+          width:720px;
+          right:calc(25% - 360px);
+          object-position:center 77%;
+        }
+      }
+      @media (min-width:701px) { .startup-portrait { display:none; } }
     </style>
     <noscript><style>.interactive-loading { display: none; }</style></noscript>
   </head>
   <body>
     <div id="root">
       <main class="startup-fallback" aria-label="Repformed website information">
-        <h1>Football Training for 12 Positions</h1>
-        <h2>Learn the game by position</h2>
-        <p>Football IQ. Purposeful practice. A clearer next step. We’re building
-          a learning and training path for families and adult athletes.</p>
-        <p>Prelaunch. Membership enrollment is not open; explore the proposed
-          plans and express interest. The existing private adult pilot is separate.</p>
+        <div class="startup-brand">
+          <img src="./brand/repformed-mark.svg" width="38" height="26" alt="" />
+          REPFORMED
+        </div>
+        <div class="startup-intro" id="demo">
+          <h1>Football Training <span>for 12 Positions</span></h1>
+          <p>See how your position fits the play. Try a free Football IQ lesson and check your answer without an account.</p>
+          <p class="startup-availability">Membership enrollment is not open. The invited adult pilot is separate.</p>
+          <a class="startup-lesson" href="/football-iq/#diagram">Try the free lesson</a>
+          <a href="/learn/">Browse free guides</a>
+        </div>
         <h2 id="membership">Explore the proposed packages</h2>
         <p>Football-IQ lessons and quizzes, guided practice and position development
           form the proposed training path. Membership enrollment is not open.</p>
         <p>Enable JavaScript to compare the four proposed packages.</p>
-        <h2 id="demo">Try a free Football IQ lesson</h2>
+        <h2>Try a free Football IQ lesson</h2>
         <p>The fictional interactive demo needs JavaScript. You can still read a
           <a href="/football-iq/">free Football IQ lesson</a> without an account.</p>
         <p>Read our <a href="/learn/">free football guides</a> without JavaScript.</p>
@@ -111,6 +194,31 @@
         <p>Opening an email link does not send a message or submit interest.</p>
       </main>
     </div>
+    <!-- Keep the inline fallback readable while Vite fetches the app and its CSS together. -->
+    <script>
+      if (!location.search && (!location.hash || location.hash === "#home")) {
+        let portrait = document.getElementById("early-portrait");
+        if (!portrait) {
+          portrait = document.createElement("link");
+          portrait.rel = "preload";
+          portrait.as = "image";
+          portrait.type = "image/webp";
+          portrait.fetchPriority = "high";
+          portrait.href = "./assets/solo-football.webp";
+          document.head.append(portrait);
+        }
+        const intro = document.querySelector(".startup-intro");
+        if (intro && matchMedia("(max-width:700px)").matches) {
+          const photo = new Image();
+          photo.alt = "";
+          photo.className = "startup-portrait";
+          photo.fetchPriority = "high";
+          photo.onerror = () => photo.remove();
+          photo.src = portrait.href;
+          intro.prepend(photo);
+        }
+      }
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
