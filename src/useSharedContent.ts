@@ -65,12 +65,12 @@ export function useSharedContent() {
               "Shared-publishing configuration is unavailable. Local demo publishing still works.",
             );
           raw = await response.json();
-          configRead = true;
         } finally {
           // Only configuration has this deadline, never an active Auth session.
           clearTimeout(configTimeout);
         }
         const config = parseSharedConfig(raw);
+        configRead = true;
         if (stopped) return;
         if (config && raw.interestIntakeEnabled === true)
           setInterestEndpoint(
