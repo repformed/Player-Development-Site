@@ -19,7 +19,7 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: npm run build
       - run: |
-          grep -q 'No equipment needed' dist/assets/index-*.js
+          grep -q 'No equipment needed' dist/assets/*.js
           test "$(git rev-parse HEAD)" = "588e3767f63722f01c0c7d7a14690d4d527d0c97"
       - uses: actions/upload-artifact@v4
         with:
