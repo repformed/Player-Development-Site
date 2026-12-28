@@ -15,7 +15,9 @@ import {
 const headers = {
   "Access-Control-Allow-Origin": origin,
   "Access-Control-Allow-Headers":
-    "authorization, apikey, content-type, x-client-info",
+    // Browser Run adds these two headers to requests from the private staging site.
+    // They do not grant access here. The parent session and profile checks below still apply.
+    "authorization, apikey, content-type, x-client-info, cf-access-client-id, cf-access-client-secret",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Cache-Control": "no-store",
 };
