@@ -1,0 +1,29 @@
+name: Fictional staging bundle
+on:
+  pull_request:
+    branches: [review/stage-family-status-1227]
+permissions:
+  contents: read
+jobs:
+  bundle:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'review/stage-166-bundle'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: df4fe2d20b2d6760414540cbfbe555b8100556da
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - run: npm ci --ignore-scripts
+      - run: npm run build
+      - run: |
+          grep -q 'No equipment needed' dist/assets/*.js
+          test "$(git rev-parse HEAD)" = "df4fe2d20b2d6760414540cbfbe555b8100556da"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fictional-stage-shell
+          retention-days: 1
+          include-hidden-files: true
+          path: dist/
