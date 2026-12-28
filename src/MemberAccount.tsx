@@ -1,3 +1,4 @@
+import { FamilySample } from "./FamilySample";
 import { ParentRequest } from "./ParentRequest";
 import { PasswordField } from "./PasswordField";
 import { FamilyProfileCard } from "./FamilyProfileCard";
@@ -1067,7 +1068,11 @@ function ConnectedAccount({
           </div>}
           {familyOverview && !selectedFamilyPlayer && !draft && userId &&
             window.location.origin === "https://repformed-v2-stage-20261216.pages.dev" &&
-            <ParentRequest key={userId} client={client} />}
+            <>
+              {shared.session?.user.email?.endsWith("@repformed-fixture.invalid") &&
+                <FamilySample key={userId} parent={userId} />}
+              <ParentRequest key={userId} client={client} />
+            </>}
           {draft ? (
             <PlayerEditor
               key={draft.id}
