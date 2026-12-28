@@ -280,7 +280,7 @@ const HomeContent = memo(function HomeContent({ enabled }: { enabled: boolean })
                   athlete-chosen drills.
                 </p>
                 <span className="path-detail">
-                  One progression for all ages, tailored to position and experience.
+                  All ages follow one progression by position and experience. Youth enrollment is closed.
                 </span>
               </div>
             </article>
