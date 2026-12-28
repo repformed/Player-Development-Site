@@ -228,14 +228,21 @@ function ProgressCalendar({
   ).getUTCDate();
   const pad = (month.getUTCDay() + 6) % 7;
   const today = chicagoDay.format(new Date());
-  const quizzes = calendar.lessons.flatMap((l) =>
-    (l.attempts || []).map((a) => ({
-      ...a,
+  const quizzes = calendar.lessons.flatMap((l) => {
+    if (l.best === null) return [];
+    // Calendar history may be rounded. Use the first date of the highest
+    // recorded attempt, and display only the authoritative best grade.
+    const best = (l.attempts ?? []).filter(a => Number.isFinite(Date.parse(a.date)))
+      .sort((a,b) => b.grade - a.grade || Date.parse(a.date) - Date.parse(b.date))[0];
+    if (!best || Math.abs(best.grade - l.best) > 0.5) return [];
+    return [{
+      date: best.date,
+      grade: l.best,
       kind: "Quiz",
       title: calendarTitle(l,calendar),
-      day: chicagoDay.format(new Date(a.date)),
-    })),
-  );
+      day: chicagoDay.format(new Date(best.date)),
+    }];
+  });
   const events = [
     ...quizzes,
     ...activity.map((a) => ({
@@ -573,24 +580,6 @@ export function ParentTracking({
                     "% · " +
                     (row.best >= 80 ? "Passed" : "Retry needed")}
               </p>
-              {!!row.attempts?.length && (
-                <details>
-                  <summary>Quiz grades ({row.attempts.length})</summary>
-                  <ul>
-                    {row.attempts.map((a, i) => (
-                      <li key={i}>
-                        {new Date(a.date).toLocaleDateString("en-US", {
-                          timeZone: "America/Chicago",
-                          month: "short",
-                          day: "numeric",
-                          year: "numeric",
-                        })}{" "}
-                        · {gradePercent(a.grade)}%
-                      </li>
-                    ))}
-                  </ul>
-                </details>
-              )}
               {drill && opened === row.id && (
                 <div>
                   <AssetPreview drill={drill} />
