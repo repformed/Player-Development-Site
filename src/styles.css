@@ -3753,7 +3753,7 @@ footer {
 .private-help { min-width: 44px; justify-content: center; }
 .auth-secondary > a { display: inline-flex; align-items: center; min-height: 44px; max-width: 100%; }
 
-@media (max-width: 380px) {
+@media (max-width: 440px) {
   .private-header:not(.parent-header) .private-header-top {
     padding-inline: 8px;
     gap: 4px;
