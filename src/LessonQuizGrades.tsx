@@ -238,6 +238,7 @@ function ScopedQuizGrades({
     let active = true;
     let pending: AbortController | undefined;
     let failed = false;
+    let failures = 0;
     const dashboard = !athlete && !lesson;
     async function load() {
       if (pending || failed || !active) return;
@@ -253,16 +254,21 @@ function ScopedQuizGrades({
         ]));
         if (!active) return;
         if (results.error || members?.error) {
-          failed = true;
+          const denied = results.status === 401 || results.status === 403 ||
+            results.error?.code === "42501";
+          if (denied) setRows([]);
+          failed = !dashboard || denied || ++failures >= 3;
           setError(results.error ? "Results could not be loaded." : "Roster could not be loaded.");
         } else {
+          failures = 0;
+          setError("");
           const grades = results.data || [];
           setRows(old => JSON.stringify(old) === JSON.stringify(grades) ? old : grades);
           if (members) setRoster(members.data || []);
         }
       } catch {
         if (active) {
-          failed = true;
+          failed = !dashboard || ++failures >= 3;
           setError("Results could not be loaded.");
         }
       } finally {
