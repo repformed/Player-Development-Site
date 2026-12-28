@@ -1,0 +1,29 @@
+name: Fictional staging bundle
+on:
+  pull_request:
+    branches: [review/stage-guided-week-1228]
+permissions:
+  contents: read
+jobs:
+  bundle:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'review/stage-171-bundle'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 25cdc50558450f05e2622f3e56e581a6afc46b69
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - run: npm ci --ignore-scripts
+      - run: npm run build
+      - run: |
+          grep -q 'No equipment needed' dist/assets/*.js
+          test "$(git rev-parse HEAD)" = "25cdc50558450f05e2622f3e56e581a6afc46b69"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fictional-stage-shell
+          retention-days: 1
+          include-hidden-files: true
+          path: dist/
