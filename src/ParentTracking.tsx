@@ -1,3 +1,4 @@
+import { FamilyLessonGuide } from "./FamilyLessonGuide";
 import { PracticeLibrary } from "./PracticeLibrary";
 import { withProgressDeadline } from "./progressDeadline";
 import { PracticePreview } from "./practicePreview";
@@ -377,9 +378,11 @@ function LocalRecording({ save }: { save: (id: string) => Promise<void> }) {
 }
 
 export function ParentTracking({
+  guided = false,
   client,
   player,
 }: {
+  guided?: boolean;
   client: SupabaseClient;
   player: PrivatePlayer;
 }) {
@@ -544,6 +547,8 @@ export function ParentTracking({
         .map((row) => {
           const drill = drills.find((d) => d.id === row.id);
           const title = calendarTitle(row, calendar);
+          const reviewKey = JSON.stringify(["rf.family.review.v1", player.owner_id, player.id,
+            calendar.access_started_at ?? calendar.monday, w, row.id, row.n]);
           return (
             <article key={row.id} className="rf-lesson">
               {drill ? (
@@ -589,6 +594,10 @@ export function ParentTracking({
               {drill && opened === row.id && (
                 <div>
                   <AssetPreview drill={drill} />
+                  {guided && w === calendar.week && plan && drill.assetUrl && (
+                    <FamilyLessonGuide key={reviewKey} storageKey={reviewKey}
+                      ordinal={row.n} plan={plan} position={player.position} />
+                  )}
                   <LessonHelp client={client} athlete={player.id} lesson={row.id} />
                   {elite && (
                     <details>
