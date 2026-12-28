@@ -154,6 +154,16 @@
         }
       }
       @media (min-width:701px) { .startup-portrait { display:none; } }
+      .startup-fallback .startup-intro.direct {
+        display:block;
+        min-height:0;
+        margin-inline:0;
+        padding:2rem 0 1rem;
+        overflow:visible;
+      }
+      .startup-fallback .direct * { box-sizing:border-box; }
+      .startup-fallback .direct p { font-size:1rem; margin:1rem 0; }
+      .startup-fallback .direct a.startup-lesson { margin:0 1rem .5rem 0; }
     </style>
     <noscript><style>.interactive-loading { display: none; }</style></noscript>
   </head>
@@ -172,9 +182,9 @@
           <a href="/learn/">Browse free guides</a>
         </div>
         <h2 id="membership">Explore the proposed packages</h2>
-        <p>Football-IQ lessons and quizzes, guided practice and position development
+        <p id="startup-details">Football-IQ lessons and quizzes, guided practice and position development
           form the proposed training path. Membership enrollment is not open.</p>
-        <p>Enable JavaScript to compare the four proposed packages.</p>
+        <p id="startup-help">Enable JavaScript to compare the four proposed packages.</p>
         <h2>Try a free Football IQ lesson</h2>
         <p>The fictional interactive demo needs JavaScript. You can still read a
           <a href="/football-iq/">free Football IQ lesson</a> without an account.</p>
@@ -196,6 +206,33 @@
     </div>
     <!-- Keep the inline fallback readable while Vite fetches the app and its CSS together. -->
     <script>
+      if (!location.search && (location.hash === "#membership" || location.hash === "#demo")) {
+        const packages = location.hash === "#membership";
+        const screen = document.querySelector(".startup-intro");
+        // Avoid scrolling to a fallback anchor while the app starts.
+        screen.removeAttribute("id");
+        const heading = document.getElementById("membership");
+        heading.removeAttribute("id");
+        screen.classList.add("direct");
+        screen.querySelector("h1").textContent = packages
+          ? "Choose the support your athlete needs."
+          : "Explore fictional practice.";
+        screen.querySelector("p").textContent = packages
+          ? "Start with Football IQ lessons and quizzes. Each higher level adds support, from guided practice to position drills and individual coaching feedback."
+          : "Try a Football IQ question, then explore how a fictional athlete records practice and a parent reviews it. No account is required.";
+        screen.querySelector(".startup-availability").textContent = packages
+          ? "Enrollment is closed. Expressing interest is free and does not take payment."
+          : "Sample practice reports stay in this browser. You can open the free lesson while the interactive demo loads.";
+        const status = document.querySelector(".interactive-loading");
+        status.textContent = packages ? "Loading the four proposed packages…" : "Loading the interactive demo…";
+        screen.append(status);
+        const description = document.getElementById("startup-details");
+        if (!packages) {
+          heading.textContent = "Try a sample question";
+          description.textContent = "On second and six, how many yards does the offense need for a first down? Six. The first number tells you the down. The second tells you the distance.";
+        }
+        document.getElementById("startup-help").textContent = "If the interactive page does not open, check that JavaScript is enabled.";
+      }
       if (!location.search && (!location.hash || location.hash === "#home")) {
         let portrait = document.getElementById("early-portrait");
         if (!portrait) {
