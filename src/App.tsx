@@ -217,6 +217,7 @@ export default function App() {
   const menuPanel = useRef<HTMLElement>(null);
   useEffect(() => {
     if (!menu) return;
+    menuButton.current?.closest("header")?.scrollTo(0, 0);
     function escape(event: KeyboardEvent) {
       if (event.key !== "Escape") return;
       setMenu(false);
@@ -227,7 +228,18 @@ export default function App() {
         event.target instanceof Node &&
         !menuPanel.current?.contains(event.target) &&
         !menuButton.current?.contains(event.target)
-      ) setMenu(false);
+      ) {
+        setMenu(false);
+        const target = event.target;
+        // Closing the sticky menu changes the focused link's page position.
+        requestAnimationFrame(() => {
+          if (!(target instanceof HTMLElement) || target !== document.activeElement) return;
+          const bounds = target.getBoundingClientRect();
+          const edge = menuButton.current?.closest("header")?.getBoundingClientRect().bottom ?? 0;
+          if (bounds.top < edge || bounds.bottom > window.innerHeight)
+            target.scrollIntoView({ block: "center", behavior: "instant" });
+        });
+      }
     }
     document.addEventListener("keydown", escape);
     document.addEventListener("focusin", leave);
