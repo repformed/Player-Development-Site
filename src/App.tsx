@@ -517,7 +517,7 @@ export default function App() {
                 <span>Fictional profiles · No account required</span>
               </div>
             )}
-            <header className="header">
+            <header className="header" style={menu ? { maxHeight: "100dvh", overflowY: "auto" } : undefined}>
               <div className="header-inner">
                 <Logo />
                 <nav className="desktop-nav" aria-label="Main navigation">
