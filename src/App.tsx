@@ -213,6 +213,29 @@ export default function App() {
   const [page, setPage] = useState(safeHash);
   const pageSnapshot = useRef(page);
   const [menu, setMenu] = useState(false);
+  const menuButton = useRef<HTMLButtonElement>(null);
+  const menuPanel = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (!menu) return;
+    function escape(event: KeyboardEvent) {
+      if (event.key !== "Escape") return;
+      setMenu(false);
+      menuButton.current?.focus();
+    }
+    function leave(event: FocusEvent) {
+      if (
+        event.target instanceof Node &&
+        !menuPanel.current?.contains(event.target) &&
+        !menuButton.current?.contains(event.target)
+      ) setMenu(false);
+    }
+    document.addEventListener("keydown", escape);
+    document.addEventListener("focusin", leave);
+    return () => {
+      document.removeEventListener("keydown", escape);
+      document.removeEventListener("focusin", leave);
+    };
+  }, [menu]);
   const [detail, setDetail] = useState<Drill | null>(null);
   const [ready, setReady] = useState<string[] | null>(null);
   const [ack, setAck] = useState(false);
@@ -525,6 +548,7 @@ export default function App() {
                     <ArrowUpRight size={17} />
                   </a>
                   <button
+                    ref={menuButton}
                     className="icon-button mobile-menu"
                     onClick={() => setMenu(!menu)}
                     aria-label={menu ? "Close navigation" : "Open navigation"}
@@ -535,7 +559,7 @@ export default function App() {
                 </div>
               </div>
               {menu && (
-                <nav className="mobile-nav" aria-label="Mobile navigation">
+                <nav ref={menuPanel} className="mobile-nav" aria-label="Mobile navigation">
                   {headerNav.map(([id, label]) => (
                     <a key={id} href={headerHref(id)}>
                       {id === "workspace" ? "Dashboard" : label}
@@ -600,7 +624,7 @@ export default function App() {
             }
           >
             <ScreenBoundary>
-            <Suspense fallback={<p className="page" role="status">Opening your screen…</p>}>
+            <Suspense fallback={<p className="page" style={{ minHeight: "100vh" }} role="status">Opening your screen…</p>}>
             {onboarding ? (
               <Onboarding
                 current={profile}
