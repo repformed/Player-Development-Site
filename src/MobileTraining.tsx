@@ -215,7 +215,11 @@ function ConnectedTraining({ shared, screen, selection, onSelect }: Props) {
             )}
           </section>
           {parent ? (
-            <ParentTracking key={player.id} client={client} player={player} />
+            <ParentTracking key={player.id} client={client} player={player}
+              guided={window.location.origin === "https://repformed-v2-stage-20261216.pages.dev" &&
+                shared.role === "parent" && player.owner_id === userId &&
+                shared.session?.user.email?.endsWith("@repformed-fixture.invalid") === true}
+            />
           ) : (
             <AthleteTraining
               key={player.id}
