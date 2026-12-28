@@ -175,10 +175,10 @@ export function FamilyProfileCard({
       </summary>
       <div className="family-control-body">
         {parent && player.age_group === "18+" && (
-          <SandboxCheckout key={player.id} client={client} player={player} onVerified={setVerifiedPlan} />
+          <SandboxCheckout key={"checkout-" + player.id} client={client} player={player} onVerified={setVerifiedPlan} />
         )}
         {parent && open && verifiedPlan && (
-          <PaidProgressNotice key={player.id} client={client} player={player} expanded={false} />
+          <PaidProgressNotice key={"progress-" + player.id} client={client} player={player} expanded={false} />
         )}
         {parent && (summary?.failed ? <p>Training summary unavailable. <button type="button" onClick={()=>{setSummary(null);retrySummary(x=>x+1);}}>Retry summary</button></p> : !summary ? <p>Loading training summary…</p> : <dl className="family-card-facts"><div><dt>Package</dt><dd>{summary.plan || "No active package"}</dd></div>{summary.plan && summary.week && <div><dt>Training week</dt><dd>Week {summary.week}</dd></div>}</dl>)}
         <a className="button secondary" href={familyControlsHref(player.id)} aria-label={"Open "+player.nickname+" profile"}>Open profile</a></div>
@@ -217,12 +217,12 @@ export function FamilyProfileCard({
           </div>
         )}
         {parent && player.age_group === "18+" && (
-          <SandboxCheckout key={player.id} client={client} player={player} onVerified={setVerifiedPlan} />
+          <SandboxCheckout key={"checkout-" + player.id} client={client} player={player} onVerified={setVerifiedPlan} />
         )}
         {parent && verifiedPlan && (
-          <PaidProgressNotice key={player.id} client={client} player={player} expanded />
+          <PaidProgressNotice key={"progress-" + player.id} client={client} player={player} expanded />
         )}
-        {parent && <FamilyPermissions key={player.id} client={client} athlete={player.id} />}
+        {parent && <FamilyPermissions key={"permissions-" + player.id} client={client} athlete={player.id} />}
         {children}
       </section>
   );
