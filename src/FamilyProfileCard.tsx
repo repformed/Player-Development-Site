@@ -1,3 +1,4 @@
+import { ParentMembership } from "./ParentMembership";
 import { familyControlsHref } from "./mobile";
 import { useEffect, useState, type ReactNode } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -49,6 +50,7 @@ export function FamilyProfileCard({
   parent: boolean;
   children: ReactNode;
 }) {
+  const [verifiedPlan,setVerifiedPlan]=useState("");
   const [open,setOpen]=useState(false);
   const [summary,setSummary]=useState<{plan:string|null;week:number|null;failed:boolean}|null>(null);
   useEffect(()=>{
@@ -61,7 +63,7 @@ export function FamilyProfileCard({
       if(active)setSummary({plan:plan.data,week:progress.data?.week,failed:!!(plan.error||progress.error)});
     }).catch(()=>{if(active)setSummary({plan:null,week:null,failed:true});});
     return ()=>{active=false;};
-  },[open,parent,client,player.id]);
+  },[open,parent,client,player.id,verifiedPlan]);
   const [photo, setPhoto] = useState("");
   const [ready, setReady] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -117,6 +119,7 @@ export function FamilyProfileCard({
       </summary>
       <div className="family-control-body">
         {parent && (summary?.failed ? <p>Training summary unavailable.</p> : !summary ? <p>Loading training summary…</p> : <dl className="family-card-facts"><div><dt>Package</dt><dd>{summary.plan || "No active package"}</dd></div>{summary.plan && summary.week && <div><dt>Training week</dt><dd>Week {summary.week}</dd></div>}</dl>)}
+        {parent && open && <ParentMembership key={player.id} client={client} profile={player.id} onVerified={setVerifiedPlan} />}
         <a className="button secondary" href={familyControlsHref(player.id)} aria-label={"Open "+player.nickname+" profile"}>Open profile</a></div>
     </details>
   );
@@ -152,6 +155,7 @@ export function FamilyProfileCard({
             <small role="status">{busy ? "Saving…" : message}</small>
           </div>
         )}
+        {parent && <ParentMembership key={player.id} client={client} profile={player.id} onVerified={setVerifiedPlan} />}
         {children}
       </section>
   );
