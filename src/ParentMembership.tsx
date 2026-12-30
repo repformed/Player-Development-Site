@@ -4,43 +4,56 @@ import { PACKAGE_PROPOSALS } from "./packageProposals";
 import { watchDashboard } from "./dashboardRefresh";
 import { withProgressDeadline } from "./progressDeadline";
 
-type Status = {state: "available"|"pending"|"active"|"review"; plan?: string; interval?: string; portal?: boolean};
+import { rememberAthlete, sameStatus, stillCurrent, stripeDestination, type Attempt, type Status } from "./parentBilling";
 
-export function ParentMembership({client, profile, onVerified}: {
-  client: SupabaseClient; profile: string; onVerified: (name: string) => void;
+export function ParentMembership({client, profile, owner, nickname, onVerified}: {
+  client: SupabaseClient; profile: string; owner: string; nickname: string; onVerified: (name: string) => void;
 }) {
   const [status, setStatus] = useState<Status|null>(null);
   const [selection, choose] = useState(0);
   const [annual, setAnnual] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const request = useRef<AbortController|null>(null);
+  const request = useRef<(Attempt & {controller: AbortController})|null>(null);
+  const [failed, setFailed] = useState(false);
+  const [retry, setRetry] = useState(0);
   useEffect(() => {
     if (window.location.origin !== "https://repformed.com") return;
-    function update(value: Status|null) {
+    let last: Status|null = null;
+    function update(value: Status|null, unavailable = false) {
       const valid = value && (value.state === "available" ||
         (["active","pending","review"].includes(value.state) &&
         PACKAGE_PROPOSALS.some(p => p.name === value.plan) &&
         (value.interval === "month" || value.interval === "year")));
-      setStatus(valid ? value : null);
-      onVerified(valid && value?.state === "active" ? value.plan! : "");
-      if (!valid) request.current?.abort();
+      const next = valid ? value : null;
+      setFailed(unavailable || (!!value && !valid));
+      if (!sameStatus(last, next)) setError("");
+      last = next;
+      if (request.current && !stillCurrent(request.current, next)) {
+        request.current.controller.abort();
+        request.current = null;
+        setBusy(false);
+      }
+      setStatus(next);
+      onVerified(next?.state === "active" ? next.plan! : "");
     }
     const stop = watchDashboard(
       signal => client.rpc("rf_parent_billing_status", {profile}).abortSignal(signal),
-      result => update(result.error ? null : result.data), () => update(null));
-    return () => { stop(); request.current?.abort(); };
-  }, [client, profile, onVerified]);
+      result => update(result.error ? null : result.data, !!result.error), () => update(null, true));
+    return () => { stop(); request.current?.controller.abort(); request.current = null; };
+  }, [client, profile, onVerified, retry]);
 
+  if (failed) return <p role="status">Could not check membership for {nickname}.{" "}
+    <button type="button" onClick={() => setRetry(n => n+1)}>Try again</button></p>;
   if (!status) return null;
   const available = status.state === "available";
   const plan = available ? PACKAGE_PROPOSALS[selection].name : status.plan;
   const interval = available ? (annual ? "year" : "month") : status.interval;
   const portal = status.portal === true && !available && status.state !== "pending";
   async function proceed() {
-    if (request.current || (!available && !portal && status?.state !== "pending")) return;
+    if (!status || request.current || (!available && !portal && status?.state !== "pending")) return;
     const controller = new AbortController();
-    request.current = controller;
+    request.current = {controller, status, plan, interval, portal};
     setBusy(true);
     setError("");
     try {
@@ -48,19 +61,21 @@ export function ParentMembership({client, profile, onVerified}: {
       const result = await withProgressDeadline(controller,
         client.functions.invoke("repformed-member-checkout", {body, signal: controller.signal}));
       if (result.error || typeof result.data?.url !== "string") throw Error();
-      const target = new URL(result.data.url);
-      if (target.origin !== (portal ? "https://billing.stripe.com" : "https://checkout.stripe.com")
-        || target.username || target.password || controller.signal.aborted) throw Error();
-      window.location.assign(target.href);
+      const destination = stripeDestination(result.data.url, portal);
+      if (controller.signal.aborted || request.current?.controller !== controller) return;
+      rememberAthlete(owner, profile);
+      window.location.assign(destination);
     } catch {
-      setError("Could not open Stripe. Check your membership before trying again.");
+      if (request.current?.controller === controller) setError("Could not open Stripe. Check your membership before trying again.");
     } finally {
-      request.current = null;
-      setBusy(false);
+      if (request.current?.controller === controller) {
+        request.current = null;
+        setBusy(false);
+      }
     }
   }
   return <fieldset disabled={busy}>
-    <legend>Membership</legend>
+    <legend>Membership for {nickname}</legend>
     {available ? <>
       <label>Billing cycle <select value={interval} onChange={e => setAnnual(e.target.value === "year")}>
         <option value="month">Monthly</option><option value="year">Annual</option>

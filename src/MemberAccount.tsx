@@ -1,4 +1,5 @@
 import { PasswordField } from "./PasswordField";
+import { takeAthlete } from "./parentBilling";
 import { FamilyProfileCard } from "./FamilyProfileCard";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
@@ -229,6 +230,14 @@ function ConnectedAccount({
       .load()
       .then((result) => {
         if (!stopped) {
+          if (profiles && !recovery && result.account?.account_type === "parent" &&
+              new URLSearchParams(location.search).get("billingReturn") === "1") {
+            const athlete = takeAthlete(userId, result.players);
+            if (athlete) {
+              window.location.replace(familyControlsHref(athlete));
+              return;
+            }
+          }
           setAccount(result.account);
           setPlayers(result.players);
           setGuardianManaged(result.guardianManaged);
@@ -261,6 +270,7 @@ function ConnectedAccount({
     userId,
     shared.accessReady,
     shared.accessError,
+    recovery,
     shared.role,
     workspace,
     profiles,

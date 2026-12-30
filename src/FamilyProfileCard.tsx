@@ -119,7 +119,7 @@ export function FamilyProfileCard({
       </summary>
       <div className="family-control-body">
         {parent && (summary?.failed ? <p>Training summary unavailable.</p> : !summary ? <p>Loading training summary…</p> : <dl className="family-card-facts"><div><dt>Package</dt><dd>{summary.plan || "No active package"}</dd></div>{summary.plan && summary.week && <div><dt>Training week</dt><dd>Week {summary.week}</dd></div>}</dl>)}
-        {parent && open && <ParentMembership key={player.id} client={client} profile={player.id} onVerified={setVerifiedPlan} />}
+        {parent && open && <ParentMembership key={player.id} client={client} profile={player.id} owner={player.owner_id} nickname={player.nickname} onVerified={setVerifiedPlan} />}
         <a className="button secondary" href={familyControlsHref(player.id)} aria-label={"Open "+player.nickname+" profile"}>Open profile</a></div>
     </details>
   );
@@ -155,7 +155,7 @@ export function FamilyProfileCard({
             <small role="status">{busy ? "Saving…" : message}</small>
           </div>
         )}
-        {parent && <ParentMembership key={player.id} client={client} profile={player.id} onVerified={setVerifiedPlan} />}
+        {parent && <ParentMembership key={player.id} client={client} profile={player.id} owner={player.owner_id} nickname={player.nickname} onVerified={setVerifiedPlan} />}
         {children}
       </section>
   );
