@@ -52,3 +52,76 @@ jobs:
           name: parent-candidate-review
           path: parent-candidate.json
           retention-days: 7
+      - name: Check all non-worker bytes and run a fully intercepted desktop family journey
+        env:
+          DEMO_BASE_URL: https://repformed.com/
+        run: |
+          node -e "let d=require('./parent-candidate.json'); if (d.manifestDigest!=='48601d5394b1887f2d9ae6878103eaa1b3f92e19c36fb8df05eb5707f6e82702')throw Error('Manifest mismatch')"
+          npx playwright install --with-deps chromium
+          cat >> tests/accounts.spec.ts <<'TEST'
+
+          import { readFileSync as readTestFile } from "node:fs";
+          import { resolve as resolveTestFile } from "node:path";
+          test.use({ serviceWorkers: "block" });
+          test("private parent round trip 183", async ({page, context})=>{
+            const backend=fixture(true,false,"parent");
+            const root=resolveTestFile("dist");
+            const one="30000000-0000-4000-8000-000000000001";
+            const two="30000000-0000-4000-8000-000000000002";
+            let state="available", paid=false;
+            const calls: Row[]=[];
+            await context.route("**/*",async route=>{
+              const u=new URL(route.request().url());
+              if (u.origin==="https://repformed.com") {
+                const file=resolveTestFile(root,"."+ (u.pathname==="/"?"/index.html":u.pathname));
+                if (file.startsWith(root+"/")) {
+                  try {readTestFile(file); return route.fulfill({path:file});} catch {return route.abort();}
+                }
+              }
+              if (["https://checkout.stripe.com","https://billing.stripe.com"].includes(u.origin))
+                return route.fulfill({contentType:"text/html",body:'<a href="https://repformed.com/?billingReturn=1#profiles">Return to family</a>'});
+              return route.abort();
+            });
+            await backend.install(context);
+            backend.accounts.set(parentId,{user_id:parentId,account_type:"parent",adult_confirmed_at:"2026-01-01T00:00:00Z",privacy_acknowledged_at:"2026-01-01T00:00:00Z",privacy_version:"prototype-2026-01"});
+            for (const [id,nickname] of [[one,"First Player"],[two,"Second Player"]])
+              backend.players.set(id,{id,owner_id:parentId,nickname,age_group:"8–12",sport:"football",position:"Quarterback",experience:"Experienced",goal:"Game understanding",guardian_confirmed:true,version:1});
+            await context.route("https://member-fixture.supabase.co/rest/v1/rpc/rf_parent_billing_status",route=>{
+              const p=route.request().postDataJSON().profile;
+              return route.fulfill({json:p!==two||state==="closed"?null:state==="available"?{state}:{state,plan:"Foundation",interval:"year",portal:paid}});
+            });
+            await context.route("https://member-fixture.supabase.co/functions/v1/repformed-member-checkout",route=>{
+              const body=route.request().postDataJSON();calls.push(body);
+              return route.fulfill({json:{url:body.mode==="checkout"?"https://checkout.stripe.com/c/pay/example":"https://billing.stripe.com/p/session/example"}});
+            });
+            await signIn(page);
+            await page.goto("./?athleteProfile="+two+"#profiles");
+            const panel=page.getByRole("group",{name:"Membership for Second Player"});
+            await expect(panel).toBeVisible();
+            await panel.getByLabel("Billing cycle").selectOption("year");
+            await panel.getByRole("button",{name:"Review on Stripe"}).click();
+            await expect(page.getByText("Return to family")).toBeVisible();
+            expect(calls).toEqual([{mode:"checkout",profile:two,plan:"Foundation",interval:"year"}]);
+            state="pending";
+            await page.getByText("Return to family").click();
+            await expect(panel.getByText("Resume checkout")).toBeVisible();
+            await panel.getByText("Resume checkout").click();
+            await expect(page.getByText("Return to family")).toBeVisible();
+            expect(calls[1]).toEqual(calls[0]);
+            state="active";paid=true;
+            await page.getByText("Return to family").click();
+            await expect(panel.getByText("Manage billing")).toBeVisible();
+            await panel.getByText("Manage billing").click();
+            await expect(page.getByText("Return to family")).toBeVisible();
+            expect(calls[2]).toEqual({mode:"portal",profile:two});
+            await page.getByText("Return to family").click();
+            await expect(panel.getByText("Manage billing")).toBeVisible();
+            await expect(page).toHaveURL(new RegExp(two+"#profiles$"));
+            state="closed";paid=false;
+            const response=page.waitForResponse(r=>r.url().endsWith("rf_parent_billing_status"));
+            await page.reload();await response;
+            await expect(panel).toHaveCount(0);
+            expect(calls).toHaveLength(3);
+          });
+          TEST
+          npx playwright test tests/accounts.spec.ts --project=desktop --grep 'private parent round trip 183' --reporter=list
