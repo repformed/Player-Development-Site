@@ -175,7 +175,7 @@ try {
       caseKeys = completeCaseEvidence(report, baseline, mode, expected).keys;
     } else if (
       actualHead === target.sourceSha &&
-      !({ e2e: 610, app: 12, hosted: 86 }[mode] === cases.length)
+      !({ e2e: 866, app: 18, hosted: 324 }[mode] === cases.length)
     )
       throw Error("Required manual release case count changed");
     const receipt = {

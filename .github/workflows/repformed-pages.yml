@@ -8,13 +8,13 @@ on:
         default: preview
         required: true
       confirm_source_sha:
-        description: Exact public source SHA (public candidate 253e6b72d6c996d0d3b92b31776d794baea7959a)
+        description: Exact reviewed source SHA (6b6144557aa6bdef234c73b4aaef7b18042c7fc3)
         type: string
         required: true
       expected_production_id:
         description: Independently verified current production deployment ID
         type: string
-        default: 46157695-dd12-4522-b25e-abcdce6e4fa9
+        default: 5759249d-4019-4c56-991f-5b1fa3b7d743
         required: true
       preview_run_id:
         description: Successful preview run ID, required for promotion
