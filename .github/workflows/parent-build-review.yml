@@ -1,0 +1,54 @@
+name: Review parent membership build
+on:
+  push:
+    branches: [review/parent-183-build-evidence]
+permissions:
+  contents: read
+jobs:
+  inspect:
+    if: github.repository == 'repformed/Player-Development-Site' && github.ref == 'refs/heads/review/parent-183-build-evidence'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: 6b6144557aa6bdef234c73b4aaef7b18042c7fc3
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24.19.0
+      - name: Build only the reviewed commit
+        run: |
+          test "$(git rev-parse HEAD)" = "6b6144557aa6bdef234c73b4aaef7b18042c7fc3"
+          git rev-parse HEAD^{tree}
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm run build
+          git diff --exit-code
+      - name: Produce review evidence without a deployment
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from "node:fs";
+          import {createHash} from "node:crypto";
+          import {execFileSync} from "node:child_process";
+          import {verifySite} from "./scripts/pages-release.mjs";
+          const names=fs.readdirSync("dist",{recursive:true}).filter(n=>{
+            const s=fs.lstatSync("dist/"+n);
+            if(!s.isFile()&&!s.isDirectory())throw Error("Nonregular file");
+            return s.isFile();
+          }).sort((a,b)=>a.localeCompare(b,"en"));
+          const manifest=Object.fromEntries(names.map(n=>{
+            const b=fs.readFileSync("dist/"+n);
+            return [n,{bytes:b.length,sha256:createHash("sha256").update(b).digest("hex")}];
+          }));
+          const assets=JSON.parse(/const ASSETS = (\[.*?\])\.map/.exec(fs.readFileSync("dist/sw.js","utf8"))[1]).sort();
+          const verified=await verifySite("dist",manifest,{template:fs.readFileSync("build/service-worker.txt","utf8"),assets});
+          const sourceTreeSha=execFileSync("git",["rev-parse","HEAD^{tree}"],{encoding:"utf8"}).trim();
+          const evidence={sourceSha:"6b6144557aa6bdef234c73b4aaef7b18042c7fc3",sourceTreeSha,manifest,assets,manifestDigest:verified.manifestDigest};
+          fs.writeFileSync("parent-candidate.json",JSON.stringify(evidence,null,2));
+          console.log("REVIEW_ONLY",JSON.stringify(evidence));
+          NODE
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: parent-candidate-review
+          path: parent-candidate.json
+          retention-days: 7
