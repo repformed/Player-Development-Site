@@ -63,7 +63,9 @@ jobs:
           import { readFileSync as readTestFile } from "node:fs";
           import { resolve as resolveTestFile } from "node:path";
           test.use({ serviceWorkers: "block" });
-          test("private parent round trip 183", async ({page, context})=>{
+          for(const [index,plan] of ["Foundation","Fundamentals","Position Development","Elite Coaching"].entries())
+          for(const interval of ["month","year"])
+          test("private parent round trip 183 "+plan+" "+interval, async ({page, context})=>{
             const backend=fixture(true,false,"parent");
             const root=resolveTestFile("dist");
             const one="30000000-0000-4000-8000-000000000001";
@@ -85,10 +87,10 @@ jobs:
             await backend.install(context);
             backend.accounts.set(parentId,{user_id:parentId,account_type:"parent",adult_confirmed_at:"2026-01-01T00:00:00Z",privacy_acknowledged_at:"2026-01-01T00:00:00Z",privacy_version:"prototype-2026-01"});
             for (const [id,nickname] of [[one,"First Player"],[two,"Second Player"]])
-              backend.players.set(id,{id,owner_id:parentId,nickname,age_group:"8–12",sport:"football",position:"Quarterback",experience:"Experienced",goal:"Game understanding",guardian_confirmed:true,version:1});
+              backend.players.set(id,{id,owner_id:parentId,nickname,age_group:["5–7","8–12","13–17","18+"][index],sport:"football",position:"Quarterback",experience:"Experienced",goal:"Game understanding",guardian_confirmed:true,version:1});
             await context.route("https://member-fixture.supabase.co/rest/v1/rpc/rf_parent_billing_status",route=>{
               const p=route.request().postDataJSON().profile;
-              return route.fulfill({json:p!==two||state==="closed"?null:state==="available"?{state}:{state,plan:"Foundation",interval:"year",portal:paid}});
+              return route.fulfill({json:p!==two||state==="closed"?null:state==="available"?{state}:{state,plan,interval,portal:paid}});
             });
             await context.route("https://member-fixture.supabase.co/functions/v1/repformed-member-checkout",route=>{
               const body=route.request().postDataJSON();calls.push(body);
@@ -98,19 +100,22 @@ jobs:
             await page.goto("./?athleteProfile="+two+"#profiles");
             const panel=page.getByRole("group",{name:"Membership for Second Player"});
             await expect(panel).toBeVisible();
-            await panel.getByLabel("Billing cycle").selectOption("year");
+            await panel.getByLabel("Billing cycle").selectOption(interval);
+            await panel.getByLabel("Package").selectOption(String(index));
             await panel.getByRole("button",{name:"Review on Stripe"}).click();
             await expect(page.getByText("Return to family")).toBeVisible();
-            expect(calls).toEqual([{mode:"checkout",profile:two,plan:"Foundation",interval:"year"}]);
+            expect(calls).toEqual([{mode:"checkout",profile:two,plan,interval}]);
             state="pending";
             await page.getByText("Return to family").click();
             await expect(panel.getByText("Resume checkout")).toBeVisible();
+            await expect(panel).toContainText(plan);
             await panel.getByText("Resume checkout").click();
             await expect(page.getByText("Return to family")).toBeVisible();
             expect(calls[1]).toEqual(calls[0]);
             state="active";paid=true;
             await page.getByText("Return to family").click();
             await expect(panel.getByText("Manage billing")).toBeVisible();
+            await expect(panel).toContainText(plan);
             await panel.getByText("Manage billing").click();
             await expect(page.getByText("Return to family")).toBeVisible();
             expect(calls[2]).toEqual({mode:"portal",profile:two});
