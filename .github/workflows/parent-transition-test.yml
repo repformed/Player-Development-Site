@@ -1,0 +1,71 @@
+name: Verify reviewed parent transition offline
+on:
+  push:
+    branches: [review/parent-183-routing-test]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: 47b5623cec70941e8a90793cc7cfa5c695621084
+          path: source
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: 2fdba27fcb7fd2d0ba60455526b682e6732d6608
+          path: control
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24.19.0
+      - name: Verify exact merge, following public update and rejected protected changes
+        working-directory: source
+        run: |
+          git config user.name "Offline release test"
+          git config user.email "fixture@example.invalid"
+          test "$(git rev-parse HEAD)" = "47b5623cec70941e8a90793cc7cfa5c695621084"
+          test "$(git rev-parse origin/main)" = "670db5fe7756d3dd8dbc714e13436cb3b0a6e52a"
+          git merge-base --is-ancestor 670db5fe7756d3dd8dbc714e13436cb3b0a6e52a HEAD
+          TREE=$(git rev-parse HEAD^{tree})
+          echo "Reviewed tree $TREE"
+          MERGE=$(git commit-tree "$TREE" -p 670db5fe7756d3dd8dbc714e13436cb3b0a6e52a -p 47b5623cec70941e8a90793cc7cfa5c695621084 -m "Local fixture only")
+          git checkout --detach "$MERGE"
+          node --input-type=module <<'NODE'
+          import {routedScope, routeAuthorization} from '../control/scripts/pages-release-routing.mjs'
+          import {execFileSync} from 'node:child_process'
+          import {appendFileSync} from 'node:fs'
+          import assert from 'node:assert/strict'
+          const git=(...args)=>execFileSync('git',args,{encoding:'utf8'}).trim();
+          const sha=git('rev-parse','HEAD'),base='670db5fe7756d3dd8dbc714e13436cb3b0a6e52a',control='2fdba27fcb7fd2d0ba60455526b682e6732d6608',source=process.cwd()
+          const scope=await routedScope(source,control,sha)
+          assert.equal(scope.kind,'controller-bootstrap')
+          assert.deepEqual(scope.parents,[base,'47b5623cec70941e8a90793cc7cfa5c695621084'])
+          assert.equal(scope.sourceTree,git('rev-parse','47b5623cec70941e8a90793cc7cfa5c695621084^{tree}'))
+          await assert.rejects(()=>routeAuthorization(source,scope,async()=>{throw Error('no review credentials')},async()=>{throw Error('offline')}))
+          const child=async(path)=>{
+            git('checkout','--detach',sha)
+            appendFileSync(path,'\n')
+            git('add',path)
+            git('commit','-m','Offline change for classification')
+            return routedScope(source,control,git('rev-parse','HEAD'))
+          }
+          assert.equal((await child('src/memberships.css')).kind,'public-feature')
+          for(const path of ['src/ParentMembership.tsx','src/MemberAccount.tsx','.github/workflows/repformed-pages.yml'])
+            await assert.rejects(()=>child(path),/protected|Protected/)
+          git('checkout','--detach',sha)
+          console.log('PASS exact merge, missing review rejection, future public update, protected source and release controls')
+          NODE
+      - name: Check the complete release suite against the candidate build
+        working-directory: source
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          ln -s ../source/node_modules ../control/node_modules
+          npm run build
+          PUBLIC_TEST_SOURCE="$PWD" PUBLIC_TEST_SITE="$PWD/dist" node --test ../control/scripts/tests/pages-*.test.mjs
+          node ../control/scripts/pages-release.mjs verify dist ../review-build.json
+          node -e "console.log('Digest',require('../review-build.json').manifestDigest)"
